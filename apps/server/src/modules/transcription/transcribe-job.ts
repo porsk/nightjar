@@ -153,7 +153,7 @@ export function createTranscribeHandler({
           .select({ id: recordings.id })
           .from(recordings)
           .where(eq(recordings.id, recordingId))
-          .for('share')
+          .for('no key update')
         if (!stillThere) return false
         await tx
           .insert(transcripts)

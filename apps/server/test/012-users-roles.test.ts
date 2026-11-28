@@ -54,7 +54,7 @@ describe('012-users-roles: user management API against a real Postgres', () => {
     for (const cleanup of cleanups.splice(0).reverse()) await cleanup()
   })
 
-  const { launch } = createVoiceHarness({
+  const { launch, enableTranscription } = createVoiceHarness({
     postgres: () => postgres,
     database: () => database,
     cleanups,
@@ -358,6 +358,32 @@ describe('012-users-roles: user management API against a real Postgres', () => {
       }
     })
 
+    it('AC-14: an admin demoted while their request waits for the lock gets 403 and changes nothing', async () => {
+      const app = await launch()
+      const other = await secondAdmin(app)
+      const release = Promise.withResolvers<undefined>()
+      const held = Promise.withResolvers<undefined>()
+      const holder = database.db.transaction(async (tx) => {
+        await tx.execute(sql`select pg_advisory_xact_lock(${usersLockKey})`)
+        held.resolve(undefined)
+        await release.promise
+      })
+      await held.promise
+      const request = app.call(other, 'PATCH', `${usersPath}/${app.bob.id}`, { isAdmin: true })
+      await waitFor(async () => {
+        const waiting = await database.db.execute(
+          sql`select count(*)::int as total from pg_locks where locktype = 'advisory' and not granted`,
+        )
+        return (waiting.rows[0] as { total: number }).total === 1
+      }, 'the request to wait for the lock')
+      await database.db.update(users).set({ isAdmin: false }).where(eq(users.id, other.id))
+      release.resolve(undefined)
+      await holder
+      const response = await request
+      expect(response.statusCode).toBe(403)
+      expect((await rowOf(app.bob.id))?.isAdmin).toBe(false)
+    })
+
     it('AC-15: deleting your own id answers 409 cannot_delete_self', async () => {
       const app = await launch()
       const response = await app.call(app.alice, 'DELETE', `${usersPath}/${app.alice.id}`, {
@@ -481,6 +507,97 @@ describe('012-users-roles: user management API against a real Postgres', () => {
       ).toHaveLength(0)
     })
 
+    it('AC-18: a job whose recording is deleted while it runs saves nothing, retries nothing and logs no error', async () => {
+      const app = await launch()
+      await enableTranscription(app)
+      const release = app.fake.holdJobs()
+      await app.uploadVoice(app.bob)
+      await waitFor(() => app.fake.state.parallel === 1, 'the job to start')
+      const deleted = await app.call(app.alice, 'DELETE', `${usersPath}/${app.bob.id}`, {
+        confirmUsername: 'bob',
+      })
+      expect(deleted.statusCode).toBe(204)
+      release()
+      await waitFor(async () => {
+        const jobs = await database.db.execute(
+          sql`select state from pgboss.job where name = 'transcribe'`,
+        )
+        return jobs.rows.length > 0 && jobs.rows.every((row) => row['state'] === 'completed')
+      }, 'the job to finish')
+      const jobs = await database.db.execute(
+        sql`select retry_count from pgboss.job where name = 'transcribe'`,
+      )
+      expect(jobs.rows.every((row) => row['retry_count'] === 0)).toBe(true)
+      expect(await database.db.select().from(transcripts)).toHaveLength(0)
+      expect(app.capture.lines().filter((line) => line['level'] === 50)).toHaveLength(0)
+      expect(
+        app.capture.lines().filter((line) => line['msg'] === 'transcription failed'),
+      ).toHaveLength(0)
+    })
+
+    it('AC-18: a queued job of a user deleted before the worker takes it ends without a transcript, retry or error', async () => {
+      const app = await launch()
+      await enableTranscription(app)
+      const release = app.fake.holdJobs()
+      await app.uploadVoice(app.alice)
+      await waitFor(() => app.fake.state.parallel === 1, 'the first job to start')
+      await app.uploadVoice(app.bob)
+      const deleted = await app.call(app.alice, 'DELETE', `${usersPath}/${app.bob.id}`, {
+        confirmUsername: 'bob',
+      })
+      expect(deleted.statusCode).toBe(204)
+      release()
+      await waitFor(async () => {
+        const jobs = await database.db.execute(
+          sql`select state from pgboss.job where name = 'transcribe'`,
+        )
+        return jobs.rows.length === 2 && jobs.rows.every((row) => row['state'] === 'completed')
+      }, 'both jobs to finish')
+      const jobs = await database.db.execute(
+        sql`select retry_count from pgboss.job where name = 'transcribe'`,
+      )
+      expect(jobs.rows.every((row) => row['retry_count'] === 0)).toBe(true)
+      const saved = await database.db.select().from(transcripts)
+      expect(saved.every((row) => row.userId === app.alice.id)).toBe(true)
+      expect(app.fake.state.calls).toHaveLength(1)
+      expect(app.capture.lines().filter((line) => line['level'] === 50)).toHaveLength(0)
+    })
+
+    it('AC-18: a copy uploaded while the user is deleted is deleted at the vendor right away', async () => {
+      const app = await launch()
+      await enableTranscription(app)
+      const key = await app.call(
+        app.alice,
+        'PUT',
+        '/api/v1/admin/transcription/providers/soniox/secrets',
+        { apiKey: 'sk-saved-key-4412' },
+      )
+      expect(key.statusCode).toBe(200)
+      const use = await app.call(
+        app.alice,
+        'POST',
+        '/api/v1/admin/transcription/providers/soniox/use',
+      )
+      expect(use.statusCode).toBe(200)
+      app.cloudServer.behaviour.delayMs = 1500
+      await app.uploadVoice(app.bob)
+      await waitFor(
+        () => app.cloudServer.callsTo('soniox', 'POST', '/files').length > 0,
+        'the upload to reach the vendor',
+      )
+      const deleted = await app.call(app.alice, 'DELETE', `${usersPath}/${app.bob.id}`, {
+        confirmUsername: 'bob',
+      })
+      expect(deleted.statusCode).toBe(204)
+      await waitFor(
+        () =>
+          app.cloudServer.callsTo('soniox', 'DELETE', '/files').length > 0 &&
+          app.cloudServer.undeleted() === 0,
+        'the vendor copy to be deleted',
+      )
+      expect(await database.db.select().from(cloudCopies)).toHaveLength(0)
+    })
+
     it('AC-19: a server start removes media folders of users that do not exist and keeps the others', async () => {
       const dataDir = mkdtempSync(join(tmpdir(), 'nightjar-orphans-'))
       const [kept] = await database.db
@@ -575,10 +692,16 @@ describe('012-users-roles: user management API against a real Postgres', () => {
         expect(response.body).not.toContain(saved.id)
         expect(response.body).not.toContain(marker)
       }
+      await enableTranscription(app)
       const aliceStream = await app.openStream(app.alice)
-      await app.call(app.bob, 'POST', `/api/v1/recordings/${saved.id}/retry`)
-      await new Promise((resolve) => setTimeout(resolve, 300))
-      expect(aliceStream.seen).toHaveLength(0)
+      const bobStream = await app.openStream(app.bob)
+      await app.uploadVoice(app.bob)
+      await waitFor(
+        () => bobStream.seen.some((event) => event.type === 'recording.updated'),
+        'a live event for Bob',
+      )
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      expect(aliceStream.seen).toEqual([])
       for (const path of [
         '/api/v1/auth/admin/impersonate-user',
         '/api/v1/auth/impersonate-user',
@@ -595,11 +718,17 @@ describe('012-users-roles: user management API against a real Postgres', () => {
   describe('limits and logs', () => {
     it('AC-22: the 31st write in a minute answers 429', async () => {
       const app = await launch()
-      for (let attempt = 0; attempt < 30; attempt++) {
-        const response = await app.call(app.alice, 'POST', usersPath, { name: 'X' })
-        expect(response.statusCode).toBe(400)
+      for (let attempt = 0; attempt < 10; attempt++) {
+        for (const [method, path] of [
+          ['POST', usersPath],
+          ['PATCH', `${usersPath}/${randomUUID()}`],
+          ['DELETE', `${usersPath}/${randomUUID()}`],
+        ] as const) {
+          const response = await app.call(app.alice, method, path, {})
+          expect(response.statusCode, `${method} ${String(attempt)}`).toBe(400)
+        }
       }
-      const limited = await app.call(app.alice, 'POST', usersPath, { name: 'X' })
+      const limited = await app.call(app.alice, 'DELETE', `${usersPath}/${randomUUID()}`, {})
       expect(limited.statusCode).toBe(429)
     })
 

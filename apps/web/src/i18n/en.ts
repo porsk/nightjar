@@ -15,6 +15,7 @@ export const en: typeof hu = {
     error: {
       username: 'Use 3 to 32 characters: lowercase letters, digits, dot, dash or underscore.',
       name: 'Enter your name (60 characters at most).',
+      required: 'This field is required.',
       passwordShort: 'Use at least 8 characters.',
       passwordMismatch: "The passwords don't match.",
       code: 'Enter the setup code.',

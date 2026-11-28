@@ -259,9 +259,11 @@ function PasswordForm() {
 
   const check = (): PasswordErrors => {
     const found: PasswordErrors = {}
-    if (values.current === '') found.current = t('error.wrong_current_password')
-    if (values.next.length < passwordMinLength) found.next = t('field.error.passwordShort')
-    if (!found.next && values.next !== values.again) {
+    if (values.current === '') found.current = t('field.error.required')
+    if (values.next === '') found.next = t('field.error.required')
+    else if (values.next.length < passwordMinLength) found.next = t('field.error.passwordShort')
+    if (values.again === '') found.again = t('field.error.required')
+    else if (!found.next && values.next !== values.again) {
       found.again = t('field.error.passwordMismatch')
     }
     return found

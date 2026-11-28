@@ -23,7 +23,6 @@ type App = FastifyInstance<Server, IncomingMessage, ServerResponse, Logger>
 
 const usersPath = '/api/v1/admin/users'
 const idSchema = z.uuid()
-const writeRoute = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }
 
 type UserRow = typeof users.$inferSelect
 
@@ -61,6 +60,13 @@ export function registerUserRoutes(
 ) {
   const { db } = database
 
+  /** One bucket per address for all three write routes. */
+  const writeLimit = app.createRateLimit({ max: 30, timeWindow: '1 minute' })
+  const limitWrites = async (request: FastifyRequest) => {
+    const result = await writeLimit(request)
+    if (!result.isAllowed && result.isExceeded) throw new AppError(429, 'too_many_attempts')
+  }
+
   const admin = (request: FastifyRequest) => {
     if (!request.me) throw new AppError(401, 'unauthorized')
     if (!request.me.isAdmin) throw new AppError(403, 'forbidden')
@@ -73,10 +79,17 @@ export function registerUserRoutes(
     return parsed.data
   }
 
-  const lockAndCountAdmins = async (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
+  const lockAndCountAdmins = async (
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+    callerId: string,
+  ) => {
     await tx.execute(sql`select pg_advisory_xact_lock(${usersLockKey})`)
+    const [still] = await tx
+      .select({ isAdmin: users.isAdmin })
+      .from(users)
+      .where(eq(users.id, callerId))
     const [row] = await tx.select({ total: count() }).from(users).where(eq(users.isAdmin, true))
-    return row?.total ?? 0
+    return { admins: row?.total ?? 0, callerIsAdmin: still?.isAdmin === true }
   }
 
   app.get(usersPath, async (request) => {
@@ -85,8 +98,9 @@ export function registerUserRoutes(
     return adminUsersResponseSchema.parse({ users: rows.map(toAdminUser) })
   })
 
-  app.post(usersPath, writeRoute, async (request, reply) => {
+  app.post(usersPath, async (request, reply) => {
     const caller = admin(request)
+    await limitWrites(request)
     const parsed = createUserSchema.safeParse(request.body)
     if (!parsed.success) throw new AppError(400, 'invalid_request')
     const input = parsed.data
@@ -123,8 +137,9 @@ export function registerUserRoutes(
     }
   })
 
-  app.patch(`${usersPath}/:id`, writeRoute, async (request) => {
+  app.patch(`${usersPath}/:id`, async (request) => {
     const caller = admin(request)
+    await limitWrites(request)
     const id = targetId(request)
     const parsed = updateUserSchema.safeParse(request.body)
     if (!parsed.success) throw new AppError(400, 'invalid_request')
@@ -133,12 +148,13 @@ export function registerUserRoutes(
     const passwordHash = password === undefined ? undefined : await hashPassword(password)
 
     const { updated, accountChanged } = await db.transaction(async (tx) => {
-      const admins = await lockAndCountAdmins(tx)
+      const { admins, callerIsAdmin } = await lockAndCountAdmins(tx, caller.id)
       const [target] = await tx.select().from(users).where(eq(users.id, id)).for('update')
       if (!target) throw new AppError(404, 'user_not_found')
       if (isAdmin === false && target.isAdmin && admins <= 1) {
         throw new AppError(409, 'last_admin')
       }
+      if (!callerIsAdmin) throw new AppError(403, 'forbidden')
       const changes = {
         ...(name === undefined ? {} : { name }),
         ...(isAdmin === undefined ? {} : { isAdmin }),
@@ -165,14 +181,15 @@ export function registerUserRoutes(
     return toAdminUser(updated)
   })
 
-  app.delete(`${usersPath}/:id`, writeRoute, async (request, reply) => {
+  app.delete(`${usersPath}/:id`, async (request, reply) => {
     const caller = admin(request)
+    await limitWrites(request)
     const id = targetId(request)
     const parsed = deleteUserSchema.safeParse(request.body)
     if (!parsed.success) throw new AppError(400, 'invalid_request')
 
     await db.transaction(async (tx) => {
-      const admins = await lockAndCountAdmins(tx)
+      const { admins, callerIsAdmin } = await lockAndCountAdmins(tx, caller.id)
       const [target] = await tx.select().from(users).where(eq(users.id, id)).for('update')
       if (!target) throw new AppError(404, 'user_not_found')
       if (target.id === caller.id) throw new AppError(409, 'cannot_delete_self')
@@ -180,11 +197,15 @@ export function registerUserRoutes(
         throw new AppError(400, 'confirmation_mismatch')
       }
       if (target.isAdmin && admins <= 1) throw new AppError(409, 'last_admin')
+      if (!callerIsAdmin) throw new AppError(403, 'forbidden')
       await tx.delete(users).where(eq(users.id, id))
     })
-    await storage.removeFolder(userMediaKey(id))
-    await events.publishToUser(id, { type: 'account.changed' })
-    await queueCloudCleanup?.()
+    try {
+      await events.publishToUser(id, { type: 'account.changed' })
+      await queueCloudCleanup?.()
+    } finally {
+      await storage.removeFolder(userMediaKey(id))
+    }
     return reply.code(204).send()
   })
 }

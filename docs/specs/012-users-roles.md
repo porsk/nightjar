@@ -123,7 +123,7 @@ export const deleteUserSchema = z.strictObject({ confirmUsername: z.string() })
 
 ## Web behaviour
 
-- Users tab as the mockup. Rows are buttons with `aria-label` "{{name}} szerkesztése"; the "Te" chip is text. Role is a
+- Users tab as the mockup. In each row the user's name is a button with `aria-label` "{{name}} szerkesztése" and its `::after` stretches the click area over the whole row (so the visible text fits the label for axe); the "Te" chip is text. Role is a
   text pill (the admin one with the shield icon), never colour alone.
 - Dialogs use the existing `Dialog` (bottom sheet on phone, centred on desktop, focus trapped, Esc closes).
 - Create: fields as the mockup, role is a `Segmented` (default Felhasználó) with the role hint, starting password field

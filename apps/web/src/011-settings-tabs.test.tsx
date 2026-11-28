@@ -350,8 +350,8 @@ describe('011-settings-tabs: account and password', () => {
     await screen.findByLabelText('Current password')
 
     await submit(user)
-    expect(await screen.findByText('The current password is wrong.')).toBeInTheDocument()
-    expect(screen.getByText('Use at least 8 characters.')).toBeInTheDocument()
+    expect(await screen.findAllByText('This field is required.')).toHaveLength(3)
+    expect(screen.queryByText('The current password is wrong.')).not.toBeInTheDocument()
 
     await fill(user, { current: 'old password', next: 'short', again: 'short' })
     await submit(user)

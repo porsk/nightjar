@@ -167,6 +167,7 @@ New keys, in both `hu` and `en`.
 | `settings.password.hint` | Legalább 8 karakter. | At least 8 characters. |
 | `settings.password.submit` | Jelszó módosítása | Change password |
 | `settings.password.done` | A jelszavad megváltozott. | Your password has been changed. |
+| `field.error.required` | Ezt a mezőt ki kell tölteni. | This field is required. |
 | `error.wrong_current_password` | A jelenlegi jelszó nem jó. | The current password is wrong. |
 
 Removed: `settings.personal`, `settings.admin` (the tabs replace the headings).

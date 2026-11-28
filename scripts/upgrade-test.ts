@@ -204,7 +204,9 @@ try {
   const me = (await api('/api/v1/me', { cookie: upgradedCookie })).json as {
     username: string
     name: string
+    theme?: string
   }
+  if (me.theme !== 'system') throw new Error(`theme after the upgrade is ${String(me.theme)}`)
   if (me.username !== account.username || me.name !== account.name) {
     throw new Error('the existing account changed by the upgrade')
   }
@@ -213,6 +215,12 @@ try {
     throw new Error(
       `entries changed by the upgrade\nbefore: ${JSON.stringify(before)}\nafter: ${JSON.stringify(after)}`,
     )
+  }
+  for (const { id } of after) {
+    const { mood } = (await api(`/api/v1/entries/${id}`, { cookie: upgradedCookie })).json as {
+      mood?: number | null
+    }
+    if (mood !== null) throw new Error(`entry mood after the upgrade is ${String(mood)}`)
   }
   const found = (
     await api('/api/v1/search', { method: 'POST', body: { q: 'zturo' }, cookie: upgradedCookie })

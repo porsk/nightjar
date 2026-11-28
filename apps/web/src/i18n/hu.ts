@@ -13,6 +13,7 @@ export const hu = {
     error: {
       username: 'Használj 3 és 32 közötti karaktert: kisbetű, szám, pont, kötőjel vagy aláhúzás.',
       name: 'Add meg a neved (legfeljebb 60 karakter).',
+      required: 'Ezt a mezőt ki kell tölteni.',
       passwordShort: 'Legalább 8 karakter legyen.',
       passwordMismatch: 'A két jelszó nem egyezik.',
       code: 'Add meg a telepítési kódot.',
