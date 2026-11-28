@@ -92,7 +92,7 @@ cheaper model (Sonnet) with the spec as the brief, then reviewed.
 | Need | How |
 |---|---|
 | One command for everything | `pnpm verify` = format check + lint + typecheck + unit (with coverage) + API + AC check + e2e. Runs every step, prints a PASS/FAIL summary, non-zero exit if any failed |
-| Fast inner loop | `pnpm test` (unit, watch off), `pnpm test:api`, `pnpm test:e2e --grep AC-3` |
+| Fast inner loop | One file or one AC: `pnpm --filter @nightjar/server exec vitest run --config vitest.api.config.ts test/012-users-roles.test.ts`, `pnpm test:e2e e2e/013-mood.spec.ts --project=chromium`, `pnpm test:e2e --grep AC-3`. Use this while building and fixing; the full `pnpm verify` runs once, after review fixes |
 | See what the UI looks like | Playwright saves screenshots, videos and traces on failure into `test-results/` and an HTML report into `playwright-report/`. Both are gitignored, readable by Claude. Coverage HTML is in `coverage/` of each workspace |
 | Try the running app | `pnpm dev` or the compose stack, plus the Playwright MCP browser for exploring a flow |
 | Deterministic runs | Fake transcriber + fake AI, seeded test data, fixed clock and time zone in tests, WAV fixtures for the fake mic |
