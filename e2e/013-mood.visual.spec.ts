@@ -1,8 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { signInAs } from './support/accounts.ts'
 import {
-  createAdmin,
-  resetDatabase,
+  createAccount,
   seedEntry,
   seedRecording,
   seedTimelineEntry,
@@ -28,10 +27,9 @@ test.describe('013-mood: the mood screens are accessible and fit the screen', ()
         context,
       }, testInfo) => {
         const hu = language === 'hu'
-        await resetDatabase()
         const headers = { 'x-forwarded-for': uniqueIp() }
         await context.setExtraHTTPHeaders(headers)
-        await createAdmin(headers, language)
+        await createAccount(language)
         await signInAs(page)
 
         await page.goto('/write')

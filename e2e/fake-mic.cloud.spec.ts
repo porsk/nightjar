@@ -9,11 +9,12 @@ import {
   setEntryLanguage,
   turnTranscriptionOn,
   uniqueIp,
+  serial,
 } from './support/server.ts'
 
 test.use({ ...fakeMic('hu-sample.wav'), timezoneId: 'Europe/Budapest', serviceWorkers: 'block' })
 
-test.describe('010-cloud-transcription: recording with the Hungarian clip', () => {
+serial.describe('010-cloud-transcription: recording with the Hungarian clip', () => {
   test('AC-14: a recording with Soniox active is transcribed by the cloud engine and labelled', async ({
     page,
     context,

@@ -3,11 +3,11 @@ import { expect, test, type Page } from '@playwright/test'
 import { fakeTexts } from '../apps/server/src/modules/transcription/fake-transcriber.ts'
 import { expectLayout } from './support/layout.ts'
 import {
-  adminUsername,
-  createAdmin,
+  account,
+  freshAccount,
   password,
-  resetDatabase,
   seedTimelineEntry,
+  serialTag,
   turnTranscriptionOn,
   uniqueIp,
 } from './support/server.ts'
@@ -18,14 +18,13 @@ test.use({ timezoneId: 'Europe/Budapest', serviceWorkers: 'block' })
 
 let headers: Record<string, string>
 
-test.beforeEach(async ({ context, page }) => {
-  await resetDatabase()
+test.beforeEach(async ({ context, page }, testInfo) => {
   headers = { 'x-forwarded-for': uniqueIp() }
   await context.setExtraHTTPHeaders(headers)
   await page.clock.setFixedTime(new Date('2026-11-26T20:30:00Z'))
-  await createAdmin(headers)
+  await freshAccount(testInfo, headers)
   await page.goto('/login')
-  await page.getByLabel('Username').fill(adminUsername)
+  await page.getByLabel('Username').fill(account.username)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { name: /on your mind/ })).toBeVisible()
@@ -81,25 +80,27 @@ test.describe('005-search: search screen', () => {
     await expectLayout(page, 'search')
   })
 
-  test('AC-4: a word that is only spoken finds the entry with the transcript label', async ({
-    page,
-  }) => {
-    await turnTranscriptionOn()
-    await page.getByRole('link', { name: 'Upload an audio file' }).click()
-    await page.locator('input[type="file"]').setInputFiles(clip)
-    await page.getByRole('radio', { name: 'Automatic' }).check({ force: true })
-    await page.getByRole('button', { name: 'Upload' }).click()
-    await expect(page.getByTestId('transcript')).toHaveText(fakeTexts.hu, { timeout: 20_000 })
+  test(
+    'AC-4: a word that is only spoken finds the entry with the transcript label',
+    { tag: serialTag },
+    async ({ page }) => {
+      await turnTranscriptionOn()
+      await page.getByRole('link', { name: 'Upload an audio file' }).click()
+      await page.locator('input[type="file"]').setInputFiles(clip)
+      await page.getByRole('radio', { name: 'Automatic' }).check({ force: true })
+      await page.getByRole('button', { name: 'Upload' }).click()
+      await expect(page.getByTestId('transcript')).toHaveText(fakeTexts.hu, { timeout: 20_000 })
 
-    await openSearch(page)
-    await searchBox(page).fill('próbaszöveg')
-    await expect(results(page)).toHaveCount(1)
-    await expect(results(page).first().locator('.src')).toHaveText('transcript')
-    await expect(results(page).first().locator('mark')).toHaveText('próbaszöveg')
+      await openSearch(page)
+      await searchBox(page).fill('próbaszöveg')
+      await expect(results(page)).toHaveCount(1)
+      await expect(results(page).first().locator('.src')).toHaveText('transcript')
+      await expect(results(page).first().locator('mark')).toHaveText('próbaszöveg')
 
-    await searchBox(page).fill('probaszoveg')
-    await expect(results(page)).toHaveCount(1)
-  })
+      await searchBox(page).fill('probaszoveg')
+      await expect(results(page)).toHaveCount(1)
+    },
+  )
 
   test('AC-7: a word nobody wrote shows the empty state and one character sends nothing', async ({
     page,

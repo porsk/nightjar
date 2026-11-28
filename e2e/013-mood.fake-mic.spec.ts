@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
 import { signInAs } from './support/accounts.ts'
 import { fakeMic } from './support/fake-mic.ts'
-import { createAdmin, resetDatabase, uniqueIp } from './support/server.ts'
+import { createAdmin, resetDatabase, serial, uniqueIp } from './support/server.ts'
 
 test.use({ ...fakeMic('en-sample.wav'), serviceWorkers: 'block' })
 
-test.describe('013-mood: right after a recording', () => {
+serial.describe('013-mood: right after a recording', () => {
   test.beforeEach(async ({ context, page }) => {
     await resetDatabase()
     const headers = { 'x-forwarded-for': uniqueIp() }

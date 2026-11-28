@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { signInAs } from './support/accounts.ts'
-import { createAdmin, resetDatabase, seedEntry, seedRecording, uniqueIp } from './support/server.ts'
+import { createAccount, seedEntry, seedRecording, uniqueIp } from './support/server.ts'
 import { checkScreen, combos, viewports } from './support/visual.ts'
 
 test.describe('014-download-recording: the recording menu is accessible and fits the card', () => {
@@ -20,10 +20,9 @@ test.describe('014-download-recording: the recording menu is accessible and fits
         page,
         context,
       }, testInfo) => {
-        await resetDatabase()
         const headers = { 'x-forwarded-for': uniqueIp() }
         await context.setExtraHTTPHeaders(headers)
-        await createAdmin(headers, language)
+        await createAccount(language)
         await signInAs(page)
         const { entryId } = await seedEntry({ bodyMd: 'With audio', entryDate: '2026-11-26' })
         await seedRecording({

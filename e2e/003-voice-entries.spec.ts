@@ -13,6 +13,7 @@ import {
   seedRecording,
   turnTranscriptionOn,
   uniqueIp,
+  serial,
 } from './support/server.ts'
 
 const clip = path.join(import.meta.dirname, 'fixtures', 'en-sample.wav')
@@ -41,7 +42,7 @@ async function entryWith(recording: Omit<Parameters<typeof seedRecording>[0], 'e
   return { entryId, recordingId: id }
 }
 
-test.describe('003-voice-entries: upload and transcripts', () => {
+serial.describe('003-voice-entries: upload and transcripts', () => {
   test.beforeEach(async ({ page }) => {
     await createAdmin(headers)
     await signIn(page)
@@ -166,7 +167,7 @@ test.describe('003-voice-entries: upload and transcripts', () => {
   })
 })
 
-test.describe('003-voice-entries: transcription in Settings', () => {
+serial.describe('003-voice-entries: transcription in Settings', () => {
   test.beforeEach(async ({ page }) => {
     await createAdmin(headers)
     await signIn(page)
@@ -225,7 +226,7 @@ test.describe('003-voice-entries: transcription in Settings', () => {
   })
 })
 
-test.describe('003-voice-entries: setup wizard carry-over', () => {
+serial.describe('003-voice-entries: setup wizard carry-over', () => {
   test('AC-21: choosing transcription in the wizard starts the download after the first login', async ({
     page,
   }) => {

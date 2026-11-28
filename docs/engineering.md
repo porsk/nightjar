@@ -92,7 +92,7 @@ cheaper model (Sonnet) with the spec as the brief, then reviewed.
 | Need | How |
 |---|---|
 | One command for everything | `pnpm verify` = format check + lint + typecheck + unit (with coverage) + API + AC check + e2e. Runs every step, prints a PASS/FAIL summary, non-zero exit if any failed |
-| Fast inner loop | One file or one AC: `pnpm --filter @nightjar/server exec vitest run --config vitest.api.config.ts test/012-users-roles.test.ts`, `pnpm test:e2e e2e/013-mood.spec.ts --project=chromium`, `pnpm test:e2e --grep AC-3`. Use this while building and fixing; the full `pnpm verify` runs once, after review fixes |
+| Fast inner loop | One file or one AC: `pnpm --filter @nightjar/server exec vitest run --config vitest.api.config.ts test/012-users-roles.test.ts`, `pnpm test:e2e e2e/013-mood.spec.ts --project=chromium` (add `--project=chromium-serial` if the file has `@serial` tests), `pnpm test:e2e --grep AC-3`. Use this while building and fixing; the full `pnpm verify` runs once, after review fixes |
 | See what the UI looks like | Playwright saves screenshots, videos and traces on failure into `test-results/` and an HTML report into `playwright-report/`. Both are gitignored, readable by Claude. Coverage HTML is in `coverage/` of each workspace |
 | Try the running app | `pnpm dev` or the compose stack, plus the Playwright MCP browser for exploring a flow |
 | Deterministic runs | Fake transcriber + fake AI, seeded test data, fixed clock and time zone in tests, WAV fixtures for the fake mic |
@@ -104,8 +104,25 @@ cheaper model (Sonnet) with the spec as the brief, then reviewed.
 |---|---|---|
 | Unit | `src/**/*.test.ts(x)` next to the code, in `packages/shared`, `apps/server`, `apps/web` (jsdom + Testing Library) | `pnpm test` (per-workspace coverage gate: 90% / 90% / 80% lines) |
 | API | `apps/server/test/*.test.ts`, Testcontainers starts `postgres:19` (needs Docker and the `docker` CLI on the PATH, some tests stop and start the container) | `pnpm test:api` |
-| E2E | `e2e/*.spec.ts`, config in `playwright.config.ts`. Playwright starts the server (with its own Postgres container from Testcontainers) and the built web app via `vite preview`, on free ports picked per run, so two runs in different worktrees do not clash. Projects: `chromium` and `webkit-mobile` (iPhone 15). Will target the Docker image once it exists | `pnpm test:e2e` |
+| E2E | `e2e/*.spec.ts`, config in `playwright.config.ts`. Playwright starts the server (with its own Postgres container from Testcontainers) and the built web app via `vite preview`, on free ports picked per run, so two runs in different worktrees do not clash. Projects: `chromium` and `webkit-mobile` (iPhone 15) for the parallel tests, `chromium-serial` and `webkit-mobile-serial` for the `@serial` ones (see "E2E isolation"). Will target the Docker image once it exists | `pnpm test:e2e` |
 
+- **E2E isolation (parallel runs):** one app server and one database serve every worker, so tests must not share state.
+  - `e2e/support/global-setup.ts` resets the instance once per run and makes the first admin (`owner`) through the setup API.
+  - A parallel test calls `createAccount(language)` in its `beforeEach`: that makes a fresh admin user through the admin API
+    (unique username) and sets `account.username`. Sign in with `account.username` and the shared `password`. The seed and read
+    helpers in `e2e/support/server.ts` (`seedEntry`, `seedTimelineEntry`, `readEntries`, `countRecordings`, ...) act on that user only,
+    so assert on your own rows, never on counts across the whole database. Other users in the test need `uniqueUsername('anna')`.
+  - Every test sets its own `x-forwarded-for` (`uniqueIp()`), so the per-address rate limits (login 10/min, user writes 30/min,
+    password 10/min) are per test and no limit is raised for e2e.
+  - **Serial tests:** a test that changes instance-wide state (transcription flag, model, engine, provider keys, the setup wizard,
+    the users list, anything that calls `resetDatabase()`) or needs the live fake microphone (its audio stalls when the CPU is
+    saturated) is marked `@serial`: `serial.describe(...)` or `serial.test(...)` from `e2e/support/server.ts`. Those run after
+    all parallel tests, one worker, in the `*-serial` projects, on a clean instance: call `freshAccount(testInfo, headers)` (it
+    resets and runs the setup wizard API for serial tests and makes a user for the others) or `resetDatabase()` + `createAdmin(headers)`.
+  - **Adding a test:** use `createAccount`, do not call `resetDatabase()`, and wait for a save (`waitForResponse`) before a reload
+    or a navigation that depends on it. Tests that only read global state (transcription off) and mock the rest are parallel-safe.
+  - Locally the workers are half the cores; CI uses one worker and runs `--project=<browser> --project=<browser>-serial`.
+  - A project filter that leaves out the `-serial` project skips the serial tests, so pass both when you want them.
 - **Layout checks:** every UI spec calls `expectLayout(page, 'screen name')` from `e2e/support/layout.ts` on each screen state at 390 and 1280 px width. It fails on sideways scroll, visible content outside the viewport, and overlapping buttons, links or inputs.
 - **Side-by-side review:** after each round of screens, take Hungarian screenshots from the Docker image, write the differences in `design/review-notes/<round>.json` and run `node scripts/review-page.ts <notes> <mockup-dir> <real-dir>`. It builds `design/review/<round>.html` (git-ignored, too big to commit) for the owner.
 - **Upgrade test (D-29):** `docker build -f docker/Dockerfile -t nightjar-local:test . && node scripts/upgrade-test.ts nightjar-local:test`.
@@ -210,8 +227,8 @@ No extra services. Tests cover redaction, both health endpoints and the metrics 
 |---|---|---|
 | `checks` | `pnpm format:check`, `lint`, `typecheck`, `test`, `check:acs` | unit tests with coverage |
 | `api` | `pnpm test:api` | needs Docker (Testcontainers) |
-| `e2e-chromium` | `pnpm exec playwright test --project=chromium` | only this browser is installed and cached |
-| `e2e-webkit` | `pnpm exec playwright test --project=webkit-mobile` | only WebKit is installed and cached |
+| `e2e-chromium` | `pnpm exec playwright test --project=chromium --project=chromium-serial` | only this browser is installed and cached |
+| `e2e-webkit` | `pnpm exec playwright test --project=webkit-mobile --project=webkit-mobile-serial` | only WebKit is installed and cached |
 
 `pnpm verify` still runs all of it in one go locally. The `setup` composite action (`.github/actions/setup`) does the
 shared pnpm + Node install with the pnpm store cached.

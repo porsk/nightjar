@@ -1,7 +1,16 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { request as playwrightRequest } from '@playwright/test'
+import {
+  request as playwrightRequest,
+  test,
+  type APIRequestContext,
+  type PlaywrightTestArgs,
+  type PlaywrightTestOptions,
+  type PlaywrightWorkerArgs,
+  type PlaywrightWorkerOptions,
+  type TestInfo,
+} from '@playwright/test'
 import { Client } from 'pg'
 import { modelFilesOf, testModelId } from '../../apps/server/test/support/model-server.ts'
 import { e2eServerFiles } from './server-files.ts'
@@ -9,6 +18,27 @@ import { e2eServerFiles } from './server-files.ts'
 export const password = 'correct horse battery'
 export const adminUsername = 'owner'
 export const adminName = 'Örs'
+
+/** Tests with this tag change instance-wide state, so the serial projects run them one at a time on a clean instance. */
+export const serialTag = '@serial'
+
+type TestBody = (
+  args: PlaywrightTestArgs & PlaywrightTestOptions & PlaywrightWorkerArgs & PlaywrightWorkerOptions,
+  testInfo: TestInfo,
+) => Promise<void> | void
+
+/** `test` and `test.describe` for what needs the serial projects. */
+export const serial = {
+  describe: (title: string, body: () => void) => {
+    test.describe(title, { tag: serialTag }, body)
+  },
+  test: (title: string, body: TestBody) => {
+    test(title, { tag: serialTag }, body)
+  },
+}
+
+/** Who the seed and read helpers act for: the account the running test made last. One test runs at a time per worker. */
+export const account = { username: adminUsername }
 
 /** The setup code the server printed at start. It stays valid whenever the database is empty. */
 export function setupCodeFromLog() {
@@ -94,6 +124,73 @@ export async function createAdmin(
   } finally {
     await api.dispose()
   }
+  account.username = adminUsername
+}
+
+let bootstrapAdmin: Promise<APIRequestContext> | undefined
+
+/** The admin the global setup made, signed in once per worker. */
+function signedInBootstrapAdmin() {
+  bootstrapAdmin ??= (async () => {
+    const api = await playwrightRequest.newContext({
+      baseURL: `http://localhost:${process.env['NIGHTJAR_E2E_WEB_PORT'] ?? ''}`,
+    })
+    const response = await api.post('/api/v1/auth/sign-in/username', {
+      headers: { 'x-forwarded-for': uniqueIp() },
+      data: { username: adminUsername, password },
+    })
+    if (!response.ok()) {
+      throw new Error(`bootstrap admin sign-in failed with ${String(response.status())}`)
+    }
+    return api
+  })()
+  return bootstrapAdmin
+}
+
+/** A user of its own on the shared instance, so tests do not see each other's entries. An admin, like the first user. */
+export async function createAccount(uiLanguage: 'hu' | 'en' = 'en') {
+  const username = uniqueUsername('user')
+  const admin = await signedInBootstrapAdmin()
+  const response = await admin.post('/api/v1/admin/users', {
+    headers: { 'x-forwarded-for': uniqueIp() },
+    data: { name: adminName, username, isAdmin: true, password },
+  })
+  if (response.status() !== 201) {
+    throw new Error(`user was not created: ${String(response.status())}`)
+  }
+  if (uiLanguage !== 'en') {
+    await withDatabase((client) =>
+      client.query('update users set ui_language = $1, entry_language = $1 where username = $2', [
+        uiLanguage,
+        username,
+      ]),
+    )
+  }
+  account.username = username
+}
+
+/**
+ * The account a test signs in with. A test tagged serial gets a clean instance with the first admin made through
+ * the setup API. Every other test gets its own user next to everyone else's.
+ */
+export async function freshAccount(
+  testInfo: TestInfo,
+  headers: Record<string, string>,
+  language: 'hu' | 'en' = 'en',
+  transcriptionEnabled = false,
+) {
+  if (testInfo.tags.includes(serialTag)) {
+    await resetDatabase()
+    await createAdmin(headers, language, transcriptionEnabled)
+  } else {
+    await createAccount(language)
+  }
+}
+
+/** A clean instance with the first admin, made once per run before any test. */
+export async function prepareInstance() {
+  await resetDatabase()
+  await createAdmin({ 'x-forwarded-for': uniqueIp() })
 }
 
 async function withDatabase<T>(run: (client: Client) => Promise<T>) {
@@ -116,7 +213,7 @@ export async function seedEntry(options: {
 }) {
   return withDatabase(async (client) => {
     const user = await client.query<{ id: string }>('select id from users where username = $1', [
-      options.username ?? adminUsername,
+      options.username ?? account.username,
     ])
     const userId = user.rows[0]?.id
     if (!userId) throw new Error('no user to seed an entry for')
@@ -157,7 +254,9 @@ export async function seedTimelineEntry(options: {
   mood?: number
 }) {
   return withDatabase(async (client) => {
-    const user = await client.query<{ id: string }>('select id from users limit 1')
+    const user = await client.query<{ id: string }>('select id from users where username = $1', [
+      account.username,
+    ])
     const userId = user.rows[0]?.id
     if (!userId) throw new Error('no user to seed an entry for')
     const entry = await client.query<{ id: string }>(
@@ -192,7 +291,9 @@ export async function seedTimelineEntry(options: {
 /** Many text entries for the first user, one per minute counting back from `latest`, numbered from 1 (oldest). */
 export async function seedBulkEntries(count: number, latest: string) {
   return withDatabase(async (client) => {
-    const user = await client.query<{ id: string }>('select id from users limit 1')
+    const user = await client.query<{ id: string }>('select id from users where username = $1', [
+      account.username,
+    ])
     const userId = user.rows[0]?.id
     if (!userId) throw new Error('no user to seed entries for')
     await client.query(
@@ -208,7 +309,9 @@ export async function seedBulkEntries(count: number, latest: string) {
 export async function readEntries() {
   return withDatabase(async (client) => {
     const result = await client.query<{ id: string; entry_date: string; body_md: string }>(
-      `select id, to_char(entry_date, 'YYYY-MM-DD') as entry_date, body_md from entries order by created_at`,
+      `select e.id, to_char(e.entry_date, 'YYYY-MM-DD') as entry_date, e.body_md from entries e
+       join users u on u.id = e.user_id where u.username = $1 order by e.created_at`,
+      [account.username],
     )
     return result.rows
   })
@@ -216,7 +319,10 @@ export async function readEntries() {
 
 export async function countRecordings() {
   return withDatabase(async (client) => {
-    const result = await client.query<{ total: string }>('select count(*) as total from recordings')
+    const result = await client.query<{ total: string }>(
+      `select count(*) as total from recordings r join users u on u.id = r.user_id where u.username = $1`,
+      [account.username],
+    )
     return Number(result.rows[0]?.total)
   })
 }
@@ -226,6 +332,9 @@ export const fileExists = (key: string) => existsSync(path.join(e2eServerFiles.d
 /** One client address per test. The e2e server trusts one proxy hop, so a single entry is the client. */
 export const uniqueIp = () =>
   `10.${String(Math.floor(Math.random() * 250))}.${String(Math.floor(Math.random() * 250))}.${String(1 + Math.floor(Math.random() * 250))}`
+
+/** A username nobody else uses on the instance. */
+export const uniqueUsername = (base: string) => `${base}-${randomUUID().slice(0, 8)}`
 
 const fixtureFolder = path.join(import.meta.dirname, '..', 'fixtures')
 
@@ -254,7 +363,12 @@ export async function turnTranscriptionOn() {
 }
 
 export async function setEntryLanguage(language: 'hu' | 'en' | 'auto') {
-  await withDatabase((client) => client.query('update users set entry_language = $1', [language]))
+  await withDatabase((client) =>
+    client.query('update users set entry_language = $1 where username = $2', [
+      language,
+      account.username,
+    ]),
+  )
 }
 
 /** A recording of the first user with a real audio file, in the given state. */
@@ -271,7 +385,7 @@ export async function seedRecording(options: {
 }) {
   return withDatabase(async (client) => {
     const user = await client.query<{ id: string }>('select id from users where username = $1', [
-      options.username ?? adminUsername,
+      options.username ?? account.username,
     ])
     const userId = user.rows[0]?.id
     if (!userId) throw new Error('no user to seed a recording for')
@@ -323,7 +437,11 @@ export async function readRecordings() {
       language: string
       duration_ms: number
       entry_id: string
-    }>('select id, status, language, duration_ms, entry_id from recordings order by created_at')
+    }>(
+      `select r.id, r.status, r.language, r.duration_ms, r.entry_id from recordings r
+       join users u on u.id = r.user_id where u.username = $1 order by r.created_at`,
+      [account.username],
+    )
     return result.rows
   })
 }
@@ -335,7 +453,11 @@ export async function readTranscripts() {
       language: string
       is_user_edited: boolean
       model: string
-    }>('select text, language, is_user_edited, model from transcripts order by created_at')
+    }>(
+      `select t.text, t.language, t.is_user_edited, t.model from transcripts t
+       join users u on u.id = t.user_id where u.username = $1 order by t.created_at`,
+      [account.username],
+    )
     return result.rows
   })
 }

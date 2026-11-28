@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
 import { addUser, secondPassword, signInAs } from './support/accounts.ts'
 import {
-  adminUsername,
-  createAdmin,
+  account,
+  freshAccount,
   password,
-  resetDatabase,
+  serialTag,
   turnTranscriptionOn,
+  uniqueUsername,
   uniqueIp,
 } from './support/server.ts'
 
@@ -14,11 +15,10 @@ test.use({ serviceWorkers: 'block' })
 
 let headers: Record<string, string>
 
-test.beforeEach(async ({ context }) => {
-  await resetDatabase()
+test.beforeEach(async ({ context }, testInfo) => {
   headers = { 'x-forwarded-for': uniqueIp() }
   await context.setExtraHTTPHeaders(headers)
-  await createAdmin(headers)
+  await freshAccount(testInfo, headers)
 })
 
 const darkBackground = 'rgb(20, 18, 43)'
@@ -29,11 +29,18 @@ const background = (page: Page) =>
 
 const strip = (page: Page) => page.getByRole('navigation', { name: 'Settings', exact: true })
 
+/** Picks an appearance and waits until the saved setting has reached the server. */
 const appearance = (page: Page, name: string) =>
-  page
-    .getByRole('radiogroup', { name: 'Appearance' })
-    .getByRole('radio', { name })
-    .click({ force: true })
+  Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/v1/me/settings') && response.request().method() === 'PATCH',
+    ),
+    page
+      .getByRole('radiogroup', { name: 'Appearance' })
+      .getByRole('radio', { name })
+      .click({ force: true }),
+  ])
 
 test.describe('011-settings-tabs: tabs', () => {
   for (const width of [390, 1280]) {
@@ -95,10 +102,11 @@ test.describe('011-settings-tabs: tabs', () => {
     browser,
   }) => {
     await signInAs(page)
-    await addUser(page, { name: 'Anna', username: 'anna' })
+    const anna = uniqueUsername('anna')
+    await addUser(page, { name: 'Anna', username: anna })
     const other = await browser.newContext({ extraHTTPHeaders: headers })
     const annaPage = await other.newPage()
-    await signInAs(annaPage, 'anna', secondPassword)
+    await signInAs(annaPage, anna, secondPassword)
     await annaPage.goto('/settings/general')
     await expect(strip(annaPage).getByRole('link')).toHaveText(['General', 'Account'])
     for (const path of ['transcription', 'users', 'nope']) {
@@ -237,7 +245,7 @@ test.describe('011-settings-tabs: password', () => {
 
     await page.getByRole('button', { name: 'Sign out' }).click()
     await expect(page).toHaveURL(/\/login$/)
-    await signInAs(page, adminUsername, 'a much better one')
+    await signInAs(page, account.username, 'a much better one')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   })
 
@@ -282,34 +290,36 @@ test.describe('011-settings-tabs: password', () => {
 test.describe('011-settings-tabs: where transcription runs', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'one browser is enough')
 
-  test('AC-16: a basic user sees the engine and the line follows the admin switching it', async ({
-    page,
-    browser,
-  }) => {
-    await signInAs(page)
-    await addUser(page, { name: 'Anna', username: 'anna' })
-    await turnTranscriptionOn()
-    const other = await browser.newContext({ extraHTTPHeaders: headers })
-    const annaPage = await other.newPage()
-    await signInAs(annaPage, 'anna', secondPassword)
-    await annaPage.goto('/settings/general')
-    await expect(
-      annaPage.getByText(/Recordings are transcribed on your own server \(.+\)\./),
-    ).toBeVisible()
+  test(
+    'AC-16: a basic user sees the engine and the line follows the admin switching it',
+    { tag: serialTag },
+    async ({ page, browser }) => {
+      await signInAs(page)
+      const anna = uniqueUsername('anna')
+      await addUser(page, { name: 'Anna', username: anna })
+      await turnTranscriptionOn()
+      const other = await browser.newContext({ extraHTTPHeaders: headers })
+      const annaPage = await other.newPage()
+      await signInAs(annaPage, anna, secondPassword)
+      await annaPage.goto('/settings/general')
+      await expect(
+        annaPage.getByText(/Recordings are transcribed on your own server \(.+\)\./),
+      ).toBeVisible()
 
-    expect(
-      (
-        await page.request.put('/api/v1/admin/transcription/providers/soniox/secrets', {
-          data: { apiKey: 'e2e-key-1' },
-        })
-      ).status(),
-    ).toBe(200)
-    expect(
-      (await page.request.post('/api/v1/admin/transcription/providers/soniox/use')).status(),
-    ).toBe(200)
-    await expect(
-      annaPage.getByText('Recordings are transcribed by a cloud service (Soniox).'),
-    ).toBeVisible({ timeout: 15_000 })
-    await other.close()
-  })
+      expect(
+        (
+          await page.request.put('/api/v1/admin/transcription/providers/soniox/secrets', {
+            data: { apiKey: 'e2e-key-1' },
+          })
+        ).status(),
+      ).toBe(200)
+      expect(
+        (await page.request.post('/api/v1/admin/transcription/providers/soniox/use')).status(),
+      ).toBe(200)
+      await expect(
+        annaPage.getByText('Recordings are transcribed by a cloud service (Soniox).'),
+      ).toBeVisible({ timeout: 15_000 })
+      await other.close()
+    },
+  )
 })

@@ -10,6 +10,7 @@ import {
   setEntryLanguage,
   turnTranscriptionOn,
   uniqueIp,
+  serial,
 } from './server.ts'
 
 async function signIn(page: Page) {
@@ -31,7 +32,7 @@ const barHeights = (page: Page) =>
 export function defineVoiceTests(language: 'hu' | 'en') {
   const languageName = language === 'hu' ? 'Magyar' : 'English'
 
-  test.describe(`003-voice-entries: recording with the ${languageName} clip`, () => {
+  serial.describe(`003-voice-entries: recording with the ${languageName} clip`, () => {
     test.beforeEach(async ({ context, page }) => {
       await resetDatabase()
       const headers = { 'x-forwarded-for': uniqueIp() }

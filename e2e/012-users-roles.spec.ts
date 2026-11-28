@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { addUser, secondPassword, signInAs } from './support/accounts.ts'
-import { createAdmin, resetDatabase, seedEntry, seedRecording, uniqueIp } from './support/server.ts'
+import {
+  createAdmin,
+  resetDatabase,
+  seedEntry,
+  seedRecording,
+  uniqueIp,
+  serial,
+} from './support/server.ts'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -15,7 +22,7 @@ test.beforeEach(async ({ context }) => {
 
 const strip = (page: Page) => page.getByRole('navigation', { name: 'Settings', exact: true })
 
-test.describe('012-users-roles: users tab', () => {
+serial.describe('012-users-roles: users tab', () => {
   for (const width of [390, 1280]) {
     test(`AC-3: the admin sees every user with role and date at ${String(width)} px`, async ({
       page,
@@ -41,7 +48,7 @@ test.describe('012-users-roles: users tab', () => {
   }
 })
 
-test.describe('012-users-roles: managing users', () => {
+serial.describe('012-users-roles: managing users', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'one browser is enough')
 
   test('AC-5: create a user, sign out, sign in as them and land on Home', async ({

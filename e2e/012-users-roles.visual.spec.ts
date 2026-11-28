@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { addUser, signInAs } from './support/accounts.ts'
-import { createAdmin, resetDatabase, uniqueIp } from './support/server.ts'
+import { createAdmin, resetDatabase, uniqueIp, serial } from './support/server.ts'
 import { checkScreen, combos, viewports } from './support/visual.ts'
 
-test.describe('012-users-roles: the Users screens are accessible and fit the screen', () => {
+serial.describe('012-users-roles: the Users screens are accessible and fit the screen', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'one browser is enough')
 
   for (const { locale, colorScheme, width, language, tag } of combos) {
