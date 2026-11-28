@@ -32,4 +32,6 @@ __pycache__/
 
 # generated review pages (scripts/review-page.ts)
 design/review/
+# mockup screenshots, regenerate with pnpm design:shots
+design/alkony/screenshots/
 upgrade-logs/

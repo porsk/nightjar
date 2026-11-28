@@ -17,7 +17,8 @@
     "test:api": "pnpm --filter @nightjar/server test:api",
     "test:e2e": "playwright test",
     "check:acs": "node scripts/check-acs.ts",
-    "verify": "node scripts/verify.ts"
+    "verify": "node scripts/verify.ts",
+    "design:shots": "node scripts/design-shots.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

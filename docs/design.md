@@ -17,6 +17,11 @@ entries beside the record button, Entry as timeline list + reading pane side by 
 3. Clickable mockups of the M1 screens. Owner reviews.
 4. Build the screens with those tokens. Playwright screenshots catch visual regressions.
 
+Mockup screenshots are not committed (`design/alkony/screenshots/` is gitignored; the HTML mockups are the source).
+Regenerate them with `pnpm design:shots` (all mockups) or `pnpm design:shots 011 012` (only those). Every screen at
+390 and 1280 px, dark and light, into `design/alkony/screenshots/<number>/<screen>-<theme>-<width>.png`. Older
+screenshots are still in git history.
+
 ## M1 screens
 | Screen | Main content |
 |---|---|
