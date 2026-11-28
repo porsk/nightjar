@@ -185,6 +185,7 @@ export function createVoiceHarness(context: {
       providers,
       capture,
       maxUploadBytes: options.maxUploadBytes,
+      queueCloudCleanup: jobs.enqueueCloudCleanup,
       now: () => options.now ?? new Date('2026-11-26T20:30:00Z'),
     })
     test.readiness.markMigrated()

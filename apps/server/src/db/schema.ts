@@ -8,6 +8,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  smallint,
   text,
   timestamp,
   uuid,
@@ -37,6 +38,9 @@ export const users = pgTable(
       .notNull()
       .default('en'),
     timeZone: text('time_zone').notNull().default('UTC'),
+    theme: text('theme', { enum: ['system', 'light', 'dark'] })
+      .notNull()
+      .default('system'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -109,6 +113,7 @@ export const entries = pgTable(
     entryDate: date('entry_date', { mode: 'string' }).notNull(),
     bodyMd: text('body_md').notNull().default(''),
     searchText: text('search_text').notNull().default(''),
+    mood: smallint('mood'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -119,6 +124,7 @@ export const entries = pgTable(
       table.createdAt.desc(),
       table.id,
     ),
+    check('entries_mood_range', sql`${table.mood} between 1 and 5`),
     index('entries_search_idx').using('gin', table.searchText.op('gin_trgm_ops')),
   ],
 )

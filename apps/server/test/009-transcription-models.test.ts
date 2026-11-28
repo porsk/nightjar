@@ -16,7 +16,7 @@ import { eq, sql } from 'drizzle-orm'
 import { Client } from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createDatabase, type Database } from '../src/database.ts'
-import { entries, instanceSettings, recordings, transcripts, users } from '../src/db/schema.ts'
+import { instanceSettings, recordings, transcripts } from '../src/db/schema.ts'
 import { createEvents } from '../src/events.ts'
 import { createJobs } from '../src/jobs.ts'
 import { createLogger } from '../src/logger.ts'
@@ -818,14 +818,16 @@ describe('009-transcription-models: model choice and transcribe again against a 
       await old.db.execute(sql`
         insert into instance_settings (id, transcription_enabled, auth_secret, model_download_state)
         values (1, true, 'secret', 'failed')`)
-      const [user] = await old.db
-        .insert(users)
-        .values({ name: 'a', username: 'old', timeZone: 'UTC' })
-        .returning()
-      const [entry] = await old.db
-        .insert(entries)
-        .values({ userId: user?.id ?? '', entryDate: '2026-11-01' })
-        .returning()
+      const user = (
+        await old.db.execute<{ id: string }>(
+          sql`insert into users (name, username, time_zone) values ('a', 'old', 'UTC') returning id`,
+        )
+      ).rows[0]
+      const entry = (
+        await old.db.execute<{ id: string }>(
+          sql`insert into entries (user_id, entry_date) values (${user?.id ?? ''}, '2026-11-01') returning id`,
+        )
+      ).rows[0]
       const recordingRows = await old.db.execute<{ id: string }>(sql`
         insert into recordings (user_id, entry_id, file_path, mime_type, size_bytes, duration_ms, language, status)
         values (${user?.id ?? ''}, ${entry?.id ?? ''}, 'media/x/recordings/x.wav', 'audio/wav', 1, 1, 'hu', 'done')
