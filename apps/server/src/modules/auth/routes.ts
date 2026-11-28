@@ -1,4 +1,5 @@
 import {
+  changePasswordSchema,
   meResponseSchema,
   setupRequestSchema,
   setupStatusSchema,
@@ -13,6 +14,7 @@ import type { Database } from '../../database.ts'
 import type { Logger } from '../../logger.ts'
 import { accounts, instanceSettings, users } from '../../db/schema.ts'
 import { AppError } from '../../errors.ts'
+import type { Events } from '../../events.ts'
 import { authBasePath, type Auth } from './auth.ts'
 import { hashPassword } from './password.ts'
 import { isSetupCode } from './setup-code.ts'
@@ -40,6 +42,8 @@ const strictRoute = {
   config: { public: true, rateLimit: { max: 10, timeWindow: '1 minute' } },
 }
 
+const passwordRoute = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }
+
 const toHeaders = (raw: FastifyRequest['headers']) => {
   const headers = new Headers()
   for (const [name, value] of Object.entries(raw)) {
@@ -57,6 +61,7 @@ export const toMe = (user: {
   uiLanguage?: string | null | undefined
   entryLanguage?: string | null | undefined
   timeZone?: string | null | undefined
+  theme?: string | null | undefined
 }): Me =>
   meResponseSchema.parse({
     id: user.id,
@@ -66,6 +71,7 @@ export const toMe = (user: {
     uiLanguage: user.uiLanguage,
     entryLanguage: user.entryLanguage,
     timeZone: user.timeZone,
+    theme: user.theme,
   })
 
 const signInBodySchema = z.object({ username: usernameSchema, password: z.string() })
@@ -98,10 +104,12 @@ export function registerAuthRoutes(
     database,
     getAuth,
     transcription,
+    events,
   }: {
     database: Database
     getAuth: () => Auth
     transcription: Pick<TranscriptionService, 'resume'>
+    events: Pick<Events, 'publishToUser'>
   },
 ) {
   const { db } = database
@@ -204,4 +212,21 @@ export function registerAuthRoutes(
   })
 
   app.get(`${apiPrefix}/me`, (request) => request.me)
+
+  app.post(`${apiPrefix}/me/password`, passwordRoute, async (request, reply) => {
+    const me = request.me
+    if (!me) throw new AppError(401, 'unauthorized')
+    const parsed = changePasswordSchema.safeParse(request.body)
+    if (!parsed.success) throw new AppError(400, 'invalid_request')
+    const response = await getAuth().api.changePassword({
+      body: { ...parsed.data, revokeOtherSessions: true },
+      headers: toHeaders(request.headers),
+      asResponse: true,
+    })
+    if (response.status === 400) throw new AppError(400, 'wrong_current_password')
+    if (!response.ok) throw new Error('password change failed')
+    setCookies(reply, response.headers.getSetCookie(), request.protocol === 'https')
+    await events.publishToUser(me.id, { type: 'account.changed' })
+    return reply.code(204).send()
+  })
 }

@@ -114,7 +114,7 @@ describe('006-settings: Settings screen', () => {
 
   it('AC-12: the account section shows the signed-in username and the sign out button', async () => {
     stubApi(base)
-    renderApp('/settings')
+    renderApp('/settings/account')
     expect(await screen.findByText('owner')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
   })
@@ -125,7 +125,7 @@ describe('006-settings: Settings screen', () => {
       'PATCH /api/v1/me/settings': () => json({ ...me, name: 'Árpád' }),
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/account')
     const field = await screen.findByLabelText('What should we call you?')
     expect(field).toHaveValue('Örs')
 
@@ -142,7 +142,7 @@ describe('006-settings: Settings screen', () => {
   it('AC-16: an empty name shows an error and sends nothing', async () => {
     const calls = stubApi(base)
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/account')
     const field = await screen.findByLabelText('What should we call you?')
 
     await user.clear(field)
@@ -155,7 +155,7 @@ describe('006-settings: Settings screen', () => {
   it('AC-16: an unchanged name sends nothing', async () => {
     const calls = stubApi(base)
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/account')
     await screen.findByLabelText('What should we call you?')
     await user.click(screen.getByLabelText('What should we call you?'))
     await user.tab()
@@ -165,7 +165,7 @@ describe('006-settings: Settings screen', () => {
   it('AC-16: a failed save puts the saved name back and shows an error', async () => {
     stubApi({ ...base, 'PATCH /api/v1/me/settings': () => apiError(500, 'internal') })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/account')
     const field = await screen.findByLabelText('What should we call you?')
 
     await user.clear(field)

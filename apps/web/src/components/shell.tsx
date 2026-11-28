@@ -19,6 +19,7 @@ const focusedPaths = ['/write', '/record', '/upload']
 
 function isCurrent(to: string, pathname: string) {
   if (to === '/timeline') return pathname === to || pathname.startsWith('/entries/')
+  if (to === '/settings') return pathname.startsWith('/settings')
   return pathname === to
 }
 

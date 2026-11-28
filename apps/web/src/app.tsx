@@ -15,6 +15,7 @@ import { TimelinePage } from './routes/timeline.tsx'
 import { UploadPage } from './routes/upload.tsx'
 import { WriterPage } from './routes/writer.tsx'
 import { ErrorNotice } from './components/error-notice.tsx'
+import { useTheme } from './theme.ts'
 
 function RequireAuth() {
   const { i18n } = useTranslation()
@@ -24,12 +25,13 @@ function RequireAuth() {
   useEffect(() => {
     if (me.data) void i18n.changeLanguage(me.data.uiLanguage)
   }, [me.data, i18n])
+  useTheme(me.data?.theme)
 
   if (me.isPending) return null
   if (me.error instanceof ApiError && me.error.status === 401) {
     return <Navigate to="/login" replace state={{ next: location.pathname + location.search }} />
   }
-  if (me.isError) return <ErrorNotice bare />
+  if (me.isError && !me.data) return <ErrorNotice bare />
   return <Shell />
 }
 
@@ -57,7 +59,8 @@ export function App() {
         <Route index element={<HomePage />} />
         <Route path="timeline" element={<TimelinePage />} />
         <Route path="search" element={<SearchPage />} />
-        <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings" element={<Navigate to="/settings/general" replace />} />
+        <Route path="settings/:tab" element={<SettingsPage />} />
         <Route path="write" element={<WriterPage />} />
         <Route path="record" element={<RecorderPage />} />
         <Route path="upload" element={<UploadPage />} />

@@ -29,7 +29,7 @@ const statusRoute = '**/api/v1/admin/transcription'
 async function showStatus(page: Page, status: object) {
   await page.unroute(statusRoute).catch(() => undefined)
   await page.route(statusRoute, (route) => route.fulfill({ json: status }))
-  await page.goto('/settings')
+  await page.goto('/settings/transcription')
 }
 
 const withEngines = (overrides: object = {}) =>

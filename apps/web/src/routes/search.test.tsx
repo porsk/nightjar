@@ -211,6 +211,7 @@ describe('005-search: search screen', () => {
           id: 'e1',
           entryDate: '2026-11-26',
           bodyMd: 'The opened entry text',
+          mood: null,
           createdAt: '2026-11-26T19:42:00.000Z',
           updatedAt: '2026-11-26T19:42:00.000Z',
         }),

@@ -16,6 +16,7 @@ import { registerEntryRoutes } from './modules/entries/routes.ts'
 import { registerEventRoutes } from './modules/events/routes.ts'
 import { registerRecordingRoutes } from './modules/recordings/routes.ts'
 import { registerSearchRoutes } from './modules/search/routes.ts'
+import { registerUserRoutes } from './modules/users/routes.ts'
 import { registerTranscriptionRoutes } from './modules/transcription/routes.ts'
 import type { CloudProvider } from './modules/transcription/cloud/provider.ts'
 import type { TranscriptionService } from './modules/transcription/service.ts'
@@ -40,6 +41,8 @@ export interface AppDependencies {
   /** Number of reverse proxies in front of the server. 0 trusts no forwarded headers. */
   trustProxy?: number | undefined
   rateLimitMax?: number | undefined
+  /** Asks the worker to delete copies left at cloud providers. */
+  queueCloudCleanup?: (() => Promise<void>) | undefined
   webDir?: string | undefined
 }
 
@@ -66,6 +69,7 @@ export async function buildApp({
   getAuth,
   trustProxy,
   rateLimitMax,
+  queueCloudCleanup,
   webDir,
 }: AppDependencies) {
   const app = Fastify({
@@ -120,7 +124,7 @@ export async function buildApp({
     allowList: (request) => !request.url.startsWith('/api/'),
     errorResponseBuilder: () => new AppError(429, 'too_many_attempts'),
   })
-  registerAuthRoutes(app, { database, getAuth, transcription })
+  registerAuthRoutes(app, { database, getAuth, transcription, events })
   registerSettingsRoutes(app, { database })
   const clock = now ?? (() => new Date())
   registerEntryRoutes(app, { database, storage, now: clock })
@@ -133,6 +137,7 @@ export async function buildApp({
     maxUploadBytes,
   })
   registerSearchRoutes(app, { database })
+  registerUserRoutes(app, { database, storage, events, queueCloudCleanup })
   registerTranscriptionRoutes(app, { transcription, providers })
   registerEventRoutes(app, { events })
 

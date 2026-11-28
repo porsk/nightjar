@@ -14,6 +14,7 @@ const item = (overrides: object = {}) => ({
   hasRecordings: false,
   totalDurationMs: 0,
   badge: null,
+  mood: null,
   ...overrides,
 })
 
@@ -228,6 +229,7 @@ describe('004-timeline: timeline screen', () => {
           id: 'e1',
           entryDate: '2026-11-26',
           bodyMd: 'full text',
+          mood: null,
           createdAt: '2026-11-26T19:42:00.000Z',
           updatedAt: '2026-11-26T19:42:00.000Z',
         }),
@@ -254,6 +256,7 @@ describe('004-timeline: timeline screen', () => {
             id: 'e1',
             entryDate: '2026-11-26',
             bodyMd: 'doomed entry',
+            mood: null,
             createdAt: '2026-11-26T19:42:00.000Z',
             updatedAt: '2026-11-26T19:42:00.000Z',
           }),
@@ -295,6 +298,7 @@ describe('004-timeline: timeline screen', () => {
           id: 'e2',
           entryDate: '2026-11-26',
           bodyMd: 'the second entry',
+          mood: null,
           createdAt: '2026-11-26T19:42:00.000Z',
           updatedAt: '2026-11-26T19:42:00.000Z',
         }),

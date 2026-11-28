@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -94,10 +94,9 @@ describe('003-voice-entries: transcription in Settings', () => {
       ...base,
       [admin]: () => json(status({ enabled: false, state: 'off', downloadedBytes: 0 })),
     })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
 
-    expect(await screen.findByRole('heading', { name: 'Admin' })).toBeInTheDocument()
-    expect(screen.getByRole('switch', { name: 'Transcription' })).not.toBeChecked()
+    expect(await screen.findByRole('switch', { name: 'Transcription' })).not.toBeChecked()
     expect(
       screen.getByText(
         'Turns recordings into text on your own server. Needs a one-time download of about 560 MB.',
@@ -114,7 +113,7 @@ describe('003-voice-entries: transcription in Settings', () => {
       [put]: () => json(status({ state: 'downloading', downloadedBytes: 0 })),
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await user.click(await screen.findByRole('switch', { name: 'Transcription' }))
 
     expect(calls.find(({ key }) => key === put)?.body).toEqual({ enabled: true })
@@ -156,7 +155,7 @@ describe('003-voice-entries: transcription in Settings', () => {
       [put]: () => json(status()),
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await user.click(await screen.findByRole('switch', { name: 'Transcription' }))
 
     expect(
@@ -173,7 +172,7 @@ describe('003-voice-entries: transcription in Settings', () => {
         json(status({ state: 'downloading', downloadedBytes: 0 })),
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The model download failed.')
     await user.click(screen.getByRole('button', { name: 'Try again' }))
@@ -195,7 +194,7 @@ describe('003-voice-entries: transcription in Settings', () => {
       },
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
 
     expect(
       await screen.findByText('14 recordings were never transcribed. Transcribe them now?'),
@@ -213,12 +212,12 @@ describe('003-voice-entries: transcription in Settings', () => {
   it('AC-24: Not now hides the question until Settings is opened again', async () => {
     stubApi({ ...base, [admin]: () => json(status({ backlogCount: 3 })) })
     const user = userEvent.setup()
-    const first = renderApp('/settings')
+    const first = renderApp('/settings/transcription')
     await user.click(await screen.findByRole('button', { name: 'Not now' }))
     expect(screen.queryByText(/never transcribed/)).not.toBeInTheDocument()
     first.unmount()
 
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     expect(await screen.findByText(/3 recordings were never transcribed/)).toBeInTheDocument()
   })
 
@@ -229,7 +228,7 @@ describe('003-voice-entries: transcription in Settings', () => {
       [put]: () => json(status({ enabled: false, state: 'off', downloadedBytes: 0 })),
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await user.click(await screen.findByRole('switch', { name: 'Transcription' }))
 
     await waitFor(() => {
@@ -243,7 +242,7 @@ describe('003-voice-entries: transcription in Settings', () => {
       'GET /api/v1/setup': () => json({ needed: false }),
       'GET /api/v1/me': () => json({ ...me, isAdmin: false }),
     })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
 
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Admin' })).not.toBeInTheDocument()
@@ -251,10 +250,10 @@ describe('003-voice-entries: transcription in Settings', () => {
     expect(calls.some(({ key }) => key === admin)).toBe(false)
   })
 
-  it('AC-26: the admin heading is a section heading inside Settings', async () => {
+  it('AC-26: the transcription tab has no admin heading, the switch is in the page', async () => {
     stubApi({ ...base, [admin]: () => json(status()) })
-    renderApp('/settings')
-    const heading = await screen.findByRole('heading', { name: 'Admin' })
-    expect(within(heading.parentElement as HTMLElement).getByRole('switch')).toBeInTheDocument()
+    renderApp('/settings/transcription')
+    expect(await screen.findByRole('switch', { name: 'Transcription' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Admin' })).not.toBeInTheDocument()
   })
 })

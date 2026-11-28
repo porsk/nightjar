@@ -50,7 +50,7 @@ test.describe('010-cloud-transcription: engines in Settings', () => {
     page,
   }) => {
     await turnTranscriptionOn()
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
 
     await expect(page.getByRole('group', { name: 'Local' })).toBeVisible()
     const cloud = page.getByRole('group', { name: 'Cloud' })
@@ -63,7 +63,7 @@ test.describe('010-cloud-transcription: engines in Settings', () => {
 
   test('AC-4: entering a key saves it masked and the field is empty again', async ({ page }) => {
     await turnTranscriptionOn()
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
     const row = providerRow(page, 'Soniox')
     await row.getByRole('button', { name: 'Add API key' }).click()
     await row.getByLabel('API key').fill('typed-key-123')
@@ -79,7 +79,7 @@ test.describe('010-cloud-transcription: engines in Settings', () => {
     page,
   }) => {
     await turnTranscriptionOn()
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
     const row = providerRow(page, 'Gladia')
     await row.getByRole('button', { name: 'Add API key' }).click()
     await row.getByLabel('API key').fill('typed-key-123')
@@ -101,7 +101,7 @@ test.describe('010-cloud-transcription: engines in Settings', () => {
   }) => {
     await turnTranscriptionOn()
     await page.request.put(`${adminPath}/providers/soniox/secrets`, { data: { apiKey: 'k' } })
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
     await providerRow(page, 'Soniox').getByRole('button', { name: 'Use' }).click()
 
     await expect(providerRow(page, 'Soniox').getByText('In use')).toBeVisible()
@@ -118,9 +118,9 @@ test.describe('010-cloud-transcription: engines in Settings', () => {
     context,
   }) => {
     await turnTranscriptionOn()
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
     const other = await context.newPage()
-    await other.goto('/settings')
+    await other.goto('/settings/transcription')
     await expect(providerRow(other, 'Soniox').getByText('No API key')).toBeVisible()
 
     await page.request.put(`${adminPath}/providers/soniox/secrets`, { data: { apiKey: 'k' } })

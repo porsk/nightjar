@@ -9,6 +9,7 @@ const entry = (overrides: object = {}) => ({
   id: 'e1',
   entryDate: '2026-11-26',
   bodyMd: '',
+  mood: null,
   createdAt: '2026-11-26T20:30:00.000Z',
   updatedAt: '2026-11-26T20:30:00.000Z',
   ...overrides,

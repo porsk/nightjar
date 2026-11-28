@@ -139,6 +139,7 @@ export const recording = (overrides: object = {}) => ({
   status: 'done',
   durationMs: 108_000,
   mimeType: 'audio/webm',
+  fileName: 'nightjar-2026-11-26-2042.webm',
   language: 'hu',
   failure: null,
   createdAt: '2026-11-26T19:42:00.000Z',
@@ -156,6 +157,7 @@ export const entryBody = {
   id: 'e1',
   entryDate: '2026-11-26',
   bodyMd: '',
+  mood: null,
   createdAt: '2026-11-26T19:42:00.000Z',
   updatedAt: '2026-11-26T19:42:00.000Z',
 }

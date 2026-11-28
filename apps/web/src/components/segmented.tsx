@@ -4,6 +4,9 @@ interface SegmentedProps<T extends string> {
   options: { value: T; label: string }[]
   value: T
   onChange: (value: T) => void
+  /** Looks and reads as locked. The reason belongs in the element that describedBy names. */
+  locked?: boolean
+  describedBy?: string
 }
 
 export function Segmented<T extends string>({
@@ -12,9 +15,17 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  locked = false,
+  describedBy,
 }: SegmentedProps<T>) {
   return (
-    <div className="seg" role="radiogroup" aria-labelledby={labelledBy}>
+    <div
+      className="seg"
+      role="radiogroup"
+      aria-labelledby={labelledBy}
+      aria-disabled={locked ? true : undefined}
+      aria-describedby={describedBy}
+    >
       {options.map((option) => (
         <label key={option.value}>
           <input
@@ -23,8 +34,9 @@ export function Segmented<T extends string>({
             name={name}
             value={option.value}
             checked={value === option.value}
+            aria-disabled={locked ? true : undefined}
             onChange={() => {
-              onChange(option.value)
+              if (!locked) onChange(option.value)
             }}
           />
           {option.label}

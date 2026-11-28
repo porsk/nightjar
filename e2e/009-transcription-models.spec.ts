@@ -34,7 +34,7 @@ const modelRow = (page: Page, name: string) =>
 
 test.describe('009-transcription-models: choosing a model', () => {
   test('AC-2: turning transcription on shows the list with Turbo in use', async ({ page }) => {
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
     await expect(page.getByText('Transcription engine')).toBeHidden()
     await page.getByRole('switch', { name: 'Transcription' }).click()
 
@@ -47,7 +47,7 @@ test.describe('009-transcription-models: choosing a model', () => {
     page,
   }) => {
     await turnTranscriptionOn()
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
     await modelRow(page, 'Large-v3').getByRole('button', { name: 'Download' }).click()
 
     await expect(modelRow(page, 'Large-v3').getByRole('progressbar')).toBeVisible()
@@ -59,7 +59,7 @@ test.describe('009-transcription-models: choosing a model', () => {
 
   test('AC-4: Use on Large-v3 downloads it and then switches', async ({ page }) => {
     await turnTranscriptionOn()
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
     await modelRow(page, 'Large-v3').getByRole('button', { name: 'Use' }).click()
 
     await expect(
@@ -74,7 +74,7 @@ test.describe('009-transcription-models: choosing a model', () => {
   }) => {
     await turnTranscriptionOn()
     seedModelFiles(largeId)
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
     await modelRow(page, 'Large-v3').getByRole('button', { name: 'Use' }).click()
     await expect(modelRow(page, 'Large-v3').getByText('In use')).toBeVisible()
 
@@ -88,9 +88,9 @@ test.describe('009-transcription-models: choosing a model', () => {
   test('AC-13: a second page sees the switch without reloading', async ({ page, context }) => {
     await turnTranscriptionOn()
     seedModelFiles(largeId)
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
     const other = await context.newPage()
-    await other.goto('/settings')
+    await other.goto('/settings/transcription')
     await expect(modelRow(other, 'Turbo').getByText('In use')).toBeVisible()
 
     await modelRow(page, 'Large-v3').getByRole('button', { name: 'Use' }).click()
@@ -134,7 +134,7 @@ test.describe('009-transcription-models: transcribe again', () => {
   }) => {
     await turnTranscriptionOn()
     seedModelFiles(largeId)
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
     await modelRow(page, 'Large-v3').getByRole('button', { name: 'Use' }).click()
     await expect(modelRow(page, 'Large-v3').getByText('In use')).toBeVisible()
     const entryId = await doneEntry()

@@ -87,7 +87,7 @@ describe('001-setup-login: login', () => {
         return json({ success: true })
       },
     })
-    renderApp('/settings')
+    renderApp('/settings/account')
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('heading', { name: 'Welcome back.' })).toBeInTheDocument()
     expect(calls.some((call) => call.key === 'POST /api/v1/auth/sign-out')).toBe(true)

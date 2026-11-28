@@ -14,6 +14,7 @@ const card = (overrides: object = {}) => ({
   hasRecordings: false,
   totalDurationMs: 0,
   badge: null,
+  mood: null,
   ...overrides,
 })
 

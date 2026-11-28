@@ -84,7 +84,7 @@ describe('010-cloud-transcription: engines in Settings', () => {
   it('AC-2: the list has a local and a cloud group, the prices in the descriptions and one row in use', async () => {
     await i18n.changeLanguage('hu')
     stubApi({ ...hungarian, [admin]: () => json(status()) })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
 
     expect(await screen.findByText('Átírási motor')).toBeInTheDocument()
     const local = screen.getByRole('group', { name: 'Helyi' })
@@ -101,7 +101,7 @@ describe('010-cloud-transcription: engines in Settings', () => {
 
   it('AC-3: a provider with no key offers to add one and has no switch button', async () => {
     stubApi({ ...base, [admin]: () => json(status()) })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
     const row = rowOf('Soniox')
     expect(row.getByText('No API key')).toBeInTheDocument()
@@ -117,7 +117,7 @@ describe('010-cloud-transcription: engines in Settings', () => {
         json(status({ providers: withKey('soniox') })),
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
     await user.click(rowOf('Soniox').getByRole('button', { name: 'Add API key' }))
     const field = rowOf('Soniox').getByLabelText('API key')
@@ -145,7 +145,7 @@ describe('010-cloud-transcription: engines in Settings', () => {
       [`PUT ${providerPath('soniox')}/secrets`]: () => apiError(400, 'invalid_request'),
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
     await user.click(rowOf('Soniox').getByRole('button', { name: 'Add API key' }))
     await user.click(rowOf('Soniox').getByRole('button', { name: 'Save' }))
@@ -160,7 +160,7 @@ describe('010-cloud-transcription: engines in Settings', () => {
         json(status({ providers: withKey('soniox') })),
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
     await user.click(rowOf('Soniox').getByRole('button', { name: 'Replace' }))
     expect(rowOf('Soniox').getByLabelText('API key')).toHaveValue('')
@@ -194,7 +194,7 @@ describe('010-cloud-transcription: engines in Settings', () => {
         ),
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
     expect(rowOf('Gladia').queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
 
@@ -227,7 +227,7 @@ describe('010-cloud-transcription: engines in Settings', () => {
       },
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
     await user.click(rowOf('Gladia').getByRole('button', { name: 'Add API key' }))
     await user.type(rowOf('Gladia').getByLabelText('API key'), 'typed-key')
@@ -270,7 +270,7 @@ describe('010-cloud-transcription: engines in Settings', () => {
       [`POST ${providerPath('soniox')}/test`]: () => json({ result: 'ok' }),
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
     await user.click(rowOf('Soniox').getByRole('button', { name: 'Check key' }))
     expect(await rowOf('Soniox').findByText('The key works.')).toBeInTheDocument()
@@ -288,7 +288,7 @@ describe('010-cloud-transcription: engines in Settings', () => {
       },
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
     await user.click(rowOf('Soniox').getByRole('button', { name: 'Use' }))
 
@@ -306,7 +306,7 @@ describe('010-cloud-transcription: engines in Settings', () => {
   it('AC-9: a model.updated event moves the list without a reload', async () => {
     let current = status()
     stubApi({ ...base, [admin]: () => json(current) })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
     expect(rowOf('Soniox').getByText('No API key')).toBeInTheDocument()
 
@@ -338,7 +338,7 @@ describe('010-cloud-transcription: engines in Settings', () => {
           }),
         ),
     })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
     expect(
       rowOf('Soniox').getByText(/This month: 3\.2 h · about \$0\.32 \(estimate\)/),
@@ -360,7 +360,7 @@ describe('010-cloud-transcription: engines in Settings', () => {
           }),
         ),
     })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Átírási motor')
     expect(
       rowOf('Soniox').getByText(/Ebben a hónapban: 3,2 óra · kb\. 0,32\s+USD \(becslés\)/),
@@ -381,7 +381,7 @@ describe('010-cloud-transcription: engines in Settings', () => {
           }),
         ),
     })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
     const row = rowOf('Soniox')
     expect(row.getByText("The saved key can't be read. Enter it again.")).toBeInTheDocument()
@@ -399,7 +399,7 @@ describe('010-cloud-transcription: engines in Settings', () => {
       'GET /api/v1/setup': () => json({ needed: false }),
       'GET /api/v1/me': () => json({ ...me, isAdmin: false }),
     })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
     expect(screen.queryByTestId('provider-row')).not.toBeInTheDocument()
   })
@@ -413,6 +413,7 @@ describe('010-cloud-transcription: recording cards', () => {
         id: 'e1',
         entryDate: '2026-11-26',
         bodyMd: '',
+        mood: null,
         createdAt: '2026-11-26T19:42:00.000Z',
         updatedAt: '2026-11-26T19:42:00.000Z',
       }),

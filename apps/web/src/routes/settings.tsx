@@ -1,23 +1,70 @@
-import { nameSchema, type EntryLanguage, type Language, type Me } from '@nightjar/shared'
+import {
+  nameSchema,
+  passwordMaxLength,
+  passwordMinLength,
+  type EntryLanguage,
+  type Language,
+  type Me,
+  type Theme,
+} from '@nightjar/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
-import { ApiError, meQuery, signOut, updateSettings } from '../api.ts'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import {
+  ApiError,
+  changePassword,
+  meQuery,
+  signOut,
+  transcriptionAvailabilityQuery,
+  updateSettings,
+} from '../api.ts'
 import { Icon } from '../components/icon.tsx'
 import { Segmented } from '../components/segmented.tsx'
+import { TextField } from '../components/text-field.tsx'
 import { TranscriptionSettings } from '../components/transcription-settings.tsx'
+import { UsersSettings } from '../components/users-settings.tsx'
 import { browserLanguage } from '../i18n/index.ts'
 import { timeZoneOptions } from '../time-zones.ts'
 
 type Failure = 'settings.saveFailed' | 'error.invalid_time_zone'
+
+const tabs = ['general', 'transcription', 'users', 'account'] as const
+type Tab = (typeof tabs)[number]
+
+const adminOnly: Tab[] = ['transcription', 'users']
 
 const uiLanguages: { value: Language; label: string }[] = [
   { value: 'hu', label: 'Magyar' },
   { value: 'en', label: 'English' },
 ]
 
-function PersonalSettings({ me }: { me: Me }) {
+const themes: Theme[] = ['system', 'light', 'dark']
+
+function TranscriptionInfo() {
+  const { t, i18n } = useTranslation()
+  const availability = useQuery(transcriptionAvailabilityQuery).data
+  if (!availability) return null
+  const { state, engine } = availability
+  const nameKey = `${engine.kind === 'cloud' ? 'providers' : 'models'}.${engine.id}.name`
+  const text =
+    state === 'off'
+      ? t('settings.transcriptionInfo.off')
+      : t(`settings.transcriptionInfo.${engine.kind}`, {
+          engine: i18n.exists(nameKey) ? t(nameKey) : engine.id,
+        })
+  return (
+    <div className="srow">
+      <div className="fl">{t('settings.transcriptionInfo.label')}</div>
+      <p className="info">
+        {state !== 'off' && engine.kind === 'cloud' ? <Icon name="cloud" /> : null}
+        <span>{text}</span>
+      </p>
+    </div>
+  )
+}
+
+function GeneralSettings({ me }: { me: Me }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [failure, setFailure] = useState<Failure>()
@@ -51,7 +98,6 @@ function PersonalSettings({ me }: { me: Me }) {
 
   return (
     <>
-      <h2 className="sec">{t('settings.personal')}</h2>
       {failure ? (
         <div className="alert" role="alert">
           <Icon name="alert" />
@@ -72,6 +118,21 @@ function PersonalSettings({ me }: { me: Me }) {
               save.mutate({ uiLanguage })
             }}
           />
+        </div>
+        <div className="srow">
+          <div className="fl" id="theme-label">
+            {t('settings.theme')}
+          </div>
+          <Segmented
+            name="theme"
+            labelledBy="theme-label"
+            options={themes.map((value) => ({ value, label: t(`settings.themes.${value}`) }))}
+            value={me.theme}
+            onChange={(theme) => {
+              save.mutate({ theme })
+            }}
+          />
+          <p className="hint">{t('settings.themeHint')}</p>
         </div>
         <div className="srow">
           <div className="fl" id="entry-language-label">
@@ -109,6 +170,7 @@ function PersonalSettings({ me }: { me: Me }) {
             <Icon name="down" />
           </div>
         </div>
+        {me.isAdmin ? null : <TranscriptionInfo />}
       </div>
     </>
   )
@@ -173,11 +235,143 @@ function NameField({ me }: { me: Me }) {
   )
 }
 
-export function SettingsPage() {
+interface PasswordValues {
+  current: string
+  next: string
+  again: string
+}
+
+type PasswordErrors = Partial<Record<keyof PasswordValues, string>>
+
+const emptyPassword: PasswordValues = { current: '', next: '', again: '' }
+
+function PasswordForm() {
+  const { t } = useTranslation()
+  const [values, setValues] = useState(emptyPassword)
+  const [errors, setErrors] = useState<PasswordErrors>({})
+  const [done, setDone] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [tooMany, setTooMany] = useState(false)
+
+  const set = (key: keyof PasswordValues, value: string) => {
+    setValues((previous) => ({ ...previous, [key]: value }))
+  }
+
+  const check = (): PasswordErrors => {
+    const found: PasswordErrors = {}
+    if (values.current === '') found.current = t('error.wrong_current_password')
+    if (values.next.length < passwordMinLength) found.next = t('field.error.passwordShort')
+    if (!found.next && values.next !== values.again) {
+      found.again = t('field.error.passwordMismatch')
+    }
+    return found
+  }
+
+  const focusFirst = (found: PasswordErrors) => {
+    const first = (['current', 'next', 'again'] as const).find((field) => found[field])
+    if (first) document.getElementById(`password-${first}`)?.focus()
+  }
+
+  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setDone(false)
+    setTooMany(false)
+    const found = check()
+    setErrors(found)
+    if (Object.keys(found).length > 0) {
+      focusFirst(found)
+      return
+    }
+    setBusy(true)
+    try {
+      await changePassword({ currentPassword: values.current, newPassword: values.next })
+      setValues(emptyPassword)
+      setDone(true)
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'wrong_current_password') {
+        const wrong = { current: t('error.wrong_current_password') }
+        setErrors(wrong)
+        focusFirst(wrong)
+      } else if (error instanceof ApiError && error.status === 429) {
+        setTooMany(true)
+      } else {
+        setErrors({ next: t('error.generic') })
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <h2 className="sec">{t('settings.password.title')}</h2>
+      <div className="group">
+        <form className="srow" noValidate onSubmit={(event) => void submit(event)}>
+          <TextField
+            id="password-current"
+            type="password"
+            autoComplete="current-password"
+            maxLength={passwordMaxLength}
+            label={t('settings.password.current')}
+            value={values.current}
+            error={errors.current}
+            onChange={(event) => {
+              set('current', event.target.value)
+            }}
+          />
+          <TextField
+            id="password-next"
+            type="password"
+            autoComplete="new-password"
+            maxLength={passwordMaxLength}
+            label={t('settings.password.new')}
+            hint={t('settings.password.hint')}
+            value={values.next}
+            error={errors.next}
+            onChange={(event) => {
+              set('next', event.target.value)
+            }}
+          />
+          <TextField
+            id="password-again"
+            type="password"
+            autoComplete="new-password"
+            maxLength={passwordMaxLength}
+            label={t('settings.password.again')}
+            value={values.again}
+            error={errors.again}
+            onChange={(event) => {
+              set('again', event.target.value)
+            }}
+          />
+          {tooMany ? (
+            <div className="alert" role="alert">
+              <Icon name="alert" />
+              <span>{t('login.error.tooMany')}</span>
+            </div>
+          ) : null}
+          <div className="actions">
+            <button type="submit" className="btn" disabled={busy}>
+              <Icon name="lock" />
+              {t('settings.password.submit')}
+            </button>
+          </div>
+          {done ? (
+            <p className="okmsg" role="status">
+              <Icon name="check" />
+              {t('settings.password.done')}
+            </p>
+          ) : null}
+        </form>
+      </div>
+    </>
+  )
+}
+
+function AccountSettings({ me }: { me: Me }) {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const me = useQuery(meQuery)
 
   const logout = async () => {
     await signOut()
@@ -188,20 +382,52 @@ export function SettingsPage() {
 
   return (
     <>
-      <h1 className="title">{t('settings.title')}</h1>
-      {me.data ? <PersonalSettings me={me.data} /> : null}
-      {me.data?.isAdmin ? <TranscriptionSettings /> : null}
-      <h2 className="sec">{t('settings.account')}</h2>
       <div className="group">
-        {me.data ? <NameField key={me.data.name} me={me.data} /> : null}
-        <div className="srow acct">
-          <span>{me.data?.username}</span>
-          <button className="btn sm line" type="button" onClick={() => void logout()}>
-            <Icon name="out" />
-            {t('auth.logout')}
-          </button>
+        <NameField key={me.name} me={me} />
+        <div className="srow">
+          <div className="fl">{t('field.username')}</div>
+          <div className="acct">
+            <span>{me.username}</span>
+            <button className="btn sm line" type="button" onClick={() => void logout()}>
+              <Icon name="out" />
+              {t('auth.logout')}
+            </button>
+          </div>
         </div>
       </div>
+      <PasswordForm />
+    </>
+  )
+}
+
+export function SettingsPage() {
+  const { t } = useTranslation()
+  const { tab } = useParams()
+  const me = useQuery(meQuery).data
+
+  if (!me) return null
+  const visible = tabs.filter((name) => me.isAdmin || !adminOnly.includes(name))
+  const current = visible.find((name) => name === tab)
+  if (!current) return <Navigate to="/settings/general" replace />
+
+  return (
+    <>
+      <h1 className="title">{t('settings.title')}</h1>
+      <nav className="stabs" aria-label={t('settings.tabs.label')}>
+        {visible.map((name) => (
+          <Link
+            key={name}
+            to={`/settings/${name}`}
+            {...(name === current ? { 'aria-current': 'page' as const } : {})}
+          >
+            {t(`settings.tabs.${name}`)}
+          </Link>
+        ))}
+      </nav>
+      {current === 'general' ? <GeneralSettings me={me} /> : null}
+      {current === 'transcription' ? <TranscriptionSettings /> : null}
+      {current === 'users' ? <UsersSettings me={me} /> : null}
+      {current === 'account' ? <AccountSettings me={me} /> : null}
     </>
   )
 }

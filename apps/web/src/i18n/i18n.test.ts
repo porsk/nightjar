@@ -31,8 +31,8 @@ describe('006-settings: i18n catalogues', () => {
     const keys = leaves(en).map(([key]) => key)
     for (const key of [
       'settings.title',
-      'settings.personal',
-      'settings.account',
+      'settings.tabs.general',
+      'settings.tabs.account',
       'settings.uiLanguage',
       'settings.entryLanguage',
       'settings.entryLanguageHint',

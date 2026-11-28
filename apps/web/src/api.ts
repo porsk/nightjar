@@ -1,17 +1,23 @@
 import {
+  adminUserSchema,
+  adminUsersResponseSchema,
   entryResponseSchema,
   errorResponseSchema,
   meResponseSchema,
   setupStatusSchema,
   timelinePageSchema,
   timelinePageSize,
+  type AdminUser,
+  type ChangePassword,
   type CreateEntry,
+  type CreateUser,
   type Entry,
   type EntryLanguage,
   type Me,
   type SettingsPatch,
   type SetupRequest,
   type UpdateEntry,
+  type UpdateUser,
 } from '@nightjar/shared'
 import {
   recordingSchema,
@@ -83,6 +89,10 @@ export const createAccount = async (input: SetupRequest): Promise<Me> =>
 export const updateSettings = async (patch: SettingsPatch): Promise<Me> =>
   parse(meResponseSchema, await request('PATCH', '/api/v1/me/settings', patch))
 
+export const changePassword = async (input: ChangePassword) => {
+  await request('POST', '/api/v1/me/password', input)
+}
+
 export const signIn = async (credentials: { username: string; password: string }) => {
   await request('POST', '/api/v1/auth/sign-in/username', credentials)
 }
@@ -148,6 +158,8 @@ export const entryRecordingsQuery = (entryId: string) =>
   })
 
 export const audioUrl = (recordingId: string) => `/api/v1/recordings/${recordingId}/audio`
+
+export const downloadUrl = (recordingId: string) => `${audioUrl(recordingId)}?download=1`
 
 export const saveTranscript = async (recordingId: string, text: string): Promise<Transcript> =>
   parse(
@@ -266,4 +278,20 @@ export function uploadRecording(
     })
     xhr.send(form)
   })
+}
+
+export const usersQuery = queryOptions({
+  queryKey: ['admin', 'users'],
+  queryFn: async (): Promise<AdminUser[]> =>
+    parse(adminUsersResponseSchema, await request('GET', '/api/v1/admin/users')).users,
+})
+
+export const createUser = async (input: CreateUser): Promise<AdminUser> =>
+  parse(adminUserSchema, await request('POST', '/api/v1/admin/users', input))
+
+export const updateUser = async (id: string, input: UpdateUser): Promise<AdminUser> =>
+  parse(adminUserSchema, await request('PATCH', `/api/v1/admin/users/${id}`, input))
+
+export const deleteUser = async (id: string, confirmUsername: string) => {
+  await request('DELETE', `/api/v1/admin/users/${id}`, { confirmUsername })
 }

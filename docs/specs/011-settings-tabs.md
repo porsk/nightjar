@@ -1,6 +1,6 @@
 # 011 Settings tabs, appearance, change password
 
-Status: approved
+Status: building
 Milestone: 0.5
 
 ## Why
