@@ -29,8 +29,11 @@ Self-hosted, open source voice + text journal. Hungarian and English (recordings
 - **Spec, then tests, then code.** Specs have acceptance criteria `AC-1`, `AC-2`… Each gets a test named after it:
   `it('AC-2: shows the transcript when the job finishes', …)`.
 - **Every plan and spec has a test plan.** Every AC is covered by automated tests (unit, UI, API, e2e).
-  The owner won't test by hand, so verify your own work: run `pnpm verify`, read failures (screenshots, traces,
-  logs), fix, repeat until green. Done = `pnpm verify` green + docs updated.
+  The owner won't test by hand, so verify your own work: read failures (screenshots, traces, logs), fix, repeat
+  until green. Done = `pnpm verify` green + docs updated.
+- **Run the full suite once per change.** While building or fixing, run only the tests you touch (one file, one
+  spec, `--grep AC-n`) plus lint/typecheck. Order: build with targeted tests → review → fixes with targeted tests →
+  one full `pnpm verify` at the end. Run it again only if something it found needed a fix.
 - **Tests:** Vitest (unit), Vitest + Testcontainers (API on real Postgres), Playwright (real image, fake mic from WAV files).
   Transcription and AI are faked except in nightly tests. Coverage: 90% server/shared, 80% web.
 - **Models:** plan and write specs with Opus. Hand approved specs to Sonnet subagents to implement, then review.
