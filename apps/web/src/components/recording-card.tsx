@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import {
   ApiError,
   audioUrl,
+  downloadUrl,
   entryRecordingsQuery,
   meQuery,
   retranscribeRecording,
@@ -89,6 +90,12 @@ function RecordingMenu({ recording, onAgain }: { recording: Recording; onAgain: 
     }
   }, [open])
 
+  const moveFocus = (step: number) => {
+    const items = [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
+    const current = items.indexOf(document.activeElement as HTMLElement)
+    items[(current + step + items.length) % items.length]?.focus()
+  }
+
   const loading = availability === undefined
   const hint =
     availability === 'off'
@@ -134,6 +141,9 @@ function RecordingMenu({ recording, onAgain }: { recording: Recording; onAgain: 
               close()
             } else if (event.key === 'Tab') {
               setOpen(false)
+            } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault()
+              moveFocus(event.key === 'ArrowDown' ? 1 : -1)
             }
           }}
         >
@@ -156,6 +166,21 @@ function RecordingMenu({ recording, onAgain }: { recording: Recording; onAgain: 
               {hint ? <small id={hintId}>{hint}</small> : null}
             </span>
           </button>
+          <a
+            role="menuitem"
+            className="mi"
+            href={downloadUrl(recording.id)}
+            download
+            onClick={() => {
+              setTimeout(close, 0)
+            }}
+          >
+            <Icon name="dl" />
+            <span>
+              <span className="ml">{t('recording.download')}</span>
+              <small>{recording.fileName}</small>
+            </span>
+          </a>
         </div>
       ) : null}
     </>
@@ -229,7 +254,8 @@ function Player({ recording, menu }: { recording: Recording; menu: ReactNode }) 
 function Transcript({ recording, again }: { recording: Recording; again: TranscribeAgain }) {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
-  const timeZone = useQuery(meQuery).data?.timeZone ?? 'UTC'
+  const me = useQuery(meQuery).data
+  const timeZone = me?.timeZone ?? 'UTC'
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const listKey = entryRecordingsQuery(recording.entryId).queryKey
@@ -267,15 +293,19 @@ function Transcript({ recording, again }: { recording: Recording; again: Transcr
       {localKnown ? (
         <span className="mdl">
           <Icon name="chip" />
-          <span className="visually-hidden">{t('transcript.modelPrefix')} </span>
-          {t(`models.${transcript.model}.name`)}
+          <span className="visually-hidden">
+            {t(me?.isAdmin ? 'transcript.modelPrefix' : 'transcript.where.label')}{' '}
+          </span>
+          {t(me?.isAdmin ? `models.${transcript.model}.name` : 'transcript.where.local')}
         </span>
       ) : null}
       {cloudKnown ? (
         <span className="mdl">
           <Icon name="cloud" />
-          <span className="visually-hidden">{t('transcript.cloudPrefix')} </span>
-          {t(`providers.${transcript.model}.name`)}
+          <span className="visually-hidden">
+            {t(me?.isAdmin ? 'transcript.cloudPrefix' : 'transcript.where.label')}{' '}
+          </span>
+          {t(me?.isAdmin ? `providers.${transcript.model}.name` : 'transcript.where.cloud')}
         </span>
       ) : null}
       {canEdit ? (
