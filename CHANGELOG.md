@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/porsk/nightjar/compare/nightjar-v0.4.0...nightjar-v0.5.0) (2026-11-28)
+
+
+### Features
+
+* 0.5 settings tabs, users and roles, mood, download ([#61](https://github.com/porsk/nightjar/issues/61)) ([08db6d3](https://github.com/porsk/nightjar/commit/08db6d3e5405bc98f1427fcfb2d3643a2b4d709c))
+
 ## [0.4.0](https://github.com/porsk/nightjar/compare/nightjar-v0.3.0...nightjar-v0.4.0) (2026-11-28)
 
 
