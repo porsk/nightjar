@@ -226,7 +226,9 @@ export function registerAuthRoutes(
     if (response.status === 400) throw new AppError(400, 'wrong_current_password')
     if (!response.ok) throw new Error('password change failed')
     setCookies(reply, response.headers.getSetCookie(), request.protocol === 'https')
+    // answer first, so the browser holds its new session cookie before its stream closes
+    await reply.code(204).send()
     await events.publishToUser(me.id, { type: 'account.changed' })
-    return reply.code(204).send()
+    return reply
   })
 }
