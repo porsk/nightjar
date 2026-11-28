@@ -101,6 +101,7 @@ export function createCloudTranscriber({
           let rowId: string | undefined
           const result = await transcribePart(call, part, container, language, async (copy) => {
             if (rowId === undefined) {
+              // the user or recording may be gone: the copy is not tracked, so delete it now
               const [row] = await db
                 .insert(cloudCopies)
                 .values({
@@ -110,6 +111,10 @@ export function createCloudTranscriber({
                   vendorRef: copy,
                 })
                 .returning({ id: cloudCopies.id })
+                .catch(async (error: unknown) => {
+                  await provider.remove(call, copy).catch(() => undefined)
+                  throw error
+                })
               rowId = row?.id
               if (rowId) attempt.add(rowId)
             } else {

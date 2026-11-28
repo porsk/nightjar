@@ -5,6 +5,7 @@ import { createJobs, type JobsOptions } from './jobs.ts'
 import { serializeFullError, type Logger } from './logger.ts'
 import { createAuth, type Auth } from './modules/auth/auth.ts'
 import { issueSetupCode } from './modules/auth/setup-code.ts'
+import { removeOrphanMedia } from './modules/users/orphan-media.ts'
 import { createCopyCleaner, createCleanupHandler } from './modules/transcription/cloud/cleanup.ts'
 import type { CloudProvider } from './modules/transcription/cloud/provider.ts'
 import { cloudProviders } from './modules/transcription/cloud/registry.ts'
@@ -144,6 +145,7 @@ export async function start({
       transcription,
       providers,
       getAuth,
+      queueCloudCleanup: jobs.enqueueCloudCleanup,
       trustProxy: config.NIGHTJAR_TRUST_PROXY,
       webDir: config.NIGHTJAR_WEB_DIR,
     },
@@ -164,6 +166,7 @@ export async function start({
     .then(async () => {
       auth = await createAuth(database)
       await issueSetupCode(database, logger)
+      await removeOrphanMedia({ database, storage, logger })
       await events.start()
       worker = await startWorker({
         logger,

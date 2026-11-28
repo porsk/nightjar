@@ -175,7 +175,7 @@ test.describe('003-voice-entries: transcription in Settings', () => {
   test('AC-21: turning it on downloads the model with progress and ends with the ready line', async ({
     page,
   }) => {
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
     const toggle = page.getByRole('switch', { name: 'Transcription' })
     await expect(toggle).not.toBeChecked()
     await toggle.click()
@@ -195,7 +195,7 @@ test.describe('003-voice-entries: transcription in Settings', () => {
     const first = await entryWith({ status: 'skipped', language: 'en' })
     const second = await entryWith({ status: 'skipped', language: 'en' })
     await turnTranscriptionOn()
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
 
     await expect(
       page.getByText('2 recordings were never transcribed. Transcribe them now?'),
@@ -215,12 +215,12 @@ test.describe('003-voice-entries: transcription in Settings', () => {
   test('AC-24: Not now hides the question until Settings is opened again', async ({ page }) => {
     await entryWith({ status: 'skipped' })
     await turnTranscriptionOn()
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
     await page.getByRole('button', { name: 'Not now' }).click()
     await expect(page.getByText(/never transcribed/)).toBeHidden()
 
     await page.goto('/')
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
     await expect(page.getByText(/1 recordings were never transcribed/)).toBeVisible()
   })
 })
@@ -231,7 +231,7 @@ test.describe('003-voice-entries: setup wizard carry-over', () => {
   }) => {
     await createAdmin(headers, 'en', true)
     await signIn(page)
-    await page.goto('/settings')
+    await page.goto('/settings/transcription')
 
     await expect(
       page.getByText('Model downloaded. New recordings will be transcribed.'),

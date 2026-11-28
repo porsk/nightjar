@@ -123,9 +123,9 @@ instance_settings (one row, no user)       pg-boss jobs { userId, recordingId }
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` (+ Better Auth `sessions`, `accounts`, `verifications`) | id, `username` (unique, lowercase, 3 to 32 of `a-z 0-9 . - _`), `email` (nullable, unique, unused until OAuth or a hosted version), `name` (what we call the user), `is_admin`, `ui_language` (`hu`/`en`, default `en`), `entry_language` (`hu`/`en`/`auto`, starts equal to `ui_language`), `time_zone` (IANA), created_at | Per-user settings live on the user row. First account is the admin |
+| `users` (+ Better Auth `sessions`, `accounts`, `verifications`) | id, `username` (unique, lowercase, 3 to 32 of `a-z 0-9 . - _`), `email` (nullable, unique, unused until OAuth or a hosted version), `name` (what we call the user), `is_admin`, `ui_language` (`hu`/`en`, default `en`), `entry_language` (`hu`/`en`/`auto`, starts equal to `ui_language`), `time_zone` (IANA), `theme` (`system`/`light`/`dark`, default `system`), created_at | Per-user settings live on the user row. First account is the admin. More accounts are made by an admin (spec 012) |
 | `instance_settings` | id (always 1), `transcription_enabled` (default false), `auth_secret`, `setup_code_hash`, updated_at | The only instance-wide table, so no `user_id`. `auth_secret` is made on first start and signs session cookies. `setup_code_hash` holds the hash of the current setup code until the first account exists |
-| `entries` | id (uuid), user_id, `entry_date` (date), `body_md` (text, may be empty), `search_text` (text: lower + unaccent of body and transcripts, kept by database triggers), created_at, updated_at | Many entries per day. `entry_date` is the day it is about, never recomputed |
+| `entries` | id (uuid), user_id, `entry_date` (date), `body_md` (text, may be empty), `mood` (smallint, null or 1 to 5), `search_text` (text: lower + unaccent of body and transcripts, kept by database triggers), created_at, updated_at | Many entries per day. `entry_date` is the day it is about, never recomputed |
 | `recordings` | id (uuid), user_id, entry_id, `file_path` (relative), mime_type, size_bytes, duration_ms, `language` (`hu`/`en`/`auto`, what was asked), `status`, created_at, updated_at | `status`: `pending`, `transcribing`, `done`, `failed`, `skipped` (transcription was off) |
 | `transcripts` | id (uuid), user_id, recording_id (unique), `model`, `language` (`hu`/`en`, detected), `text`, `is_user_edited`, created_at, updated_at | One per recording. User edits are never overwritten |
 
@@ -137,7 +137,10 @@ instance_settings (one row, no user)       pg-boss jobs { userId, recordingId }
   `/data/models/<model_id>/`. Only the storage module builds these paths.
 - Live updates (SSE `/api/v1/events`, per user): `recording.updated { entryId, recordingId, status }`;
   admins also get `model.updated { state, downloadedBytes, totalBytes, activeModel, models }` (`models` is the whole
-  list with the state of each model).
+  list with the state of each model). Everyone gets `transcription.changed` when the engine or the on/off switch
+  changes, so a basic user's "where transcription runs" line stays current. `account.changed` is not sent to the
+  browser: the stream handler closes that user's open streams (role change, password change or reset, delete), and the
+  browser reconnects and refetches `me`.
 - Jobs: pg-boss queue `transcribe` (policy `short`, key = recording id, 2 retries), taken one at a time by `worker.ts`.
   The handler only works on recordings still `pending` or `transcribing`, so a duplicate job is a no-op, and a
   transcript the user edited is never overwritten. Job log lines carry `jobId` and the `requestId` that queued it.
@@ -156,6 +159,9 @@ instance_settings (one row, no user)       pg-boss jobs { userId, recordingId }
   web app for types - one source of truth, no code generation.
 - Uploads: multipart, streamed to disk, size limits, file type checked by content (magic bytes).
 - Live updates: one SSE stream per logged-in browser (`/api/v1/events`): transcript ready, job failed, etc.
+- Users (spec 012): `GET/POST /api/v1/admin/users`, `PATCH/DELETE /api/v1/admin/users/:id`, admin only, the flag read fresh from the database on every request. Better Auth's admin plugin is not used. Role changes and deletes run in one transaction under `pg_advisory_xact_lock`, so at least one admin always remains. A delete removes the user row (foreign keys remove the rest), then the `media/<user_id>/` folder; a server start removes folders of users that no longer exist. No route lets anyone read another user's content, admins included.
+- Own account: `POST /api/v1/me/password` calls Better Auth's `changePassword` with `revokeOtherSessions`; its own HTTP route stays unexposed. `PATCH /api/v1/me/settings` also takes `theme`.
+- Download: `GET /api/v1/recordings/:id/audio?download=1` adds `content-disposition: attachment; filename="nightjar-YYYY-MM-DD-HHMM.<ext>"` (saved time in the owner's time zone, stored extension). `recording.fileName` carries the same name.
 - Errors: one consistent JSON shape `{ error: { code, message } }`; the UI maps `code` to an i18n key.
 
 ## 6. Transcription
@@ -215,7 +221,7 @@ Snippets: the database cuts a 230 character window around the first match (typed
 
 React 19 + Vite, React Router, TanStack Query for server data, react-i18next, `vite-plugin-pwa` (installable,
 app shell cached). Recorder: `MediaRecorder` + Web Audio level meter + Wake Lock (screen stays on).
-WCAG 2.2 AA. The app follows the system light/dark theme. Offline recording queue (IndexedDB) arrives in M4.
+WCAG 2.2 AA. The app follows the system light/dark theme unless the user picked Light or Dark (`users.theme`). The tokens live on `:root` (dark), `:root[data-theme="light"]` and the light media query for `:root:not([data-theme="dark"])`; a blocking `/theme-boot.js` sets `data-theme` from `localStorage` before first paint, and the saved theme wins once `/me` arrives. Settings has four tabs with their own URLs (`/settings/general`, `/transcription`, `/users`, `/account`); basic users get General and Account. Offline recording queue (IndexedDB) arrives in M4.
 
 ## 10. Security, privacy, operations
 

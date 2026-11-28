@@ -138,7 +138,7 @@ test.describe('001-setup-login: setup wizard and login', () => {
     await page.goto('/login')
     await login(page)
     await expect(page.getByRole('heading', { name: /What's on your mind/ })).toBeVisible()
-    await page.goto('/settings')
+    await page.goto('/settings/account')
     const cookie = (await context.cookies()).map(({ name, value }) => `${name}=${value}`).join('; ')
     expect((await request.get('/api/v1/me', { headers: { ...headers, cookie } })).status()).toBe(
       200,

@@ -55,6 +55,7 @@ describe('003-voice-entries: shared schemas', () => {
       status: 'pending',
       durationMs: 1000,
       mimeType: 'audio/webm',
+      fileName: 'nightjar-2026-11-26-2130.webm',
       language: 'auto',
       failure: null,
       createdAt: '2026-11-26T20:30:00.000Z',

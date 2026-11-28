@@ -74,6 +74,7 @@ export async function listEntries(
       id: entries.id,
       entryDate: entries.entryDate,
       createdAt: entries.createdAt,
+      mood: entries.mood,
       bodyMd: sql<string>`left(${entries.bodyMd}, ${bodyPreviewLength})`,
       createdAtText: sql<string>`${entries.createdAt}::text`,
     })
@@ -106,6 +107,7 @@ export async function listEntries(
       hasRecordings: own !== undefined,
       totalDurationMs: own?.totalDurationMs ?? 0,
       badge: badgeFor(own?.statuses ?? []),
+      mood: row.mood,
     }
   })
   return {

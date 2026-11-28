@@ -51,6 +51,7 @@ export async function createAuth(database: Database) {
         uiLanguage: { type: 'string', input: false },
         entryLanguage: { type: 'string', input: false },
         timeZone: { type: 'string', input: false },
+        theme: { type: 'string', input: false },
       },
     },
     advanced: {

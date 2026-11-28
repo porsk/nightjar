@@ -27,6 +27,7 @@ import { AppError } from '../../errors.ts'
 import type { Events } from '../../events.ts'
 import type { Logger } from '../../logger.ts'
 import { recordingKey, type Storage } from '../../storage.ts'
+import { recordingFileName } from './file-name.ts'
 import type { TranscriptionService } from '../transcription/service.ts'
 
 type App = FastifyInstance<Server, IncomingMessage, ServerResponse, Logger>
@@ -59,13 +60,18 @@ const toTranscript = (row: TranscriptRow): Transcript => ({
   updatedAt: row.updatedAt.toISOString(),
 })
 
-const toRecording = (row: RecordingRow, transcript: TranscriptRow | null | undefined): Recording =>
+const toRecording = (
+  row: RecordingRow,
+  transcript: TranscriptRow | null | undefined,
+  timeZone: string,
+): Recording =>
   recordingSchema.parse({
     id: row.id,
     entryId: row.entryId,
     status: row.status,
     durationMs: row.durationMs,
     mimeType: row.mimeType,
+    fileName: recordingFileName(row.createdAt, timeZone, row.filePath),
     language: row.language,
     failure: row.failure,
     createdAt: row.createdAt.toISOString(),
@@ -233,7 +239,7 @@ export function registerRecordingRoutes(
 
       await announce(row, status)
       await transcription.schedule(row, request.id)
-      return await reply.code(201).send(toRecording(row, null))
+      return await reply.code(201).send(toRecording(row, null, user.timeZone))
     } finally {
       await upload.remove()
       if (storedKey) await storage.remove(storedKey)
@@ -241,11 +247,18 @@ export function registerRecordingRoutes(
   })
 
   app.get('/api/v1/recordings/:id/audio', async (request, reply) => {
-    const row = await findOwned(me(request).id, idParam(request, 'recording_not_found'))
+    const user = me(request)
+    const row = await findOwned(user.id, idParam(request, 'recording_not_found'))
     const size = await storage.size(row.filePath)
     if (size === undefined) throw new AppError(404, 'recording_not_found')
     reply.header('content-type', row.mimeType).header('accept-ranges', 'bytes')
     reply.header('cache-control', 'private, no-store')
+    if ((request.query as { download?: unknown }).download === '1') {
+      reply.header(
+        'content-disposition',
+        `attachment; filename="${recordingFileName(row.createdAt, user.timeZone, row.filePath)}"`,
+      )
+    }
 
     const range = parseRange(request.headers.range, size)
     if (range === 'unsatisfiable') {
@@ -295,7 +308,7 @@ export function registerRecordingRoutes(
     if (!updated) throw new AppError(404, 'recording_not_found')
     await announce(updated, status)
     await transcription.schedule(updated, request.id)
-    return toRecording(updated, null)
+    return toRecording(updated, null, user.timeZone)
   })
 
   app.post('/api/v1/recordings/:id/retranscribe', async (request) => {
@@ -325,7 +338,7 @@ export function registerRecordingRoutes(
     if (!updated) throw new AppError(409, 'already_transcribing')
     await announce(updated, 'pending')
     await transcription.schedule(updated, request.id, replaceEdited)
-    return toRecording(updated, transcript)
+    return toRecording(updated, transcript, user.timeZone)
   })
 
   app.get('/api/v1/entries/:id/recordings', async (request) => {
@@ -343,7 +356,7 @@ export function registerRecordingRoutes(
       .where(and(eq(recordings.entryId, entryId), eq(recordings.userId, user.id)))
       .orderBy(asc(recordings.createdAt), asc(recordings.id))
     return recordingsResponseSchema.parse(
-      rows.map((row) => toRecording(row.recording, row.transcript)),
+      rows.map((row) => toRecording(row.recording, row.transcript, user.timeZone)),
     )
   })
 }

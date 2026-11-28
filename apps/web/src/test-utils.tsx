@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import { vi } from 'vitest'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { App } from './app.tsx'
 
 type Handler = () => Response | Promise<Response>
@@ -19,6 +19,7 @@ export const me = {
   uiLanguage: 'en',
   entryLanguage: 'en',
   timeZone: 'Europe/Budapest',
+  theme: 'system',
 }
 
 /** Answers fetch calls by "METHOD /path". Returns the calls made so tests can check bodies. */
@@ -37,13 +38,26 @@ export function stubApi(handlers: Record<string, Handler>) {
   return calls
 }
 
+/** Shows where the router is, so tests can read the path and the history state. */
+function LocationProbe() {
+  const { pathname, state } = useLocation() as { pathname: string; state: unknown }
+  return (
+    <span hidden data-testid="location" data-state={JSON.stringify(state)}>
+      {pathname}
+    </span>
+  )
+}
+
+type Place = string | { pathname: string; state: unknown }
+
 /** Renders the app at a path. Several paths make a history, and the last one is shown. */
-export function renderApp(path: string | string[]) {
+export function renderApp(path: Place | Place[]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const history = Array.isArray(path) ? path : [path]
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={history} initialIndex={history.length - 1}>
+        <LocationProbe />
         <App />
       </MemoryRouter>
     </QueryClientProvider>,

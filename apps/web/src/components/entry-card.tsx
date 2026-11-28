@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { meQuery } from '../api.ts'
 import { formatDuration, formatTime } from '../format.ts'
 import { Icon } from './icon.tsx'
+import { MoodFace } from './mood-face.tsx'
 
 const badgeStyle = { working: '', off: ' mute', failed: ' err' } as const
 
@@ -33,6 +34,18 @@ export function EntryCard({ item, variant, current = false, onOpen }: EntryCardP
           {t(item.hasRecordings ? 'a11y.icon.voice' : 'a11y.icon.text')}
         </span>
         <span>{`${time}${length}`}</span>
+        {item.mood ? (
+          <>
+            <span className="sep" aria-hidden="true">
+              ·
+            </span>
+            <span className="mm">
+              <MoodFace value={item.mood} look="tint" />
+              <span className="visually-hidden">{t('mood.prefix')} </span>
+              {t(`mood.values.${String(item.mood)}`)}
+            </span>
+          </>
+        ) : null}
         {item.badge ? (
           <span className={`badge${badgeStyle[item.badge]}`}>
             {item.badge === 'working' ? <Icon name="bird" /> : null}

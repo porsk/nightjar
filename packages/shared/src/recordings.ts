@@ -39,6 +39,8 @@ export const recordingSchema = z.object({
   status: recordingStatusSchema,
   durationMs: z.number().int().nonnegative(),
   mimeType: z.string(),
+  /** The name a download of this recording gets, in the owner's time zone. */
+  fileName: z.string(),
   language: entryLanguageSchema,
   failure: failureCodeSchema.nullable(),
   createdAt: z.string(),
@@ -151,5 +153,9 @@ export const liveEventSchema = z.discriminatedUnion('type', [
     totalBytes: z.number().int().nonnegative(),
     ...engineListFields,
   }),
+  /** The engine or the on/off switch changed, so what a basic user is told about transcription is stale. */
+  z.object({ type: z.literal('transcription.changed') }),
+  /** The user's role or password changed or the account was deleted: open streams close so browsers reconnect. */
+  z.object({ type: z.literal('account.changed') }),
 ])
 export type LiveEvent = z.infer<typeof liveEventSchema>

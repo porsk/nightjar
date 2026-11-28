@@ -711,13 +711,7 @@ textarea.edit:focus-visible {
   border-radius: 18px;
   background: var(--surface);
   border: 1px solid var(--line);
-  box-shadow: 0 12px 32px #0006;
-}
-
-@media (prefers-color-scheme: light) {
-  .menu {
-    box-shadow: 0 12px 32px #231f4533;
-  }
+  box-shadow: 0 12px 32px var(--shadow);
 }
 
 .mi {

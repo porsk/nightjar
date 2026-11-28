@@ -111,9 +111,13 @@ export async function seedEntry(options: {
   bodyMd: string
   entryDate: string
   recordingNames?: string[]
+  /** The owner, when it is not the admin. */
+  username?: string
 }) {
   return withDatabase(async (client) => {
-    const user = await client.query<{ id: string }>('select id from users limit 1')
+    const user = await client.query<{ id: string }>('select id from users where username = $1', [
+      options.username ?? adminUsername,
+    ])
     const userId = user.rows[0]?.id
     if (!userId) throw new Error('no user to seed an entry for')
     const entry = await client.query<{ id: string }>(
@@ -150,14 +154,15 @@ export async function seedTimelineEntry(options: {
   entryDate: string
   createdAt: string
   recordings?: SeededRecording[]
+  mood?: number
 }) {
   return withDatabase(async (client) => {
     const user = await client.query<{ id: string }>('select id from users limit 1')
     const userId = user.rows[0]?.id
     if (!userId) throw new Error('no user to seed an entry for')
     const entry = await client.query<{ id: string }>(
-      'insert into entries (user_id, entry_date, body_md, created_at) values ($1, $2, $3, $4) returning id',
-      [userId, options.entryDate, options.bodyMd, options.createdAt],
+      'insert into entries (user_id, entry_date, body_md, created_at, mood) values ($1, $2, $3, $4, $5) returning id',
+      [userId, options.entryDate, options.bodyMd, options.createdAt, options.mood ?? null],
     )
     const entryId = entry.rows[0]?.id
     if (!entryId) throw new Error('entry was not created')
@@ -261,9 +266,13 @@ export async function seedRecording(options: {
   clip?: 'en-sample.wav' | 'hu-sample.wav'
   failure?:
     'api_key_invalid' | 'quota_exceeded' | 'provider_unavailable' | 'timeout' | 'audio_rejected'
+  /** The owner, when it is not the admin. */
+  username?: string
 }) {
   return withDatabase(async (client) => {
-    const user = await client.query<{ id: string }>('select id from users limit 1')
+    const user = await client.query<{ id: string }>('select id from users where username = $1', [
+      options.username ?? adminUsername,
+    ])
     const userId = user.rows[0]?.id
     if (!userId) throw new Error('no user to seed a recording for')
     const id = randomUUID()

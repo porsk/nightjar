@@ -294,6 +294,8 @@ export function createTranscriptionService({
   /** Model events go out one after the other, so the last one is always the newest. */
   let publishing = Promise.resolve()
 
+  let lastAvailability = ''
+
   const publishModels = async () => {
     const {
       state,
@@ -312,6 +314,11 @@ export function createTranscriptionService({
       models: list,
       providers: known,
     })
+    const current = JSON.stringify(await availability())
+    if (current !== lastAvailability) {
+      lastAvailability = current
+      await events.publishToEveryone({ type: 'transcription.changed' })
+    }
   }
 
   const inOrder = (work: () => Promise<void>) => {

@@ -2,7 +2,7 @@
 
 ## Feel
 Calm, private, evening-friendly. Dusk palette (deep blue/violet, warm amber accent), dark mode as good as light.
-The app follows the system light/dark theme. There is no theme setting.
+The app follows the system light/dark theme by default; each user can pick Light or Dark instead in Settings > General (D-62, spec 011).
 Readable type for long entries. Big, obvious record button. Mobile first, works great on desktop.
 Hungarian words are long, so layouts must handle long labels. WCAG 2.2 AA.
 
@@ -17,6 +17,11 @@ entries beside the record button, Entry as timeline list + reading pane side by 
 3. Clickable mockups of the M1 screens. Owner reviews.
 4. Build the screens with those tokens. Playwright screenshots catch visual regressions.
 
+Mockup screenshots are not committed (`design/alkony/screenshots/` is gitignored; the HTML mockups are the source).
+Regenerate them with `pnpm design:shots` (all mockups) or `pnpm design:shots 011 012` (only those). Every screen at
+390 and 1280 px, dark and light, into `design/alkony/screenshots/<number>/<screen>-<theme>-<width>.png`. Older
+screenshots are still in git history.
+
 ## M1 screens
 | Screen | Main content |
 |---|---|
@@ -27,7 +32,7 @@ entries beside the record button, Entry as timeline list + reading pane side by 
 | Entry | date, text, recordings with transcript + player, status while transcribing |
 | Timeline | entries grouped by day |
 | Search | search box, results with highlighted matches |
-| Settings | UI language, default entry language, time zone |
+| Settings | tabs General (UI language, appearance, default entry language, time zone), Transcription (admin), Users (admin), Account (name, username, sign out, change password) |
 
 M1 mockups (all screens and states, 390 / 1280 / 1440, dark + light, screen switcher): `design/alkony/m1.html`
 (screenshots in `design/alkony/screenshots/m1/`).
@@ -38,6 +43,15 @@ Spec 009 mockups (model list in Settings, recording menu with "Átírás újra",
 Spec 010 mockups (engine list with Local and Cloud groups, API key entry and check, monthly estimate, cloud / local
 transcript label, failed cloud transcription; no privacy line outside Settings, D-60): `design/alkony/010-cloud-transcription.html`
 (screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/010/`).
+
+## 0.5 mockups (approved 2026-11-28)
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/011-settings-users.html` | Settings in tabs (General, Transcription, Users, Account; one URL per tab, tabs at the top on phone and desktop), "Megjelenés" theme switch on General (Rendszer / Világos / Sötét, per user, applied right away), user list, create / edit / delete user, last-admin locked state, change own password, a basic user's settings, "Letöltés" in the recording menu | approved 2026-11-28 (D-61 to D-63, D-65; specs 011, 012, 014) |
+| `design/alkony/012-mood.html` | Mood, variant A (faces) on a 1-5 scale: while writing, right after a recording, on the entry, empty, and on the timeline. Variants B (colour scale) and C (words with sky icons) were dropped | approved 2026-11-28 (D-64, spec 013) |
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/011/` and `design/alkony/screenshots/012/`.
 
 ## Direction feedback
 

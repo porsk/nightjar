@@ -1,4 +1,4 @@
-import { todayIn, type Entry } from '@nightjar/shared'
+import { todayIn, type Entry, type Mood } from '@nightjar/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -7,6 +7,7 @@ import { createEntry, deleteEntry, entryQuery, meQuery, updateEntry } from '../a
 import { DateDialog } from '../components/date-dialog.tsx'
 import { DeleteDialog } from '../components/delete-dialog.tsx'
 import { Icon } from '../components/icon.tsx'
+import { MoodPicker } from '../components/mood-picker.tsx'
 import { clockTime, dateLabel } from '../dates.ts'
 import { EntryError } from './entry.tsx'
 
@@ -31,12 +32,13 @@ function Writer({ initial }: { initial: Entry | undefined }) {
   const [isNew] = useState(!initial)
   const [text, setText] = useState(initial?.bodyMd ?? '')
   const [day, setDay] = useState(initial?.entryDate ?? today)
+  const [mood, setMood] = useState<Mood | null>(initial?.mood ?? null)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [dialog, setDialog] = useState<'date' | 'delete' | null>(null)
 
   const entryId = useRef(initial?.id)
-  const latest = useRef({ text, day })
-  const saved = useRef({ text: initial?.bodyMd, day: initial?.entryDate })
+  const latest = useRef({ text, day, mood })
+  const saved = useRef({ text: initial?.bodyMd, day: initial?.entryDate, mood: initial?.mood })
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   const mounted = useRef(false)
@@ -50,7 +52,11 @@ function Writer({ initial }: { initial: Entry | undefined }) {
       const id = entryId.current
       if (!id) {
         if (draft.text === '') return true
-        const created = await createEntry({ bodyMd: draft.text, entryDate: draft.day })
+        const created = await createEntry({
+          bodyMd: draft.text,
+          entryDate: draft.day,
+          ...(draft.mood === null ? {} : { mood: draft.mood }),
+        })
         entryId.current = created.id
         queryClient.setQueryData(entryQuery(created.id).queryKey, created)
         if (mounted.current && !leaving.current)
@@ -59,11 +65,12 @@ function Writer({ initial }: { initial: Entry | undefined }) {
         const changes = {
           ...(draft.text !== saved.current.text ? { bodyMd: draft.text } : {}),
           ...(draft.day !== saved.current.day ? { entryDate: draft.day } : {}),
+          ...(draft.mood !== saved.current.mood ? { mood: draft.mood } : {}),
         }
         if (Object.keys(changes).length === 0) return true
         queryClient.setQueryData(entryQuery(id).queryKey, await updateEntry(id, changes))
       }
-      saved.current = { text: draft.text, day: draft.day }
+      saved.current = { text: draft.text, day: draft.day, mood: draft.mood }
       setStatus({ kind: 'saved', time: clockTime(new Date(), timeZone, i18n.language) })
       return true
     } catch {
@@ -168,6 +175,19 @@ function Writer({ initial }: { initial: Entry | undefined }) {
         )}
         <span className="saved">{t('writer.markdownHint')}</span>
       </div>
+      <section className="moodbox" aria-labelledby="writer-mood-label">
+        <div className="mlab" id="writer-mood-label">
+          {t('mood.label')} <span>{t('mood.optional')}</span>
+        </div>
+        <MoodPicker
+          name="writer-mood"
+          value={mood}
+          onChange={(next) => {
+            setMood(next)
+            change({ mood: next })
+          }}
+        />
+      </section>
       {isNew ? null : (
         <div className="actions">
           <button

@@ -85,6 +85,20 @@
       "when": 1795848502710,
       "tag": "0011_cloud_transcription",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795874246151,
+      "tag": "0012_user_theme",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795874250995,
+      "tag": "0013_entry_mood",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs'
-import { mkdir, rename, rm, stat } from 'node:fs/promises'
+import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
@@ -68,6 +68,17 @@ export function createStorage(dataDir: string) {
     /** Deletes a folder with everything in it. A folder that is already gone is fine. */
     removeFolder: async (key: string) => {
       await rm(locate(key), { recursive: true, force: true })
+    },
+
+    /** Names of the folders directly inside a folder. A folder that does not exist has none. */
+    folders: async (key: string) => {
+      try {
+        const found = await readdir(locate(key), { withFileTypes: true })
+        return found.filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+        throw error
+      }
     },
 
     makeFolder: async (key: string) => {

@@ -10,6 +10,15 @@ export const formatDate = (date: Date, language: Language, timeZone: string) =>
     timeZone,
   }).format(date)
 
+/** "Nov 12, 2026" or "2026. nov. 12." */
+export const formatShortDate = (date: Date, language: Language, timeZone: string) =>
+  new Intl.DateTimeFormat(language, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone,
+  }).format(date)
+
 /** "1:48" for a length in milliseconds. */
 export function formatDuration(milliseconds: number) {
   const totalSeconds = Math.floor(milliseconds / 1000)

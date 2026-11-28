@@ -9,7 +9,11 @@ const channel = 'nightjar_events'
 const reconnectDelayMs = 1000
 
 const messageSchema = z.object({
-  audience: z.union([z.object({ userId: z.string() }), z.object({ admins: z.literal(true) })]),
+  audience: z.union([
+    z.object({ userId: z.string() }),
+    z.object({ admins: z.literal(true) }),
+    z.object({ everyone: z.literal(true) }),
+  ]),
   event: liveEventSchema,
 })
 
@@ -45,8 +49,14 @@ export function createEvents({
     const { audience, event } = parsed.data
     for (const subscriber of subscribers) {
       const wanted =
-        'userId' in audience ? audience.userId === subscriber.userId : subscriber.isAdmin
-      if (wanted) subscriber.send(event)
+        'userId' in audience
+          ? audience.userId === subscriber.userId
+          : 'admins' in audience
+            ? subscriber.isAdmin
+            : true
+      if (!wanted) continue
+      if (event.type === 'account.changed') subscriber.end()
+      else subscriber.send(event)
     }
   }
 
@@ -103,6 +113,7 @@ export function createEvents({
     },
     publishToUser: (userId: string, event: LiveEvent) => publish({ userId }, event),
     publishToAdmins: (event: LiveEvent) => publish({ admins: true }, event),
+    publishToEveryone: (event: LiveEvent) => publish({ everyone: true }, event),
   }
 }
 

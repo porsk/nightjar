@@ -26,6 +26,8 @@ export default defineConfig({
         'src/modules/events/routes.ts',
         'src/modules/recordings/routes.ts',
         'src/modules/search/routes.ts',
+        'src/modules/users/routes.ts',
+        'src/modules/users/orphan-media.ts',
         'src/modules/search/query.ts',
         'src/modules/transcription/fake-transcriber.ts',
         'src/modules/transcription/engines.ts',

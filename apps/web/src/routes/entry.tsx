@@ -1,6 +1,6 @@
-import { todayIn } from '@nightjar/shared'
+import { todayIn, type Mood } from '@nightjar/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import {
@@ -14,6 +14,8 @@ import {
 import { DateDialog } from '../components/date-dialog.tsx'
 import { DeleteDialog } from '../components/delete-dialog.tsx'
 import { Icon } from '../components/icon.tsx'
+import { MoodFace } from '../components/mood-face.tsx'
+import { MoodPicker } from '../components/mood-picker.tsx'
 import { RecordingCard } from '../components/recording-card.tsx'
 import { TimelineList } from '../components/timeline-list.tsx'
 import { longDate } from '../dates.ts'
@@ -30,17 +32,40 @@ export function EntryError({ error }: { error: unknown }) {
 function EntryView({ id }: { id: string }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const cameFromApp = useLocation().key !== 'default'
+  const location = useLocation()
+  const cameFromApp = location.key !== 'default'
+  const askMood = (location.state as { askMood?: boolean } | null)?.askMood === true
   const queryClient = useQueryClient()
   const timeZone = useQuery(meQuery).data?.timeZone ?? 'UTC'
   const entry = useQuery(entryQuery(id))
   const recordings = useQuery(entryRecordingsQuery(id)).data ?? []
   const [dialog, setDialog] = useState<'date' | 'delete' | null>(null)
   const [dateFailed, setDateFailed] = useState(false)
+  const [moodCard, setMoodCard] = useState<'ask' | 'edit' | null>(askMood ? 'ask' : null)
+  const [moodFailed, setMoodFailed] = useState(false)
   const html = useMemo(() => renderMarkdown(entry.data?.bodyMd ?? ''), [entry.data?.bodyMd])
 
+  useEffect(() => {
+    if (askMood) {
+      void navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
+    }
+  }, [askMood, location.pathname, location.search, navigate])
+
   if (!entry.data) return entry.isError ? <EntryError error={entry.error} /> : null
-  const { entryDate } = entry.data
+  const { entryDate, mood } = entry.data
+  const moodWord = mood ? t(`mood.values.${String(mood)}`) : ''
+  const showMoodCard = moodCard === 'edit' || (moodCard === 'ask' && mood === null)
+
+  const changeMood = async (next: Mood | null) => {
+    setMoodFailed(false)
+    try {
+      queryClient.setQueryData(entryQuery(id).queryKey, await updateEntry(id, { mood: next }))
+      setMoodCard(null)
+      await queryClient.invalidateQueries({ queryKey: ['timeline'] })
+    } catch {
+      setMoodFailed(true)
+    }
+  }
 
   const changeDate = async (day: string) => {
     setDialog(null)
@@ -93,16 +118,53 @@ function EntryView({ id }: { id: string }) {
         </div>
       </div>
       <h1 className="entry-date">{longDate(entryDate, i18n.language)}</h1>
-      <button
-        type="button"
-        className="chip"
-        onClick={() => {
-          setDialog('date')
-        }}
-      >
-        <Icon name="cal" />
-        {t('entry.changeDate')}
-      </button>
+      <div className="chips">
+        <button
+          type="button"
+          className="chip"
+          onClick={() => {
+            setDialog('date')
+          }}
+        >
+          <Icon name="cal" />
+          {t('entry.changeDate')}
+        </button>
+        <button
+          type="button"
+          className={mood ? 'chip' : 'chip addm'}
+          aria-label={mood ? t('mood.chipLabel', { mood: moodWord }) : t('mood.addLabel')}
+          onClick={() => {
+            setMoodFailed(false)
+            setMoodCard('edit')
+          }}
+        >
+          {mood ? <MoodFace value={mood} look="tint" /> : <Icon name="plus" />}
+          {mood ? moodWord : t('mood.add')}
+        </button>
+      </div>
+      {showMoodCard ? (
+        <section className="mprompt" aria-labelledby="mood-card-title">
+          <div className="mp-h">
+            <h2 id="mood-card-title">{t(moodCard === 'ask' ? 'mood.ask' : 'mood.label')}</h2>
+            <button
+              type="button"
+              className="btn text"
+              onClick={() => {
+                setMoodCard(null)
+              }}
+            >
+              {t(moodCard === 'ask' ? 'mood.notNow' : 'mood.close')}
+            </button>
+          </div>
+          <MoodPicker name="entry-mood" value={mood} onChange={(next) => void changeMood(next)} />
+          {moodFailed ? (
+            <div className="alert" role="alert">
+              <Icon name="alert" />
+              <span>{t('error.generic')}</span>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
       {dateFailed ? (
         <div className="alert" role="alert">
           <Icon name="alert" />

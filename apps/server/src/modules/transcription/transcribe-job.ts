@@ -148,7 +148,13 @@ export function createTranscribeHandler({
       }
 
       const replaceEdited = job.data.replaceEdited === true || recording.replaceEdited
-      await db.transaction(async (tx) => {
+      const saved = await db.transaction(async (tx) => {
+        const [stillThere] = await tx
+          .select({ id: recordings.id })
+          .from(recordings)
+          .where(eq(recordings.id, recordingId))
+          .for('no key update')
+        if (!stillThere) return false
         await tx
           .insert(transcripts)
           .values({
@@ -174,7 +180,9 @@ export function createTranscribeHandler({
           .update(recordings)
           .set({ status: 'done', replaceEdited: false, failure: null })
           .where(eq(recordings.id, recordingId))
+        return true
       })
+      if (!saved) return 'skipped'
       await events.publishToUser(userId, {
         type: 'recording.updated',
         entryId: recording.entryId,

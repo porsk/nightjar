@@ -15,6 +15,12 @@ export const languageSchema = z.enum(['hu', 'en'])
 export type Language = z.infer<typeof languageSchema>
 
 export const passwordMinLength = 8
+export const passwordMaxLength = 128
+
+export const passwordSchema = z.string().min(passwordMinLength).max(passwordMaxLength)
+
+export const themeSchema = z.enum(['system', 'light', 'dark'])
+export type Theme = z.infer<typeof themeSchema>
 
 export const entryLanguageSchema = z.enum(['hu', 'en', 'auto'])
 export type EntryLanguage = z.infer<typeof entryLanguageSchema>
@@ -51,7 +57,7 @@ export const setupAccountSchema = z.object({
   setupCode: z.string().trim().min(1),
   username: usernameSchema,
   name: nameSchema,
-  password: z.string().min(passwordMinLength).max(128),
+  password: passwordSchema,
 })
 
 export const setupRequestSchema = setupAccountSchema.extend({
@@ -71,6 +77,7 @@ export const meResponseSchema = z.object({
   uiLanguage: languageSchema,
   entryLanguage: entryLanguageSchema,
   timeZone: z.string(),
+  theme: themeSchema,
 })
 export type Me = z.infer<typeof meResponseSchema>
 
@@ -81,10 +88,48 @@ export const settingsPatchSchema = z
     entryLanguage: entryLanguageSchema,
     timeZone: z.string(),
     name: nameSchema,
+    theme: themeSchema,
   })
   .partial()
   .refine((value) => Object.keys(value).length > 0)
 export type SettingsPatch = z.infer<typeof settingsPatchSchema>
+
+export const changePasswordSchema = z.strictObject({
+  currentPassword: z.string().min(1),
+  newPassword: passwordSchema,
+})
+export type ChangePassword = z.infer<typeof changePasswordSchema>
+
+export const adminUserSchema = z.strictObject({
+  id: z.string(),
+  name: z.string(),
+  username: z.string(),
+  isAdmin: z.boolean(),
+  createdAt: z.string(),
+})
+export type AdminUser = z.infer<typeof adminUserSchema>
+
+export const adminUsersResponseSchema = z.object({ users: z.array(adminUserSchema) })
+
+export const createUserSchema = z.strictObject({
+  name: nameSchema,
+  username: usernameSchema,
+  isAdmin: z.boolean(),
+  password: passwordSchema,
+})
+export type CreateUser = z.infer<typeof createUserSchema>
+
+export const updateUserSchema = z
+  .strictObject({ name: nameSchema, isAdmin: z.boolean(), password: passwordSchema })
+  .partial()
+  .refine((value) => Object.keys(value).length > 0)
+export type UpdateUser = z.infer<typeof updateUserSchema>
+
+export const deleteUserSchema = z.strictObject({ confirmUsername: z.string() })
+
+/** Whether what was typed names the user, ignoring spaces around it and capitals. */
+export const confirmsUsername = (typed: string, username: string) =>
+  typed.trim().toLowerCase() === username
 
 export const errorResponseSchema = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
@@ -105,9 +150,14 @@ const isCalendarDay = (value: string) => {
 /** A calendar day as `YYYY-MM-DD`. Such strings compare in date order. */
 export const entryDateSchema = z.string().refine(isCalendarDay)
 
+export const moodSchema = z.number().int().min(1).max(5)
+export type Mood = z.infer<typeof moodSchema>
+export const moods = [1, 2, 3, 4, 5] as const
+
 export const createEntrySchema = z.object({
   bodyMd: z.string().max(bodyMaxLength).optional(),
   entryDate: entryDateSchema.optional(),
+  mood: moodSchema.nullable().optional(),
 })
 export type CreateEntry = z.infer<typeof createEntrySchema>
 
@@ -118,6 +168,7 @@ export const entryResponseSchema = z.object({
   id: z.string(),
   entryDate: entryDateSchema,
   bodyMd: z.string(),
+  mood: moodSchema.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
@@ -134,6 +185,7 @@ export const timelineItemSchema = z.object({
   hasRecordings: z.boolean(),
   totalDurationMs: z.number().int().nonnegative(),
   badge: timelineBadgeSchema.nullable(),
+  mood: moodSchema.nullable(),
 })
 export type TimelineItem = z.infer<typeof timelineItemSchema>
 

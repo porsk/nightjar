@@ -1,7 +1,7 @@
 import { liveEventSchema } from '@nightjar/shared/recordings'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { transcriptionQuery } from './api.ts'
+import { meQuery, transcriptionAvailabilityQuery, transcriptionQuery } from './api.ts'
 
 const firstRetryMs = 2_000
 const longestRetryMs = 60_000
@@ -23,6 +23,9 @@ export function useLiveUpdates() {
       const current = new EventSource('/api/v1/events')
       source = current
       current.addEventListener('recording.updated', refresh)
+      current.addEventListener('transcription.changed', () => {
+        void queryClient.invalidateQueries({ queryKey: transcriptionAvailabilityQuery.queryKey })
+      })
       current.addEventListener('model.updated', (message) => {
         const parsed = liveEventSchema.safeParse(JSON.parse((message as MessageEvent<string>).data))
         if (!parsed.success || parsed.data.type !== 'model.updated') return
@@ -44,6 +47,7 @@ export function useLiveUpdates() {
       })
       current.addEventListener('error', () => {
         current.close()
+        void queryClient.invalidateQueries({ queryKey: meQuery.queryKey })
         timer = setTimeout(connect, retryMs)
         retryMs = Math.min(retryMs * 2, longestRetryMs)
       })

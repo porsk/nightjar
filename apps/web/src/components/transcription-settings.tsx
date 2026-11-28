@@ -221,7 +221,6 @@ export function TranscriptionSettings() {
 
   return (
     <>
-      <h2 className="sec">{t('settings.admin')}</h2>
       <div className="group">
         <div className="srow">
           <div className="trow">

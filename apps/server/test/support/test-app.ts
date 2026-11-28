@@ -18,6 +18,7 @@ export const inertEvents = {
   subscribe: () => () => undefined,
   publishToUser: () => Promise.resolve(),
   publishToAdmins: () => Promise.resolve(),
+  publishToEveryone: () => Promise.resolve(),
 } satisfies Events
 
 export const inertTranscription = {
@@ -66,6 +67,7 @@ export async function buildTestApp(
     auth?: Auth
     trustProxy?: number
     rateLimitMax?: number
+    queueCloudCleanup?: () => Promise<void>
   } = {},
 ) {
   const capture = options.capture ?? captureLogs()
@@ -90,6 +92,7 @@ export async function buildTestApp(
     },
     trustProxy: options.trustProxy,
     rateLimitMax: options.rateLimitMax,
+    queueCloudCleanup: options.queueCloudCleanup,
     webDir: options.webDir,
   })
   return { app, capture, readiness, metrics, logger }

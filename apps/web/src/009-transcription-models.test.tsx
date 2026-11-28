@@ -73,7 +73,7 @@ describe('009-transcription-models: models in Settings', () => {
       ...base,
       [admin]: () => json(status([row(turbo, 'downloaded'), row(large, 'not_downloaded')])),
     })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
 
     expect(await screen.findByText('Transcription engine')).toBeInTheDocument()
     const turboRow = rowOf('Turbo')
@@ -100,7 +100,7 @@ describe('009-transcription-models: models in Settings', () => {
           }),
         ),
     })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
 
     expect(await screen.findByRole('switch', { name: 'Transcription' })).not.toBeChecked()
     expect(screen.queryByText('Transcription engine')).not.toBeInTheDocument()
@@ -116,7 +116,7 @@ describe('009-transcription-models: models in Settings', () => {
         json(status([row(turbo, 'downloaded'), row(large, 'downloading')])),
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await user.click(
       await within(await screen.findByRole('group', { name: 'Local' })).findByRole('button', {
         name: 'Download',
@@ -173,7 +173,7 @@ describe('009-transcription-models: models in Settings', () => {
         json(status([row(turbo, 'downloaded'), row(large, 'downloading', { useWhenReady: true })])),
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await user.click(
       await within(await screen.findByRole('group', { name: 'Local' })).findByRole('button', {
         name: 'Use',
@@ -197,7 +197,7 @@ describe('009-transcription-models: models in Settings', () => {
       },
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
     await user.click(rowOf('Large-v3').getByRole('button', { name: 'Use' }))
 
@@ -224,7 +224,7 @@ describe('009-transcription-models: models in Settings', () => {
           ),
         ),
     })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
 
     const largeRow = rowOf('Large-v3')
@@ -244,7 +244,7 @@ describe('009-transcription-models: models in Settings', () => {
       },
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
     expect(rowOf('Turbo').queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
 
@@ -283,7 +283,7 @@ describe('009-transcription-models: models in Settings', () => {
         json(status([row(turbo, 'downloaded'), row(large, 'downloading', { useWhenReady: true })])),
     })
     const user = userEvent.setup()
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     expect(await screen.findByRole('alert')).toHaveTextContent('The model download failed.')
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
@@ -298,7 +298,7 @@ describe('009-transcription-models: models in Settings', () => {
       [admin]: () =>
         json(status([row(turbo, 'downloaded'), row(large, 'failed', { error: 'disk_full' })])),
     })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "There isn't enough disk space on the server. Free up some space and try again.",
     )
@@ -307,7 +307,7 @@ describe('009-transcription-models: models in Settings', () => {
   it('AC-13: a model.updated event moves the list without a reload', async () => {
     let current = status([row(turbo, 'downloaded'), row(large, 'downloaded')])
     stubApi({ ...base, [admin]: () => json(current) })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     await screen.findByText('Transcription engine')
     expect(rowOf('Turbo').getByText('In use')).toBeInTheDocument()
 
@@ -334,7 +334,7 @@ describe('009-transcription-models: models in Settings', () => {
       'GET /api/v1/setup': () => json({ needed: false }),
       'GET /api/v1/me': () => json({ ...me, isAdmin: false }),
     })
-    renderApp('/settings')
+    renderApp('/settings/transcription')
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
     expect(screen.queryByText('Transcription engine')).not.toBeInTheDocument()
   })
@@ -349,6 +349,7 @@ describe('009-transcription-models: recording card', () => {
         id: 'e1',
         entryDate: '2026-11-26',
         bodyMd: '',
+        mood: null,
         createdAt: '2026-11-26T19:42:00.000Z',
         updatedAt: '2026-11-26T19:42:00.000Z',
       }),

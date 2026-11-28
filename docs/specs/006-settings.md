@@ -13,7 +13,7 @@ In (screen names from `design/alkony/m1.html`):
   username, "Kijelentkezés" from spec 001). The "Rendszergazda" section is spec 003. Changes save right away, no save button.
 - **HU/EN UI**: react-i18next, catalogues in `packages/shared`, every user-facing string through i18n, dates and times via
   `Intl` in the UI language, `<html lang>` follows the UI language. Before login the browser language is used.
-- **Theme**: follows the system light / dark setting, no theme setting (design.md).
+- **Theme**: follows the system light / dark setting, no theme setting (design.md). Replaced in 0.5 by the appearance switch of spec 011 (D-62), which also replaces AC-9.
 - **Installable app** (D-30 Q12): `vite-plugin-pwa` manifest, icons and a service worker that caches the app shell
   (static files) only. API responses and audio are never cached. The offline recording queue stays in M4.
 - **Defaults** (D-31): English is the default UI language; the default recording language follows the UI language.
@@ -32,7 +32,7 @@ Out (not now): changing the username or password, more languages, a theme switch
 - **AC-6** Given the UI language is English, when every M1 screen state is opened, then no text on the page matches a Hungarian catalogue value that differs from its English one (and the other way round).
 - **AC-7** Given a date and time, then they are formatted with the UI language (`hu`: "2026. november 26., csütörtök", 21:30; `en`: "Thursday, November 26, 2026", 9:30 PM).
 - **AC-8** Given no session, then setup step 1 renders in English, and login renders in the browser language (`hu` if `navigator.language` starts with `hu`, otherwise `en`).
-- **AC-9** Given the system prefers dark (or light), then the app uses the dark (or light) tokens, and there is no theme setting.
+- **AC-9** Given the system prefers dark (or light), then the app uses the dark (or light) tokens. (Since 0.5 a per-user Appearance setting can override this, spec 011.)
 - **AC-10** Given Hungarian UI at 390 px wide, when every M1 screen state is opened, then the page has no horizontal scroll, nothing outside the viewport and no overlapping controls (long Hungarian labels wrap). Also checked at 1280 px.
 - **AC-11** Given users A and B, when A changes a setting, then only A's row changes, and `GET /api/v1/me` for B shows B's own values.
 - **AC-12** Given Settings (personal and account sections), then axe reports no violations on mobile and desktop, light and dark, in both languages.
