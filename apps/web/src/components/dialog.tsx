@@ -6,12 +6,13 @@ const focusable =
 interface DialogProps {
   role: 'dialog' | 'alertdialog'
   title: string
+  wide?: boolean
   onClose: () => void
   children: ReactNode
 }
 
 /** A modal sheet: it takes focus, keeps Tab inside, closes on Escape and gives focus back. */
-export function Dialog({ role, title, onClose, children }: DialogProps) {
+export function Dialog({ role, title, wide = false, onClose, children }: DialogProps) {
   const titleId = useId()
   const dialog = useRef<HTMLDivElement>(null)
 
@@ -49,7 +50,7 @@ export function Dialog({ role, title, onClose, children }: DialogProps) {
     <div className="scrim">
       <div
         ref={dialog}
-        className="dialog"
+        className={wide ? 'dialog wide' : 'dialog'}
         role={role}
         aria-modal="true"
         aria-labelledby={titleId}
