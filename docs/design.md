@@ -53,6 +53,15 @@ transcript label, failed cloud transcription; no privacy line outside Settings, 
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/011/` and `design/alkony/screenshots/012/`.
 
+## 0.6 mockups (waiting for owner)
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/015-journals-tags.html` | Journal switcher placement (variants jA pill, jB sidebar + chip row, jC journals page; no switcher with one journal), Settings > Naplók (create, rename, emoji, delete with entries moved), emoji vs colour (kC), journal on the entry (eA line, eB chip), "…" menu with "Áthelyezés másik naplóba", where a new entry or recording goes, tags on an entry (chip input, autocomplete, case, remove), star in the reader and on cards (fA, fB) | waiting for owner (O-16 to O-22) |
+| `design/alkony/016-filters.html` | Filter sheet on the timeline and in search (tags, mood, favourites only), active filter chips, "Összes törlése", empty results, no favourites yet, AND / OR switch variant, English text check, tag management (tmA Settings tab, tmB own page; rename, merge, delete) | waiting for owner (O-23 to O-26) |
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/015/` and `016/`. Review page (git-ignored): `design/review/0.6-mockups.html`.
+
 ## Direction feedback
 
 | Round | Feedback |

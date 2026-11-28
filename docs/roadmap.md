@@ -65,8 +65,9 @@ Mockups approved 2026-11-28 (`design/alkony/011-settings-users.html`, `012-mood.
 - [x] 014 Download a recording
 
 ### 0.6 Organise
-- [ ] Multiple journals + favourites
-- [ ] Manual tags + filters
+Mockups waiting for the owner (`design/alkony/015-journals-tags.html`, `016-filters.html`; open choices O-16 to O-26). Scope D-69, D-70.
+- [ ] Multiple journals (with emoji or colour) + favourites
+- [ ] Manual tags + filters (journal, tags, mood, favourites) + tag management
 
 ### 0.7 Photos
 - [ ] Photos
