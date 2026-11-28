@@ -1,7 +1,7 @@
 # Roadmap
 
-**Now:** 0.5 built on branch `design/0.5` (specs 011 to 014 done): settings tabs, appearance, change password, users and roles, mood, download. Waiting for the Opus review and the PR. 0.4.0 is the latest release (cloud transcription: Soniox, Gladia; spec 010). Owner's server (i5-6500T, no VNNI) transcribes badly with local int8 Whisper; owner tries Soniox (7.9% WER on own clips vs 17.9% Gladia / local large-v3, 25.7% turbo).
-**Next:** review and merge 0.5 (D-66, D-67, D-68), then release with the owner's OK. Owner switches to Soniox and journals for a week (M1 done-when). Owner rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and the /readyz db_down test under full-suite load (cause not found). Later: parallel e2e within one browser.
+**Now:** 0.5 merged to main (PR #61, specs 011 to 014): settings tabs, appearance, change password, users and roles, mood, download. Waiting for the owner's OK to release 0.5. 0.4.0 is the latest release (cloud transcription: Soniox, Gladia; spec 010). Owner's server (i5-6500T, no VNNI) transcribes badly with local int8 Whisper; owner tries Soniox (7.9% WER on own clips vs 17.9% Gladia / local large-v3, 25.7% turbo).
+**Next:** release 0.5 with the owner's OK. Faster local e2e (owner approved 2026-11-28): each test signs in as its own user, about half the cores as Playwright workers locally, CI stays at one worker for now; local verify took ~18 min, e2e 15.5 of it. Then 0.6 mockups (journals, tags, favourites). Owner switches to Soniox and journals for a week (M1 done-when). Owner rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and the /readyz db_down test under full-suite load (cause not found).
 
 Legend: `[ ]` todo, `[~]` in progress, `[x]` done. Each milestone ends with something usable.
 
