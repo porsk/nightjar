@@ -29,6 +29,7 @@ const entryColumns = {
   userId: entries.userId,
   entryDate: entries.entryDate,
   bodyMd: entries.bodyMd,
+  mood: entries.mood,
   createdAt: entries.createdAt,
   updatedAt: entries.updatedAt,
 }
@@ -40,6 +41,7 @@ const toEntry = (row: EntryRow): Entry =>
     id: row.id,
     entryDate: row.entryDate,
     bodyMd: row.bodyMd,
+    mood: row.mood,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   })
@@ -91,6 +93,7 @@ export function registerEntryRoutes(
         userId: user.id,
         entryDate: parsed.data.entryDate ?? todayIn(user.timeZone, now()),
         bodyMd: parsed.data.bodyMd ?? '',
+        mood: parsed.data.mood ?? null,
       })
       .returning(entryColumns)
     if (!row) throw new Error('entry was not created')
@@ -134,6 +137,7 @@ export function registerEntryRoutes(
         updatedAt: new Date(),
         ...(parsed.data.bodyMd !== undefined ? { bodyMd: parsed.data.bodyMd } : {}),
         ...(parsed.data.entryDate !== undefined ? { entryDate: parsed.data.entryDate } : {}),
+        ...(parsed.data.mood !== undefined ? { mood: parsed.data.mood } : {}),
       })
       .where(ownedBy(user.id, id))
       .returning(entryColumns)

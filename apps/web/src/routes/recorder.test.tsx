@@ -125,6 +125,7 @@ describe('003-voice-entries: recorder', () => {
       await screen.findByRole('heading', { name: 'Thursday, November 26, 2026' }),
     ).toBeInTheDocument()
     expect(await screen.findByTestId('recording-card')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'How are you feeling?' })).toBeInTheDocument()
   })
 
   it('AC-3: a recording started from an entry is added to that entry', async () => {

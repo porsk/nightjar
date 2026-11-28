@@ -161,7 +161,7 @@ export function RecorderPage() {
           { onProgress: setProgress },
         )
         void queryClient.invalidateQueries({ queryKey: ['entries', recording.entryId] })
-        await navigate(`/entries/${recording.entryId}`, { replace: true })
+        await navigate(`/entries/${recording.entryId}`, { replace: true, state: { askMood: true } })
       } catch (error) {
         if (!(error instanceof ApiError) && !(error instanceof DOMException)) throw error
         setPhase('failed')
