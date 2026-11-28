@@ -63,7 +63,9 @@ test.describe('013-mood: writing and the entry page', () => {
     await page.getByRole('button', { name: 'Add a mood' }).click()
     await page.getByRole('radio', { name: 'Okay' }).click({ force: true })
     await expect(page.getByRole('button', { name: 'Mood: Okay. Change' })).toBeVisible()
-    await page.getByRole('link', { name: 'Back' }).click()
+    // on a wide screen the list sits beside the entry, on a phone Back returns to it
+    const back = page.getByRole('link', { name: 'Back' })
+    if (await back.isVisible()) await back.click()
     await expect(page.getByRole('link', { name: /Timeline entry/ })).toContainText('Okay')
   })
 })

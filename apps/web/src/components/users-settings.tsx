@@ -50,13 +50,18 @@ function UserRow({
   const { t, i18n } = useTranslation()
   const created = formatShortDate(new Date(user.createdAt), i18n.language as Language, me.timeZone)
   const you = user.id === me.id ? <span className="you">{t('users.you')}</span> : null
-  return (
+  const open = (
     <button
       type="button"
-      className="urow"
+      className="ulink"
       aria-label={t('users.edit', { name: user.name })}
       onClick={onOpen}
     >
+      {user.name}
+    </button>
+  )
+  return (
+    <div className="urow">
       <span className="av" aria-hidden="true">
         {Array.from(user.name)[0]}
       </span>
@@ -64,7 +69,7 @@ function UserRow({
         <>
           <span className="ui">
             <b>
-              {user.name}
+              {open}
               {you}
             </b>
           </span>
@@ -77,7 +82,7 @@ function UserRow({
       ) : (
         <span className="ui">
           <b>
-            {user.name}
+            {open}
             {you}
           </b>
           <span className="un">{user.username}</span>
@@ -88,7 +93,7 @@ function UserRow({
         </span>
       )}
       <Icon name="next" />
-    </button>
+    </div>
   )
 }
 
@@ -159,7 +164,7 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
         <div style={{ marginTop: 16 }}>
           <TextField
             id="user-name"
-            label={t('field.name')}
+            label={t('users.columns.name')}
             autoComplete="off"
             data-autofocus
             value={values.name}
@@ -302,7 +307,7 @@ function EditDialog({
         <div style={{ marginTop: 16 }}>
           <TextField
             id="edit-name"
-            label={t('field.name')}
+            label={t('users.columns.name')}
             autoComplete="off"
             data-autofocus
             value={name}

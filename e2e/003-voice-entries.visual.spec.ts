@@ -185,14 +185,14 @@ test.describe('003-voice-entries: screens are accessible and look right', () => 
             await page.getByRole('button', { name: hu ? 'Belépés' : 'Sign in' }).click()
             await expect(page.getByRole('heading', { name: /on your mind|fejedben/ })).toBeVisible()
 
-            await page.goto('/settings')
+            await page.goto('/settings/transcription')
             await expect(page.getByRole('switch')).not.toBeChecked()
             await checkScreen(page, testInfo, `settings-off-${tag}`)
 
             await page.route('**/api/v1/admin/transcription', (route) =>
               route.fulfill({ json: downloading }),
             )
-            await page.goto('/settings')
+            await page.goto('/settings/transcription')
             await expect(page.getByRole('progressbar')).toBeVisible()
             await checkScreen(page, testInfo, `settings-downloading-${tag}`)
 
@@ -206,7 +206,7 @@ test.describe('003-voice-entries: screens are accessible and look right', () => 
                 ),
               }),
             )
-            await page.goto('/settings')
+            await page.goto('/settings/transcription')
             await expect(
               page.getByText(hu ? 'A modell letöltve' : 'Model downloaded'),
             ).toBeVisible()
@@ -222,7 +222,7 @@ test.describe('003-voice-entries: screens are accessible and look right', () => 
                 ),
               }),
             )
-            await page.goto('/settings')
+            await page.goto('/settings/transcription')
             await expect(page.getByRole('alert')).toBeVisible()
             await checkScreen(page, testInfo, `settings-failed-${tag}`)
           })

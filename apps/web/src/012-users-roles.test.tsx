@@ -70,12 +70,12 @@ describe('012-users-roles: users tab', () => {
       'Edit Anna',
       'Edit Bence',
     ])
-    const own = within(rows[0] as HTMLElement)
+    const own = within(rows[0]?.closest('.urow') as HTMLElement)
     expect(own.getByText('You')).toBeInTheDocument()
     expect(own.getByText('owner')).toBeInTheDocument()
     expect(own.getByText('Admin')).toBeInTheDocument()
     expect(own.getByText('Created Nov 12, 2026')).toBeInTheDocument()
-    const second = within(rows[1] as HTMLElement)
+    const second = within(rows[1]?.closest('.urow') as HTMLElement)
     expect(second.queryByText('You')).not.toBeInTheDocument()
     expect(second.getByText('User')).toBeInTheDocument()
     expect(
@@ -92,7 +92,9 @@ describe('012-users-roles: users tab', () => {
   it('AC-3: in Hungarian the date reads like 2026. nov. 12. and the rows say Szerkesztés', async () => {
     stubApi({ ...signedIn({ ...me, uiLanguage: 'hu' }), ...list(owner, anna) })
     renderApp('/settings/users')
-    const row = await screen.findByRole('button', { name: 'Örs szerkesztése' })
+    const row = (await screen.findByRole('button', { name: 'Örs szerkesztése' })).closest(
+      '.urow',
+    ) as HTMLElement
     expect(within(row).getByText('Létrehozva: 2026. nov. 12.')).toBeInTheDocument()
     expect(within(row).getByText('Rendszergazda')).toBeInTheDocument()
     expect(screen.getByText('Mindig marad legalább egy rendszergazda.')).toBeInTheDocument()
@@ -112,7 +114,7 @@ describe('012-users-roles: users tab', () => {
     renderApp('/settings/users')
     await user.click(await screen.findByRole('button', { name: 'New user' }))
     const dialog = await screen.findByRole('dialog', { name: 'New user' })
-    await user.type(within(dialog).getByLabelText('What should we call you?'), 'Bence')
+    await user.type(within(dialog).getByLabelText('Name'), 'Bence')
     await user.type(within(dialog).getByLabelText('Username'), ' Bence.K ')
     await user.type(within(dialog).getByLabelText('Starting password'), 'starting pass')
     expect(within(dialog).getByLabelText('Starting password')).toHaveAttribute(
@@ -146,7 +148,7 @@ describe('012-users-roles: users tab', () => {
         "Admins manage users and transcription. They can't see other people's entries either.",
       ),
     ).toBeInTheDocument()
-    await user.type(within(dialog).getByLabelText('What should we call you?'), 'Bence')
+    await user.type(within(dialog).getByLabelText('Name'), 'Bence')
     await user.type(within(dialog).getByLabelText('Username'), 'bence.k')
     await user.click(within(dialog).getByRole('radio', { name: 'Admin' }))
     await user.type(within(dialog).getByLabelText('Starting password'), 'starting pass')
@@ -166,7 +168,7 @@ describe('012-users-roles: users tab', () => {
     renderApp('/settings/users')
     await user.click(await screen.findByRole('button', { name: 'New user' }))
     const dialog = await screen.findByRole('dialog', { name: 'New user' })
-    await user.type(within(dialog).getByLabelText('What should we call you?'), 'Bence')
+    await user.type(within(dialog).getByLabelText('Name'), 'Bence')
     await user.type(within(dialog).getByLabelText('Username'), 'Owner')
     await user.type(within(dialog).getByLabelText('Starting password'), 'starting pass')
     await user.click(within(dialog).getByRole('button', { name: 'Create' }))
@@ -208,7 +210,7 @@ describe('012-users-roles: users tab', () => {
     renderApp('/settings/users')
     await user.click(await screen.findByRole('button', { name: 'New user' }))
     const dialog = await screen.findByRole('dialog', { name: 'New user' })
-    await user.type(within(dialog).getByLabelText('What should we call you?'), 'Bence')
+    await user.type(within(dialog).getByLabelText('Name'), 'Bence')
     await user.type(within(dialog).getByLabelText('Username'), 'bence.k')
     await user.type(within(dialog).getByLabelText('Starting password'), 'starting pass')
     await user.click(within(dialog).getByRole('button', { name: 'Create' }))
@@ -230,7 +232,7 @@ describe('012-users-roles: users tab', () => {
     const dialog = await screen.findByRole('dialog', { name: "Anna's account" })
     expect(within(dialog).getByText('anna')).toBeInTheDocument()
     expect(within(dialog).queryByRole('textbox', { name: 'Username' })).not.toBeInTheDocument()
-    const name = within(dialog).getByLabelText('What should we call you?')
+    const name = within(dialog).getByLabelText('Name')
     await user.clear(name)
     await user.type(name, 'Annácska')
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))

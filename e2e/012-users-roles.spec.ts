@@ -25,14 +25,16 @@ test.describe('012-users-roles: users tab', () => {
       await addUser(page, { name: 'Anna', username: 'anna' })
       await addUser(page, { name: 'Bence', username: 'bence.k', isAdmin: true })
       await page.goto('/settings/users')
+      const row = (name: string) =>
+        page.locator('.urow').filter({ has: page.getByRole('button', { name: `Edit ${name}` }) })
       await expect(page.getByRole('button', { name: /^Edit / })).toHaveText([
-        /Örs/,
-        /Anna/,
-        /Bence/,
+        'Örs',
+        'Anna',
+        'Bence',
       ])
-      await expect(page.getByRole('button', { name: 'Edit Örs' })).toContainText('You')
-      await expect(page.getByRole('button', { name: 'Edit Anna' })).toContainText('User')
-      await expect(page.getByRole('button', { name: 'Edit Bence' })).toContainText('Admin')
+      await expect(row('Örs')).toContainText('You')
+      await expect(row('Anna')).toContainText('User')
+      await expect(row('Bence')).toContainText('Admin')
       await expect(page.getByText('There is always at least one admin.')).toBeVisible()
       if (width === 1280) await expect(page.getByText('Created', { exact: true })).toBeVisible()
     })
@@ -50,7 +52,7 @@ test.describe('012-users-roles: managing users', () => {
     await page.goto('/settings/users')
     await page.getByRole('button', { name: 'New user' }).click()
     const dialog = page.getByRole('dialog', { name: 'New user' })
-    await dialog.getByLabel('What should we call you?').fill('Bence')
+    await dialog.getByLabel('Name', { exact: true }).fill('Bence')
     await dialog.getByLabel('Username').fill(' Bence.K ')
     await dialog.getByLabel('Starting password').fill('starting pass')
     await dialog.getByRole('button', { name: 'Create' }).click()

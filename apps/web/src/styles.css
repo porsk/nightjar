@@ -1557,16 +1557,37 @@ mark {
 }
 
 .urow {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
   width: 100%;
   padding: 14px 12px;
-  border: 0;
-  background: none;
   text-align: left;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
   color: var(--text);
+}
+
+.ulink {
+  all: unset;
+  cursor: pointer;
+}
+
+.ulink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.urow:has(.ulink:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 16px;
+}
+
+.ulink:focus-visible {
+  outline: none;
 }
 
 .urow:last-child {

@@ -32,7 +32,7 @@ Out (not now): changing the username or password, more languages, a theme switch
 - **AC-6** Given the UI language is English, when every M1 screen state is opened, then no text on the page matches a Hungarian catalogue value that differs from its English one (and the other way round).
 - **AC-7** Given a date and time, then they are formatted with the UI language (`hu`: "2026. november 26., csütörtök", 21:30; `en`: "Thursday, November 26, 2026", 9:30 PM).
 - **AC-8** Given no session, then setup step 1 renders in English, and login renders in the browser language (`hu` if `navigator.language` starts with `hu`, otherwise `en`).
-- **AC-9** Given the system prefers dark (or light), then the app uses the dark (or light) tokens, and there is no theme setting.
+- **AC-9** Given the system prefers dark (or light), then the app uses the dark (or light) tokens. (Since 0.5 a per-user Appearance setting can override this, spec 011.)
 - **AC-10** Given Hungarian UI at 390 px wide, when every M1 screen state is opened, then the page has no horizontal scroll, nothing outside the viewport and no overlapping controls (long Hungarian labels wrap). Also checked at 1280 px.
 - **AC-11** Given users A and B, when A changes a setting, then only A's row changes, and `GET /api/v1/me` for B shows B's own values.
 - **AC-12** Given Settings (personal and account sections), then axe reports no violations on mobile and desktop, light and dark, in both languages.

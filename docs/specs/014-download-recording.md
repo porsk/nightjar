@@ -1,6 +1,6 @@
 # 014 Download a recording
 
-Status: building
+Status: done
 Milestone: 0.5
 
 ## Why

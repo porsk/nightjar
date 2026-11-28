@@ -1,6 +1,6 @@
 # 011 Settings tabs, appearance, change password
 
-Status: building
+Status: done
 Milestone: 0.5
 
 ## Why
