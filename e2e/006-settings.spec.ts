@@ -2,7 +2,15 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { en } from '../apps/web/src/i18n/en.ts'
 import { hu } from '../apps/web/src/i18n/hu.ts'
 import { expectLayout } from './support/layout.ts'
-import { adminUsername, createAdmin, password, resetDatabase, uniqueIp } from './support/server.ts'
+import {
+  account,
+  createAccount,
+  createAdmin,
+  password,
+  resetDatabase,
+  serial,
+  uniqueIp,
+} from './support/server.ts'
 import { catalogue, walkScreens, type Language } from './support/walk.ts'
 
 // Mocked responses (route) never reach a page whose service worker handles its requests
@@ -11,7 +19,6 @@ test.use({ serviceWorkers: 'block' })
 let headers: Record<string, string>
 
 test.beforeEach(async ({ context }) => {
-  await resetDatabase()
   headers = { 'x-forwarded-for': uniqueIp() }
   await context.setExtraHTTPHeaders(headers)
 })
@@ -23,16 +30,26 @@ const entryLanguageGroup = (page: Page) =>
 const choose = (group: Locator, name: string) =>
   group.getByRole('radio', { name }).click({ force: true })
 
+/** Runs the action and waits for the settings request it starts, so a reload cannot beat the save. */
+const saved = (page: Page, action: () => Promise<unknown>) =>
+  Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/v1/me/settings') && response.request().method() === 'PATCH',
+    ),
+    action(),
+  ])
+
 async function signIn(page: Page) {
   await page.goto('/login')
-  await page.getByRole('textbox', { name: /Felhasználónév|Username/i }).fill(adminUsername)
+  await page.getByRole('textbox', { name: /Felhasználónév|Username/i }).fill(account.username)
   await page.locator('#password').fill(password)
   await page.locator('button[type=submit]').click()
   await expect(page).toHaveURL(/\/$/)
 }
 
 async function openSettings(page: Page) {
-  await createAdmin(headers)
+  await createAccount()
   await signIn(page)
   await page.getByRole('link', { name: 'Settings' }).first().click()
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
@@ -90,7 +107,7 @@ test.describe('006-settings: language, time zone and account', () => {
   }) => {
     await openSettings(page)
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    await choose(uiLanguageGroup(page), 'Magyar')
+    await saved(page, () => choose(uiLanguageGroup(page), 'Magyar'))
     await expect(page.getByRole('heading', { name: 'Beállítások' })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'hu')
     await expect(page.getByRole('link', { name: 'Ma' }).first()).toBeVisible()
@@ -114,11 +131,11 @@ test.describe('006-settings: language, time zone and account', () => {
     await openSettings(page)
     const radio = (name: string) => entryLanguageGroup(page).getByRole('radio', { name })
     await expect(radio('English')).toBeChecked()
-    await choose(entryLanguageGroup(page), 'Automatic')
+    await saved(page, () => choose(entryLanguageGroup(page), 'Automatic'))
     await expect(radio('Automatic')).toBeChecked()
     await page.reload()
     await expect(radio('Automatic')).toBeChecked()
-    await choose(entryLanguageGroup(page), 'Magyar')
+    await saved(page, () => choose(entryLanguageGroup(page), 'Magyar'))
     await page.reload()
     await expect(radio('Magyar')).toBeChecked()
     await expect(page.getByText('You can change it per entry.')).toBeVisible()
@@ -132,7 +149,7 @@ test.describe('006-settings: language, time zone and account', () => {
     expect(options.length).toBeGreaterThan(300)
     expect(options).toContainEqual(expect.stringMatching(/^Asia\/Tokyo \(UTC\+09:00\)$/))
 
-    await select.selectOption('Asia/Tokyo')
+    await saved(page, () => select.selectOption('Asia/Tokyo'))
     await page.reload()
     await expect(page.getByLabel('Time zone')).toHaveValue('Asia/Tokyo')
   })
@@ -182,7 +199,7 @@ test.describe('006-settings: language, time zone and account', () => {
 })
 
 for (const language of ['en', 'hu'] as const) {
-  test.describe(`006-settings: every screen in ${language}`, () => {
+  serial.describe(`006-settings: every screen in ${language}`, () => {
     test.use({ locale: language === 'hu' ? 'hu-HU' : 'en-US' })
 
     test(`AC-6: no text from the other language on any screen state in ${language}`, async ({
@@ -194,7 +211,7 @@ for (const language of ['en', 'hu'] as const) {
 }
 
 for (const width of [390, 1280]) {
-  test.describe(`006-settings: Hungarian at ${String(width)} px`, () => {
+  serial.describe(`006-settings: Hungarian at ${String(width)} px`, () => {
     test.use({ locale: 'hu-HU', viewport: { width, height: 844 } })
 
     test(`AC-10: no screen state has layout problems at ${String(width)} px`, async ({ page }) => {
@@ -203,7 +220,7 @@ for (const width of [390, 1280]) {
   })
 }
 
-test.describe('006-settings: before sign-in the browser language decides', () => {
+serial.describe('006-settings: before sign-in the browser language decides', () => {
   for (const locale of ['hu-HU', 'en-US']) {
     test.describe(locale, () => {
       test.use({ locale })
@@ -211,6 +228,7 @@ test.describe('006-settings: before sign-in the browser language decides', () =>
       test(`AC-8: setup step 1 is English and login follows the browser (${locale})`, async ({
         page,
       }) => {
+        await resetDatabase()
         await page.goto('/setup')
         await expect(page.getByRole('heading', { name: en.setup.account.title })).toBeVisible()
         await expect(page.locator('html')).toHaveAttribute('lang', 'en')

@@ -3,14 +3,14 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { expectLayout } from './support/layout.ts'
 import { fakeProviders, fakeStatus, largeId, modelRow, turboId } from './support/models.ts'
 import {
-  adminUsername,
-  createAdmin,
+  account,
+  freshAccount,
   password,
-  resetDatabase,
   seedEntry,
   seedRecording,
   turnTranscriptionOn,
   uniqueIp,
+  serial,
 } from './support/server.ts'
 
 const viewports = { 390: { width: 390, height: 844 }, 1280: { width: 1280, height: 800 } }
@@ -92,13 +92,12 @@ test.describe('010-cloud-transcription: screens are accessible and look right', 
             serviceWorkers: 'block',
           })
 
-          test.beforeEach(async ({ page, context }) => {
-            await resetDatabase()
+          test.beforeEach(async ({ page, context }, testInfo) => {
             const headers = { 'x-forwarded-for': uniqueIp() }
             await context.setExtraHTTPHeaders(headers)
-            await createAdmin(headers, lang)
+            await freshAccount(testInfo, headers, lang)
             await page.goto('/login')
-            await page.getByLabel(t.username).fill(adminUsername)
+            await page.getByLabel(t.username).fill(account.username)
             await page.getByLabel(t.password).fill(password)
             await page.getByRole('button', { name: t.signIn }).click()
             await expect(page.getByRole('heading', { name: t.title })).toBeVisible()
@@ -174,42 +173,43 @@ test.describe('010-cloud-transcription: screens are accessible and look right', 
             await checkScreen(page, testInfo, `key-remove-${tag}`)
           })
 
-          test(`AC-32: axe and layout are fine on the cards with cloud and local labels and the failed cloud cards (${tag})`, async ({
-            page,
-          }, testInfo) => {
-            await turnTranscriptionOn()
-            const labels = await seedEntry({ bodyMd: 'A day', entryDate: '2026-11-25' })
-            await seedRecording({
-              entryId: labels.entryId,
-              status: 'done',
-              transcript: { text: 'Cloud words.', language: 'en', model: 'soniox' },
-            })
-            await seedRecording({
-              entryId: labels.entryId,
-              status: 'done',
-              transcript: { text: 'Local words.', language: 'en', model: turboId },
-            })
-            await page.goto(`/entries/${labels.entryId}`)
-            await expect(page.locator('.mdl').first()).toBeVisible()
-            await checkScreen(page, testInfo, `cards-${tag}`)
+          serial.test(
+            `AC-32: axe and layout are fine on the cards with cloud and local labels and the failed cloud cards (${tag})`,
+            async ({ page }, testInfo) => {
+              await turnTranscriptionOn()
+              const labels = await seedEntry({ bodyMd: 'A day', entryDate: '2026-11-25' })
+              await seedRecording({
+                entryId: labels.entryId,
+                status: 'done',
+                transcript: { text: 'Cloud words.', language: 'en', model: 'soniox' },
+              })
+              await seedRecording({
+                entryId: labels.entryId,
+                status: 'done',
+                transcript: { text: 'Local words.', language: 'en', model: turboId },
+              })
+              await page.goto(`/entries/${labels.entryId}`)
+              await expect(page.locator('.mdl').first()).toBeVisible()
+              await checkScreen(page, testInfo, `cards-${tag}`)
 
-            const failed = await seedEntry({ bodyMd: '', entryDate: '2026-11-24' })
-            await seedRecording({
-              entryId: failed.entryId,
-              status: 'failed',
-              failure: 'api_key_invalid',
-            })
-            await seedRecording({
-              entryId: failed.entryId,
-              status: 'failed',
-              failure: 'provider_unavailable',
-              transcript: { text: 'Old words.', language: 'en', model: turboId },
-            })
-            await page.goto(`/entries/${failed.entryId}`)
-            await expect(page.getByText(t.failedKey)).toBeVisible()
-            await expect(page.getByText(t.failedDown)).toBeVisible()
-            await checkScreen(page, testInfo, `card-failed-${tag}`)
-          })
+              const failed = await seedEntry({ bodyMd: '', entryDate: '2026-11-24' })
+              await seedRecording({
+                entryId: failed.entryId,
+                status: 'failed',
+                failure: 'api_key_invalid',
+              })
+              await seedRecording({
+                entryId: failed.entryId,
+                status: 'failed',
+                failure: 'provider_unavailable',
+                transcript: { text: 'Old words.', language: 'en', model: turboId },
+              })
+              await page.goto(`/entries/${failed.entryId}`)
+              await expect(page.getByText(t.failedKey)).toBeVisible()
+              await expect(page.getByText(t.failedDown)).toBeVisible()
+              await checkScreen(page, testInfo, `card-failed-${tag}`)
+            },
+          )
         })
       }
     }

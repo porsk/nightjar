@@ -2,10 +2,9 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { expectLayout } from './support/layout.ts'
 import {
-  adminUsername,
-  createAdmin,
+  account,
+  createAccount,
   password,
-  resetDatabase,
   seedBulkEntries,
   seedTimelineEntry,
   uniqueIp,
@@ -44,14 +43,13 @@ test.describe('004-timeline: screens are accessible and look right', () => {
             page,
             context,
           }, testInfo) => {
-            await resetDatabase()
             const headers = { 'x-forwarded-for': uniqueIp() }
             await context.setExtraHTTPHeaders(headers)
             await page.clock.setFixedTime(new Date('2026-11-26T20:30:00Z'))
             const hu = locale === 'hu-HU'
-            await createAdmin(headers, hu ? 'hu' : 'en')
+            await createAccount(hu ? 'hu' : 'en')
             await page.goto('/login')
-            await page.getByLabel(hu ? 'Felhasználónév' : 'Username').fill(adminUsername)
+            await page.getByLabel(hu ? 'Felhasználónév' : 'Username').fill(account.username)
             await page.getByLabel(hu ? 'Jelszó' : 'Password').fill(password)
             await page.getByRole('button', { name: hu ? 'Belépés' : 'Sign in' }).click()
             const timelineName = hu ? 'Idővonal' : 'Timeline'
@@ -132,15 +130,14 @@ test.describe('004-timeline: screens are accessible and look right', () => {
             page,
             context,
           }, testInfo) => {
-            await resetDatabase()
             const headers = { 'x-forwarded-for': uniqueIp() }
             await context.setExtraHTTPHeaders(headers)
             await page.clock.setFixedTime(new Date('2026-11-26T20:30:00Z'))
             const hu = locale === 'hu-HU'
-            await createAdmin(headers, hu ? 'hu' : 'en')
+            await createAccount(hu ? 'hu' : 'en')
             await seedBulkEntries(40, '2026-11-26T19:00:00Z')
             await page.goto('/login')
-            await page.getByLabel(hu ? 'Felhasználónév' : 'Username').fill(adminUsername)
+            await page.getByLabel(hu ? 'Felhasználónév' : 'Username').fill(account.username)
             await page.getByLabel(hu ? 'Jelszó' : 'Password').fill(password)
             await page.getByRole('button', { name: hu ? 'Belépés' : 'Sign in' }).click()
             await expect(page.getByRole('heading', { name: /on your mind|fejedben/ })).toBeVisible()

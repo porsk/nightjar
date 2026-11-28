@@ -23,12 +23,18 @@ const serverPort = process.env['NIGHTJAR_E2E_SERVER_PORT']
 const webPort = process.env['NIGHTJAR_E2E_WEB_PORT']
 const metricsPort = process.env['NIGHTJAR_E2E_METRICS_PORT']
 
+const serial = /@serial/
+const desktop = { ...devices['Desktop Chrome'] }
+const phone = { ...devices['iPhone 15'] }
+const onCi = Boolean(process.env['CI'])
+
 export default defineConfig({
   testDir: 'e2e',
+  globalSetup: './e2e/support/global-setup.ts',
   outputDir: 'test-results',
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   fullyParallel: true,
-  workers: 1,
+  workers: onCi ? 1 : '50%',
   forbidOnly: Boolean(process.env['CI']),
   retries: 0,
   use: {
@@ -38,9 +44,26 @@ export default defineConfig({
     trace: 'retain-on-failure',
     video: 'retain-on-failure',
   },
+  // Tests tagged @serial change instance-wide state: they run after the parallel projects, one at a time.
+  // A CI job runs one browser, so there a serial project waits only for its own browser.
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'webkit-mobile', use: { ...devices['iPhone 15'] }, testIgnore: /fake-mic/ },
+    { name: 'chromium', use: desktop, grepInvert: serial },
+    { name: 'webkit-mobile', use: phone, grepInvert: serial, testIgnore: /fake-mic/ },
+    {
+      name: 'chromium-serial',
+      use: desktop,
+      grep: serial,
+      workers: 1,
+      dependencies: onCi ? ['chromium'] : ['chromium', 'webkit-mobile'],
+    },
+    {
+      name: 'webkit-mobile-serial',
+      use: phone,
+      grep: serial,
+      testIgnore: /fake-mic/,
+      workers: 1,
+      dependencies: onCi ? ['webkit-mobile'] : ['chromium-serial'],
+    },
   ],
   webServer: [
     // the app server serves the built web app, so the build has to be finished first

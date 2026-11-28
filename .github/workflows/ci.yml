@@ -111,7 +111,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
-      - run: pnpm exec playwright test --project=${{ matrix.project }}
+      - run: pnpm exec playwright test --project=${{ matrix.project }} --project=${{ matrix.project }}-serial
       - uses: actions/upload-artifact@v7.0.2
         if: failure()
         with:

@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
-  adminUsername,
-  createAdmin,
+  account,
+  createAccount,
   password,
-  resetDatabase,
   seedBulkEntries,
   seedTimelineEntry,
   uniqueIp,
@@ -17,7 +16,6 @@ test.use({ timezoneId: 'Europe/Budapest', serviceWorkers: 'block' })
 let headers: Record<string, string>
 
 test.beforeEach(async ({ context, page }) => {
-  await resetDatabase()
   headers = { 'x-forwarded-for': uniqueIp() }
   await context.setExtraHTTPHeaders(headers)
   await page.clock.setFixedTime(evening)
@@ -30,7 +28,7 @@ async function signIn(
   labels = { username: 'Username', password: 'Password', go: 'Sign in' },
 ) {
   await page.goto('/login')
-  await page.getByLabel(labels.username).fill(adminUsername)
+  await page.getByLabel(labels.username).fill(account.username)
   await page.getByLabel(labels.password).fill(password)
   await page.getByRole('button', { name: labels.go }).click()
   await expect(page.getByRole('heading', { name: /on your mind|fejedben/ })).toBeVisible()
@@ -46,7 +44,7 @@ const openTimeline = async (page: Page) => {
 
 test.describe('004-timeline: timeline and Home', () => {
   test.beforeEach(async ({ page }) => {
-    await createAdmin(headers)
+    await createAccount()
     await signIn(page)
   })
 
@@ -427,7 +425,7 @@ test.describe('004-timeline: Hungarian', () => {
   test.use({ locale: 'hu-HU' })
 
   test('AC-2: day headings in Hungarian', async ({ page }) => {
-    await createAdmin(headers, 'hu')
+    await createAccount('hu')
     await signIn(page, { username: 'Felhasználónév', password: 'Jelszó', go: 'Belépés' })
     for (const day of ['2026-11-26', '2026-11-25', '2026-11-23', '2025-12-05']) {
       await seedTimelineEntry({

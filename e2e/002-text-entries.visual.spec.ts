@@ -1,14 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { expectLayout } from './support/layout.ts'
-import {
-  adminUsername,
-  createAdmin,
-  password,
-  resetDatabase,
-  seedEntry,
-  uniqueIp,
-} from './support/server.ts'
+import { account, createAccount, password, seedEntry, uniqueIp } from './support/server.ts'
 
 const viewports = { 390: { width: 390, height: 844 }, 1280: { width: 1280, height: 800 } }
 const body =
@@ -44,12 +37,11 @@ test.describe('002-text-entries: screens are accessible and look right', () => {
             page,
             context,
           }, testInfo) => {
-            await resetDatabase()
             const headers = { 'x-forwarded-for': uniqueIp() }
             await context.setExtraHTTPHeaders(headers)
             await page.clock.setFixedTime(new Date('2026-11-26T20:30:00Z'))
             const hu = locale === 'hu-HU'
-            await createAdmin(headers, hu ? 'hu' : 'en')
+            await createAccount(hu ? 'hu' : 'en')
             const tag = `${colorScheme}-${String(width)}-${locale.slice(0, 2)}`
             const text = {
               username: hu ? 'Felhasználónév' : 'Username',
@@ -68,7 +60,7 @@ test.describe('002-text-entries: screens are accessible and look right', () => {
             }
 
             await page.goto('/login')
-            await page.getByLabel(text.username).fill(adminUsername)
+            await page.getByLabel(text.username).fill(account.username)
             await page.getByLabel(text.password).fill(password)
             await page.getByRole('button', { name: text.signIn }).click()
             await page.getByRole('button', { name: text.write }).click()

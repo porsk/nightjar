@@ -2,15 +2,14 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import { signInAs } from './support/accounts.ts'
-import { createAdmin, resetDatabase, seedEntry, seedRecording, uniqueIp } from './support/server.ts'
+import { createAccount, seedEntry, seedRecording, uniqueIp } from './support/server.ts'
 
 test.use({ timezoneId: 'Europe/Budapest', serviceWorkers: 'block' })
 
 test.beforeEach(async ({ context, page }) => {
-  await resetDatabase()
   const headers = { 'x-forwarded-for': uniqueIp() }
   await context.setExtraHTTPHeaders(headers)
-  await createAdmin(headers)
+  await createAccount()
   await signInAs(page)
 })
 

@@ -1,12 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
-  adminUsername,
+  account,
   countRecordings,
-  createAdmin,
+  createAccount,
   fileExists,
   password,
   readEntries,
-  resetDatabase,
   seedEntry,
   uniqueIp,
 } from './support/server.ts'
@@ -18,7 +17,6 @@ test.use({ timezoneId: 'Europe/Budapest', serviceWorkers: 'block' })
 let headers: Record<string, string>
 
 test.beforeEach(async ({ context, page }) => {
-  await resetDatabase()
   headers = { 'x-forwarded-for': uniqueIp() }
   await context.setExtraHTTPHeaders(headers)
   await page.clock.setFixedTime(evening)
@@ -26,7 +24,7 @@ test.beforeEach(async ({ context, page }) => {
 
 async function signIn(page: Page) {
   await page.goto('/login')
-  await page.getByLabel('Username').fill(adminUsername)
+  await page.getByLabel('Username').fill(account.username)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
@@ -34,7 +32,7 @@ async function signIn(page: Page) {
 
 test.describe('002-text-entries: write, edit, date and delete', () => {
   test.beforeEach(async ({ page }) => {
-    await createAdmin(headers)
+    await createAccount()
     await signIn(page)
   })
 
@@ -235,9 +233,9 @@ test.describe('002-text-entries: in Hungarian', () => {
   test.use({ locale: 'hu-HU' })
 
   test('AC-1: "Inkább írok" opens "Új bejegyzés" with "Ma, november 26."', async ({ page }) => {
-    await createAdmin(headers, 'hu')
+    await createAccount('hu')
     await page.goto('/login')
-    await page.getByLabel('Felhasználónév').fill(adminUsername)
+    await page.getByLabel('Felhasználónév').fill(account.username)
     await page.getByLabel('Jelszó').fill(password)
     await page.getByRole('button', { name: 'Belépés' }).click()
     await page.getByRole('button', { name: 'Inkább írok' }).click()

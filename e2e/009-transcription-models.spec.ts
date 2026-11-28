@@ -10,6 +10,7 @@ import {
   seedRecording,
   turnTranscriptionOn,
   uniqueIp,
+  serial,
 } from './support/server.ts'
 import { largeId, turboId } from './support/models.ts'
 
@@ -32,7 +33,7 @@ test.beforeEach(async ({ context, page }) => {
 const modelRow = (page: Page, name: string) =>
   page.getByTestId('model-row').filter({ has: page.getByText(name, { exact: true }) })
 
-test.describe('009-transcription-models: choosing a model', () => {
+serial.describe('009-transcription-models: choosing a model', () => {
   test('AC-2: turning transcription on shows the list with Turbo in use', async ({ page }) => {
     await page.goto('/settings/transcription')
     await expect(page.getByText('Transcription engine')).toBeHidden()
@@ -99,7 +100,7 @@ test.describe('009-transcription-models: choosing a model', () => {
   })
 })
 
-test.describe('009-transcription-models: transcribe again', () => {
+serial.describe('009-transcription-models: transcribe again', () => {
   async function doneEntry(options: { edited?: boolean } = {}) {
     const { entryId } = await seedEntry({ bodyMd: 'A day', entryDate: '2026-11-25' })
     await seedRecording({

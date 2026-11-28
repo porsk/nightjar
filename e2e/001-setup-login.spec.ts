@@ -8,6 +8,7 @@ import {
   resetDatabase,
   setupCodeFromLog,
   uniqueIp,
+  serial,
 } from './support/server.ts'
 
 let headers: Record<string, string>
@@ -33,7 +34,7 @@ async function login(page: Page, pass = password) {
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
-test.describe('001-setup-login: setup wizard and login', () => {
+serial.describe('001-setup-login: setup wizard and login', () => {
   test('AC-1: every app URL shows setup step 1 on an empty install', async ({ page }) => {
     for (const path of ['/', '/timeline', '/login']) {
       await page.goto(path)
@@ -164,7 +165,7 @@ test.describe('001-setup-login: setup wizard and login', () => {
   })
 })
 
-test.describe('001-setup-login: page load', () => {
+serial.describe('001-setup-login: page load', () => {
   test('a page served with the strict Content-Security-Policy logs no policy violation', async ({
     page,
   }) => {
@@ -180,7 +181,7 @@ test.describe('001-setup-login: page load', () => {
   })
 })
 
-test.describe('001-setup-login: wizard language follows no browser setting', () => {
+serial.describe('001-setup-login: wizard language follows no browser setting', () => {
   for (const locale of ['en-US', 'hu-HU']) {
     test.describe(`browser locale ${locale}`, () => {
       test.use({ locale, timezoneId: 'Europe/Budapest' })

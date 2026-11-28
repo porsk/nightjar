@@ -8,6 +8,7 @@ import {
   password,
   resetDatabase,
   uniqueIp,
+  serial,
 } from './support/server.ts'
 
 const viewports = { 390: { width: 390, height: 844 }, 1280: { width: 1280, height: 800 } }
@@ -21,7 +22,7 @@ async function checkScreen(page: Page, testInfo: TestInfo, name: string) {
   await testInfo.attach(name, { path: testInfo.outputPath(file), contentType: 'image/png' })
 }
 
-test.describe('001-setup-login: screens are accessible and look right', () => {
+serial.describe('001-setup-login: screens are accessible and look right', () => {
   test.skip(
     ({ browserName }) => browserName !== 'chromium',
     'one browser is enough for screenshots',

@@ -11,6 +11,7 @@ import {
   seedRecording,
   turnTranscriptionOn,
   uniqueIp,
+  serial,
 } from './support/server.ts'
 import { turboId } from './support/models.ts'
 
@@ -45,7 +46,7 @@ async function useCloud(page: Page, id = 'soniox') {
   expect(use.ok()).toBe(true)
 }
 
-test.describe('010-cloud-transcription: engines in Settings', () => {
+serial.describe('010-cloud-transcription: engines in Settings', () => {
   test('AC-2: the list has a Local and a Cloud group and exactly one row in use', async ({
     page,
   }) => {
@@ -130,7 +131,7 @@ test.describe('010-cloud-transcription: engines in Settings', () => {
   })
 })
 
-test.describe('010-cloud-transcription: a cloud job', () => {
+serial.describe('010-cloud-transcription: a cloud job', () => {
   test('AC-22: a rejected key fails the recording with a reason and Try again after the fix works', async ({
     page,
   }) => {

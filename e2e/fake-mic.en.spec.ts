@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test'
 import { fakeMic, peakLevelFromMic } from './support/fake-mic.ts'
+import { serial } from './support/server.ts'
 import { defineVoiceTests } from './support/voice-tests.ts'
 
 test.use(fakeMic('en-sample.wav'))
 
-test.describe('fake microphone with the English clip', () => {
+serial.describe('fake microphone with the English clip', () => {
   test('delivers a live track playing the clip, not silence or the default beep', async ({
     page,
   }) => {

@@ -3,14 +3,14 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { expectLayout } from './support/layout.ts'
 import { fakeStatus, largeId, modelRow, turboId } from './support/models.ts'
 import {
-  adminUsername,
-  createAdmin,
+  account,
+  freshAccount,
   password,
-  resetDatabase,
   seedEntry,
   seedRecording,
   turnTranscriptionOn,
   uniqueIp,
+  serial,
 } from './support/server.ts'
 
 const viewports = { 390: { width: 390, height: 844 }, 1280: { width: 1280, height: 800 } }
@@ -85,13 +85,12 @@ test.describe('009-transcription-models: screens are accessible and look right',
             serviceWorkers: 'block',
           })
 
-          test.beforeEach(async ({ page, context }) => {
-            await resetDatabase()
+          test.beforeEach(async ({ page, context }, testInfo) => {
             const headers = { 'x-forwarded-for': uniqueIp() }
             await context.setExtraHTTPHeaders(headers)
-            await createAdmin(headers, lang)
+            await freshAccount(testInfo, headers, lang)
             await page.goto('/login')
-            await page.getByLabel(t.username).fill(adminUsername)
+            await page.getByLabel(t.username).fill(account.username)
             await page.getByLabel(t.password).fill(password)
             await page.getByRole('button', { name: t.signIn }).click()
             await expect(page.getByRole('heading', { name: t.title })).toBeVisible()
@@ -139,62 +138,63 @@ test.describe('009-transcription-models: screens are accessible and look right',
             await checkScreen(page, testInfo, `models-failed-${tag}`)
           })
 
-          test(`AC-26: axe finds nothing on the recording menu, the confirm and the cards (${tag})`, async ({
-            page,
-          }, testInfo) => {
-            await turnTranscriptionOn()
-            const edited = await seedEntry({ bodyMd: 'A day', entryDate: '2026-11-25' })
-            await seedRecording({
-              entryId: edited.entryId,
-              status: 'done',
-              transcript: {
-                text: 'Edited words.',
-                language: 'en',
-                model: turboId,
-                isUserEdited: true,
-              },
-            })
-            await page.goto(`/entries/${edited.entryId}`)
-            await page.getByRole('button', { name: t.menu }).click()
-            await expect(page.getByRole('menuitem', { name: t.again })).toBeVisible()
-            await checkScreen(page, testInfo, `menu-open-${tag}`)
+          serial.test(
+            `AC-26: axe finds nothing on the recording menu, the confirm and the cards (${tag})`,
+            async ({ page }, testInfo) => {
+              await turnTranscriptionOn()
+              const edited = await seedEntry({ bodyMd: 'A day', entryDate: '2026-11-25' })
+              await seedRecording({
+                entryId: edited.entryId,
+                status: 'done',
+                transcript: {
+                  text: 'Edited words.',
+                  language: 'en',
+                  model: turboId,
+                  isUserEdited: true,
+                },
+              })
+              await page.goto(`/entries/${edited.entryId}`)
+              await page.getByRole('button', { name: t.menu }).click()
+              await expect(page.getByRole('menuitem', { name: t.again })).toBeVisible()
+              await checkScreen(page, testInfo, `menu-open-${tag}`)
 
-            await page.getByRole('menuitem', { name: t.again }).click()
-            await expect(page.getByRole('alertdialog', { name: t.replaceTitle })).toBeVisible()
-            await checkScreen(page, testInfo, `menu-confirm-${tag}`)
-            await page.keyboard.press('Escape')
+              await page.getByRole('menuitem', { name: t.again }).click()
+              await expect(page.getByRole('alertdialog', { name: t.replaceTitle })).toBeVisible()
+              await checkScreen(page, testInfo, `menu-confirm-${tag}`)
+              await page.keyboard.press('Escape')
 
-            await page.route('**/api/v1/transcription', (route) =>
-              route.fulfill({ json: { state: 'off', engine: { id: turboId, kind: 'local' } } }),
-            )
-            await page.getByRole('button', { name: t.menu }).click()
-            await expect(page.getByRole('menuitem', { name: t.again })).toHaveAttribute(
-              'aria-disabled',
-              'true',
-            )
-            await checkScreen(page, testInfo, `menu-disabled-${tag}`)
-            await page.keyboard.press('Escape')
+              await page.route('**/api/v1/transcription', (route) =>
+                route.fulfill({ json: { state: 'off', engine: { id: turboId, kind: 'local' } } }),
+              )
+              await page.getByRole('button', { name: t.menu }).click()
+              await expect(page.getByRole('menuitem', { name: t.again })).toHaveAttribute(
+                'aria-disabled',
+                'true',
+              )
+              await checkScreen(page, testInfo, `menu-disabled-${tag}`)
+              await page.keyboard.press('Escape')
 
-            const working = await seedEntry({ bodyMd: '', entryDate: '2026-11-24' })
-            await seedRecording({
-              entryId: working.entryId,
-              status: 'transcribing',
-              transcript: { text: 'Old words.', language: 'en', model: turboId },
-            })
-            await page.goto(`/entries/${working.entryId}`)
-            await expect(page.getByText(t.working)).toBeVisible()
-            await checkScreen(page, testInfo, `card-working-${tag}`)
+              const working = await seedEntry({ bodyMd: '', entryDate: '2026-11-24' })
+              await seedRecording({
+                entryId: working.entryId,
+                status: 'transcribing',
+                transcript: { text: 'Old words.', language: 'en', model: turboId },
+              })
+              await page.goto(`/entries/${working.entryId}`)
+              await expect(page.getByText(t.working)).toBeVisible()
+              await checkScreen(page, testInfo, `card-working-${tag}`)
 
-            const failed = await seedEntry({ bodyMd: '', entryDate: '2026-11-23' })
-            await seedRecording({
-              entryId: failed.entryId,
-              status: 'failed',
-              transcript: { text: 'Old words.', language: 'en', model: largeId },
-            })
-            await page.goto(`/entries/${failed.entryId}`)
-            await expect(page.getByText(t.failed)).toBeVisible()
-            await checkScreen(page, testInfo, `card-failed-${tag}`)
-          })
+              const failed = await seedEntry({ bodyMd: '', entryDate: '2026-11-23' })
+              await seedRecording({
+                entryId: failed.entryId,
+                status: 'failed',
+                transcript: { text: 'Old words.', language: 'en', model: largeId },
+              })
+              await page.goto(`/entries/${failed.entryId}`)
+              await expect(page.getByText(t.failed)).toBeVisible()
+              await checkScreen(page, testInfo, `card-failed-${tag}`)
+            },
+          )
         })
       }
     }

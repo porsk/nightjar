@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { addUser, secondPassword, signInAs } from './support/accounts.ts'
-import { createAdmin, resetDatabase, uniqueIp } from './support/server.ts'
+import { createAccount, uniqueIp, uniqueUsername } from './support/server.ts'
 import { checkScreen, combos, viewports } from './support/visual.ts'
 
 test.describe('011-settings-tabs: every tab state is accessible and fits the screen', () => {
@@ -20,10 +20,9 @@ test.describe('011-settings-tabs: every tab state is accessible and fits the scr
         context,
         browser,
       }, testInfo) => {
-        await resetDatabase()
         const headers = { 'x-forwarded-for': uniqueIp() }
         await context.setExtraHTTPHeaders(headers)
-        await createAdmin(headers, language)
+        await createAccount(language)
         await signInAs(page)
         const tabs = page.getByRole('navigation', {
           name: language === 'hu' ? 'Beállítások' : 'Settings',
@@ -56,7 +55,8 @@ test.describe('011-settings-tabs: every tab state is accessible and fits the scr
         await checkScreen(page, testInfo, 'account done', tag)
         await page.unroute('**/api/v1/me/password')
 
-        await addUser(page, { name: 'Anna', username: 'anna' })
+        const anna = uniqueUsername('anna')
+        await addUser(page, { name: 'Anna', username: anna })
         const other = await browser.newContext({
           extraHTTPHeaders: headers,
           locale,
@@ -64,7 +64,7 @@ test.describe('011-settings-tabs: every tab state is accessible and fits the scr
           viewport: viewports[width],
         })
         const annaPage = await other.newPage()
-        await signInAs(annaPage, 'anna', secondPassword)
+        await signInAs(annaPage, anna, secondPassword)
         await annaPage.request.patch('/api/v1/me/settings', { data: { uiLanguage: language } })
         await annaPage.goto('/settings/general')
         await expect(annaPage.getByRole('radiogroup').first()).toBeVisible()

@@ -1,23 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signInAs } from './support/accounts.ts'
 import { expectLayout } from './support/layout.ts'
-import {
-  createAdmin,
-  resetDatabase,
-  seedEntry,
-  seedTimelineEntry,
-  uniqueIp,
-} from './support/server.ts'
+import { createAccount, seedEntry, seedTimelineEntry, uniqueIp } from './support/server.ts'
 
 test.use({ timezoneId: 'Europe/Budapest', serviceWorkers: 'block' })
 
 let headers: Record<string, string>
 
 test.beforeEach(async ({ context, page }) => {
-  await resetDatabase()
   headers = { 'x-forwarded-for': uniqueIp() }
   await context.setExtraHTTPHeaders(headers)
-  await createAdmin(headers)
+  await createAccount()
   await signInAs(page)
 })
 

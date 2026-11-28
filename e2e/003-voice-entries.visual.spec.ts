@@ -10,6 +10,7 @@ import {
   resetDatabase,
   seedEntry,
   seedRecording,
+  serial,
   uniqueIp,
 } from './support/server.ts'
 
@@ -32,7 +33,7 @@ const downloading = fakeStatus(
   { state: 'downloading', downloadedBytes: 340_000_000 },
 )
 
-test.describe('003-voice-entries: screens are accessible and look right', () => {
+serial.describe('003-voice-entries: screens are accessible and look right', () => {
   test.skip(
     ({ browserName }) => browserName !== 'chromium',
     'one browser is enough for screenshots, and only Chromium has the fake microphone',
