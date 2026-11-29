@@ -97,6 +97,14 @@ export function pageStatement({ db }: Database, userId: string, query: TimelineQ
     .limit(query.date ? maxEntriesPerDay : query.limit + 1)
 }
 
+/** The statement that counts the entries a filtered page matches. */
+export function countStatement({ db }: Database, userId: string, query: TimelineQuery) {
+  return db
+    .select({ total: count() })
+    .from(entries)
+    .where(and(...conditionsOf(userId, query)))
+}
+
 /** One page of the signed-in user's entries, newest day first, or every entry of one day. */
 export async function listEntries(
   database: Database,
@@ -130,12 +138,7 @@ export async function listEntries(
     }
   })
   const total = hasFilters(query.filters ?? {})
-    ? ((
-        await db
-          .select({ total: count() })
-          .from(entries)
-          .where(and(...conditionsOf(userId, query)))
-      )[0]?.total ?? 0)
+    ? ((await countStatement(database, userId, query))[0]?.total ?? 0)
     : null
   return {
     items,

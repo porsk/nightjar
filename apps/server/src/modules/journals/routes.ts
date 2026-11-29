@@ -161,6 +161,11 @@ export function registerJournalRoutes(
         await tx.delete(journals).where(eq(journals.id, row.id))
         return []
       }
+      await tx
+        .select({ id: entries.id })
+        .from(entries)
+        .where(and(eq(entries.journalId, row.id), eq(entries.userId, user.id)))
+        .for('update')
       const keys = await tx
         .select({ key: recordings.filePath })
         .from(recordings)
@@ -172,7 +177,12 @@ export function registerJournalRoutes(
       await tx.delete(journals).where(eq(journals.id, row.id))
       return keys.map(({ key }) => key)
     })
-    for (const key of files) await storage.remove(key)
+    const removals = await Promise.allSettled(files.map((key) => storage.remove(key)))
+    removals.forEach((removal, index) => {
+      if (removal.status === 'rejected') {
+        request.log.warn({ key: files[index] }, 'journal file removal failed')
+      }
+    })
     if (files.length > 0) await queueCloudCleanup?.()
     return reply.code(204).send()
   })

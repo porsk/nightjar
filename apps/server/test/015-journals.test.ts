@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql'
 import { eq, sql } from 'drizzle-orm'
 import { Client } from 'pg'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDatabase, type Database } from '../src/database.ts'
 import { cloudCopies, entries, journals, recordings, transcripts, users } from '../src/db/schema.ts'
 import { createLogger } from '../src/logger.ts'
@@ -607,6 +607,30 @@ describe('015-journals: journals API against a real Postgres', () => {
       )
     })
 
+    it('AC-12: a file that cannot be removed does not fail the delete, it is logged by key only', async () => {
+      const app = await launch()
+      const b = await make(app, app.alice, 'Álmok')
+      const voice = await app.uploadVoice(app.alice, {
+        language: 'en',
+        entryDate: '2026-11-26',
+        journalId: b.id,
+      })
+      const remove = vi.spyOn(app.storage, 'remove').mockRejectedValue(new Error('disk says no'))
+      const response = await app.call(app.alice, 'DELETE', `${journalsPath}/${b.id}`, {
+        mode: 'delete',
+        confirmName: 'álmok',
+      })
+      remove.mockRestore()
+      expect(response.statusCode).toBe(204)
+      expect(await rowOf(voice.entryId)).toBeUndefined()
+      const failed = app.capture
+        .lines()
+        .filter((line) => line['msg'] === 'journal file removal failed')
+      expect(failed).toHaveLength(1)
+      expect(Object.keys(failed[0] ?? {})).not.toContain('name')
+      expect(app.capture.text()).not.toContain('Álmok')
+    })
+
     it('AC-13: the default journal cannot be deleted, a move onto itself is 400', async () => {
       const app = await launch()
       const a = await defaultOf(app)
@@ -642,7 +666,14 @@ describe('015-journals: journals API against a real Postgres', () => {
         emoji: '🌙',
       })
       expect(renamed.statusCode).toBe(200)
-      await newEntry(app, app.alice, { bodyMd: 'x', journalId: made.id })
+      const moving = await newEntry(app, app.alice, { bodyMd: 'x', journalId: made.id })
+      const moved = await app.call(app.alice, 'PATCH', `/api/v1/entries/${moving.id}`, {
+        journalId: a.id,
+      })
+      expect(moved.statusCode).toBe(200)
+      await app.call(app.alice, 'PATCH', `/api/v1/entries/${moving.id}`, {
+        journalId: made.id,
+      })
       const duplicate = await app.call(app.alice, 'POST', journalsPath, {
         name: `renamed ${marker}`,
       })

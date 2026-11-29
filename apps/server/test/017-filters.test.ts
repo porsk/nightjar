@@ -4,7 +4,7 @@ import { Client } from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createDatabase, type Database } from '../src/database.ts'
 import { entries, recordings } from '../src/db/schema.ts'
-import { pageStatement } from '../src/modules/entries/timeline-query.ts'
+import { countStatement, pageStatement } from '../src/modules/entries/timeline-query.ts'
 import { createLogger } from '../src/logger.ts'
 import { join } from 'node:path'
 import { startPostgres } from './support/postgres.ts'
@@ -429,13 +429,7 @@ describe('017-filters: filters API against a real Postgres', () => {
           favourites: { filters: { favourite: true as const } },
           'date range': { filters: { from: '2023-03-01', to: '2023-03-31' } },
         }
-        for (const [name, scope] of Object.entries(cases)) {
-          const statement = pageStatement(database, app.alice.id, {
-            before: undefined,
-            date: undefined,
-            limit: 30,
-            ...scope,
-          }).toSQL()
+        const plan = async (name: string, statement: { sql: string; params: unknown[] }) => {
           const { rows } = await client.query<{ 'QUERY PLAN': unknown[] }>(
             `explain (format json) ${statement.sql}`,
             statement.params,
@@ -456,6 +450,11 @@ describe('017-filters: filters API against a real Postgres', () => {
             nodes.some((node) => node['Index Name']?.startsWith('entries_')),
             `${name}: ${JSON.stringify(nodes)}`,
           ).toBe(true)
+        }
+        for (const [name, scope] of Object.entries(cases)) {
+          const query = { before: undefined, date: undefined, limit: 30, ...scope }
+          await plan(`page ${name}`, pageStatement(database, app.alice.id, query).toSQL())
+          await plan(`count ${name}`, countStatement(database, app.alice.id, query).toSQL())
         }
       } finally {
         await client.end()

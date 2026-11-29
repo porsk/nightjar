@@ -51,6 +51,7 @@ export const users = pgTable(
   },
   (table) => [
     check('users_username_lowercase', sql`${table.username} = lower(${table.username})`),
+    // the migration narrows SET NULL to current_journal_id, which drizzle cannot express
     foreignKey({
       name: 'users_current_journal',
       columns: [table.currentJournalId, table.id],
