@@ -1,6 +1,6 @@
 # 015 Journals
 
-Status: approved
+Status: done
 Milestone: 0.6
 
 ## Why

@@ -1,6 +1,6 @@
 # 016 Favourites
 
-Status: approved
+Status: done
 Milestone: 0.6
 
 ## Why

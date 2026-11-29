@@ -111,7 +111,7 @@ export function SearchPage() {
               <ResultCard key={result.entryId} result={result} />
             ))}
           </>
-        ) : narrowed && hiddenByFilters > 0 ? (
+        ) : narrowed && unfiltered.isPending ? null : narrowed && hiddenByFilters > 0 ? (
           <div className="empty" role="status">
             <Icon name="search" />
             <h2>{t('filters.search.emptyTitle')}</h2>

@@ -2222,6 +2222,8 @@ svg.fc.tint .mo {
   border: 1px solid var(--line);
   box-shadow: 0 16px 40px var(--shadow);
   text-align: left;
+  max-height: calc(100dvh - 180px);
+  overflow-y: auto;
 }
 
 .pop > h2,

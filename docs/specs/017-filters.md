@@ -1,6 +1,6 @@
 # 017 Filters
 
-Status: approved
+Status: done
 Milestone: 0.6
 
 ## Why

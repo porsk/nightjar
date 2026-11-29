@@ -11,7 +11,6 @@ import {
   oneJournal,
   pageOf,
   signedInIn,
-  threeJournals,
   timelineItem,
 } from './test-journals.ts'
 import { json, me, renderApp, stubApi } from './test-utils.tsx'
@@ -252,7 +251,7 @@ describe('017-filters: the filter sheet and the list', () => {
     expect(
       within(group)
         .getAllByRole('checkbox')
-        .map((box) => (box as HTMLElement).textContent),
+        .map((box) => box.textContent),
     ).toEqual(['Rough', 'Low', 'Okay', 'Good', 'Great'])
     const good = within(group).getByRole('checkbox', { name: 'Good' })
     const great = within(group).getByRole('checkbox', { name: 'Great' })

@@ -129,7 +129,7 @@ test.describe('015-journals: the switcher and moving', () => {
   test('AC-20: moving an entry changes its line and the scoped timelines without a reload', async ({
     page,
   }) => {
-    const dreams = await seedJournal({ name: 'Dreams', emoji: '🌙' })
+    await seedJournal({ name: 'Dreams', emoji: '🌙' })
     const { entryId } = await seedEntry({ bodyMd: 'A movable note', entryDate: today() })
     await page.goto(`/entries/${entryId}`)
     await expect(page.locator('.jline')).toContainText('Journal')
@@ -146,7 +146,6 @@ test.describe('015-journals: the switcher and moving', () => {
     await expect(page.getByRole('link', { name: /A movable note/ })).toBeVisible()
     await pickJournal(page, 'Dreams', /Journal/)
     await expect(page.getByRole('link', { name: /A movable note/ })).toHaveCount(0)
-    void dreams
   })
 })
 
