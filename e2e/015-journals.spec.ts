@@ -243,7 +243,7 @@ test.describe('015-journals: Settings > Journals', () => {
     await page.getByRole('button', { name: 'Edit Trash' }).click()
     await page.getByRole('button', { name: 'Delete journal' }).click()
     const all = page.getByRole('alertdialog')
-    await all.getByRole('radio', { name: /Delete them with the journal/ }).check({ force: true })
+    await all.getByText('Delete them with the journal').click()
     const confirm = all.getByRole('button', { name: 'Delete for good' })
     await expect(confirm).toHaveAttribute('aria-disabled', 'true')
     await all.getByLabel(/To confirm, type the journal's name/).fill('TRASH')

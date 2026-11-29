@@ -159,7 +159,7 @@ test.describe('015-journals: the journal screens are accessible and fit the scre
         await page.getByRole('button', { name: w.remove }).click()
         await expect(page.getByRole('alertdialog')).toBeVisible({ timeout: 15_000 })
         await shot('journal delete move')
-        await page.getByRole('radio', { name: w.deleteAll }).check({ force: true })
+        await page.getByText(w.deleteAll).click()
         await shot('journal delete all')
         await page.getByRole('button', { name: w.cancel }).click()
         await page.getByRole('button', { name: w.cancel }).click()
