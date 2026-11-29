@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/porsk/nightjar/compare/nightjar-v0.5.0...nightjar-v0.6.0) (2026-11-29)
+
+
+### Features
+
+* admin picks the new user's language ([#68](https://github.com/porsk/nightjar/issues/68)) ([06195d9](https://github.com/porsk/nightjar/commit/06195d93bb9dd0872be0726b54b49666774042b5))
+* journals, favourites and filters ([#65](https://github.com/porsk/nightjar/issues/65)) ([0456b13](https://github.com/porsk/nightjar/commit/0456b1347df5b2484fb37fcd111aee716c10a5ac))
+
 ## [0.5.0](https://github.com/porsk/nightjar/compare/nightjar-v0.4.0...nightjar-v0.5.0) (2026-11-28)
 
 
