@@ -186,6 +186,7 @@ Limits, logs, quality
 - **AC-23** Given create, edit, password reset and delete run with marker text in name, username and password, then the marker appears nowhere in the captured logs; log lines name users only by id.
 - **AC-24** Given the screens `users`, `usercreate`, `useredit`, `usermakeadmin`, `userlastadmin`, `userdelete` in `hu` and `en`, at 390 and 1280, light and dark, then axe reports no violations and the layout checks pass.
 - **AC-25** Given transcripts by Turbo and by Soniox, then a basic user sees chip icon + "Helyi" (accessible "Átírás: Helyi") and cloud icon + "Felhő" (accessible "Átírás: Felhő") on the recording cards, with no model or provider name, while an admin sees chip icon + "Turbo" and cloud icon + "Soniox" as in spec 010; in `en` the basic labels are "Local" and "Cloud".
+- **AC-26** Given an admin opens the new user dialog, then it has a Language control with Magyar and English that starts on the admin's own UI language. When the admin creates the user, then the account's UI language is the picked one and its default journal is named "Napló" (`hu`) or "Journal" (`en`). The API takes an optional `uiLanguage` (`hu` or `en`), uses the admin's own language when it is missing, and answers 400 for any other value.
 
 ## Test plan
 
@@ -216,6 +217,7 @@ Limits, logs, quality
 | AC-23 | | | marker through all four routes, log capture | | spec 007 helper |
 | AC-24 | | | | axe + `expectLayout` per state | |
 | AC-25 | | meta row per role and engine, hu + en | | basic user sees "Felhő" on a Soniox transcript | spec 010 provider fixture |
+| AC-26 | | Language control default and body | hu, en, missing (admin's language), invalid → 400 | pick Magyar, new user sees "Napló" | |
 
 Also covered: both languages for every string, error states (network failure shows `error.generic` in the dialog and
 keeps the input).

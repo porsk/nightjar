@@ -364,6 +364,7 @@ export const en: typeof hu = {
     createdOn: 'Created {{date}}',
     you: 'You',
     role: { admin: 'Admin', user: 'User' },
+    language: { label: 'Language', hu: 'Magyar', en: 'English' },
     roleHint:
       "Admins manage users and transcription. They can't see other people's entries either.",
     rules: {

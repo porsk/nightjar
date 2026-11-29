@@ -105,13 +105,23 @@ function useRoleOptions() {
   ]
 }
 
-function CreateDialog({ onClose }: { onClose: () => void }) {
+function useLanguageOptions() {
+  const { t } = useTranslation()
+  return [
+    { value: 'hu' as const, label: t('users.language.hu') },
+    { value: 'en' as const, label: t('users.language.en') },
+  ]
+}
+
+function CreateDialog({ me, onClose }: { me: Me; onClose: () => void }) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   const queryClient = useQueryClient()
   const roles = useRoleOptions()
+  const languages = useLanguageOptions()
   const [values, setValues] = useState({ name: '', username: '', password: '' })
   const [role, setRole] = useState<Role>('user')
+  const [uiLanguage, setUiLanguage] = useState<Language>(me.uiLanguage)
   const [errors, setErrors] = useState<Partial<Record<'name' | 'username' | 'password', string>>>(
     {},
   )
@@ -144,6 +154,7 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
         username: username.data,
         isAdmin: role === 'admin',
         password: values.password,
+        uiLanguage,
       })
       await queryClient.invalidateQueries({ queryKey: usersQuery.queryKey })
       onClose()
@@ -197,6 +208,18 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
               onChange={setRole}
             />
             <p className="hint">{t('users.roleHint')}</p>
+          </div>
+          <div className="field">
+            <div className="fl" id="user-language-label">
+              {t('users.language.label')}
+            </div>
+            <Segmented
+              name="newUserLanguage"
+              labelledBy="user-language-label"
+              options={languages}
+              value={uiLanguage}
+              onChange={setUiLanguage}
+            />
           </div>
           <TextField
             id="user-password"
@@ -569,7 +592,7 @@ export function UsersSettings({ me }: { me: Me }) {
           <span>{t('users.rules.oneAdmin')}</span>
         </div>
       </div>
-      {dialog?.kind === 'create' ? <CreateDialog onClose={close} /> : null}
+      {dialog?.kind === 'create' ? <CreateDialog me={me} onClose={close} /> : null}
       {dialog?.kind === 'edit' && target && users ? (
         <EditDialog
           key={target.id}

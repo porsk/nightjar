@@ -568,6 +568,7 @@ const roleField=(sel,lock)=>`<div class="field"><div class="fl" id="rl">Szerep</
 const createDlg=sheet('cu',`<h2 id="cu">Új felhasználó</h2>
   <div style="margin-top:16px">${fld('n','Név','Bence',{})}${fld('u','Felhasználónév','bence.k',{hint:'Ezzel lép be. Később nem módosítható.'})}
   ${roleField(0)}
+  <div class="field"><div class="fl" id="ul">Nyelv</div>${seg('Nyelv',['Magyar','English'],0)}</div>
   ${fld('p','Kezdő jelszó','kezdojelszo1',{pw:1,focus:1,ac:'new-password',hint:'Legalább 8 karakter. Add át neki személyesen. Belépés után a Fiók fülön megváltoztathatja.'})}</div>
   <div class="actions"><button class="btn block">Létrehozás</button><button class="btn line block">Mégse</button></div>`);
 S.usercreate={...S.users,label:'Users: create a user',over:createDlg};

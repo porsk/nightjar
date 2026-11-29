@@ -129,6 +129,31 @@ describe('012-users-roles: users tab', () => {
       username: 'bence.k',
       isAdmin: false,
       password: 'starting pass',
+      uiLanguage: 'en',
+    })
+  })
+
+  it('AC-26: the create dialog has a Language control that starts at the admin language and is sent', async () => {
+    await i18n.changeLanguage('hu')
+    const calls = stubApi({
+      ...signedIn({ ...me, uiLanguage: 'hu' }),
+      ...list(owner),
+      'POST /api/v1/admin/users': () => json(bence, 201),
+    })
+    const user = userEvent.setup()
+    renderApp('/settings/users')
+    await user.click(await screen.findByRole('button', { name: 'Új felhasználó' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Új felhasználó' })
+    const language = within(dialog).getByRole('radiogroup', { name: 'Nyelv' })
+    expect(within(language).getByRole('radio', { name: 'Magyar' })).toBeChecked()
+    expect(within(language).getByRole('radio', { name: 'English' })).not.toBeChecked()
+    await user.type(within(dialog).getByLabelText('Név'), 'Bence')
+    await user.type(within(dialog).getByLabelText('Felhasználónév'), 'bence.k')
+    await user.type(within(dialog).getByLabelText('Kezdő jelszó'), 'starting pass')
+    await user.click(within(language).getByRole('radio', { name: 'English' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Létrehozás' }))
+    await waitFor(() => {
+      expect(bodyOf(calls, 'POST /api/v1/admin/users')).toMatchObject({ uiLanguage: 'en' })
     })
   })
 

@@ -200,7 +200,7 @@ Routes (session needed, 401 without; everything scoped by `request.me.id`; anoth
 
 Data and migration
 - **AC-1** Given a 0.5 database with two users (one `hu`, one `en`) who have entries, when the server starts with this release, then each user has exactly one journal, the default, named "Napló" for the `hu` user and "Journal" for the `en` user, every entry is in its owner's default journal, and the entries' `entry_date`, `body_md`, `search_text`, `mood` and `updated_at` are unchanged.
-- **AC-2** Given setup creates the first account in `hu`, or an admin creates a user (UI language `en`), then that user has one default journal named "Napló" or "Journal".
+- **AC-2** Given setup creates the first account in `hu`, or an admin creates a user and picks their language (spec 012 AC-26), then that user has one default journal named "Napló" (`hu`) or "Journal" (`en`), following the language the admin picked.
 - **AC-3** Given the database, when something tries to put an entry into another user's journal, or to set a user's current journal to another user's journal, then the database rejects it; when a user with journals, entries and recordings is deleted, then everything of theirs is gone as in spec 012 AC-17.
 
 API

@@ -26,7 +26,7 @@ const words = {
   hu: {
     pill: (name: string) => `Napló: ${name}. Másik napló választása`,
     all: 'Minden napló',
-    base: 'Journal',
+    base: 'Napló',
     newJournal: 'Új napló',
     edit: (name: string) => `${name} szerkesztése`,
     name: 'Név',
