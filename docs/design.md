@@ -53,14 +53,14 @@ transcript label, failed cloud transcription; no privacy line outside Settings, 
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/011/` and `design/alkony/screenshots/012/`.
 
-## 0.6 mockups (waiting for owner)
+## 0.6 mockups (approved 2026-11-29)
 
-Round 2, after the owner's answers (D-71). Only the agreed variants are left. Tags are out of 0.6.
+Round 2, after the owner's answers (D-71), approved as they are on 2026-11-29 (D-87). Tags are out of 0.6. Specs 015 (journals), 016 (favourites), 017 (filters).
 
 | Mockup | What | Status |
 |---|---|---|
-| `design/alkony/015-journals.html` | Journal pill in the header of Ma, Idővonal, Keresés (no switcher with one journal), Settings > Naplók (create, rename, delete), emoji picker (no emoji, 11 suggestions, any emoji in a one-emoji field, error for more than one), delete dialog (move the entries by default, or delete them after typing the name), journal line above the entry date, "…" menu with "Áthelyezés másik naplóba", where a new entry or recording goes, star in the reader and on favourite cards | waiting for owner |
-| `design/alkony/016-filters.html` | Filter sheet on the timeline and in search (date range with presets and own from / to, mood, favourites only, with a recording), active filter chips, "Összes törlése", empty results, no favourites yet, English text check | waiting for owner |
+| `design/alkony/015-journals.html` | Journal pill in the header of Ma, Idővonal, Keresés (no switcher with one journal), Settings > Naplók (create, rename, delete), emoji picker (no emoji, 11 suggestions, any emoji in a one-emoji field, error for more than one), delete dialog (move the entries by default, or delete them after typing the name), journal line above the entry date, "…" menu with "Áthelyezés másik naplóba", where a new entry or recording goes, star in the reader and on favourite cards | approved 2026-11-29 (D-71, D-87; specs 015, 016) |
+| `design/alkony/016-filters.html` | Filter sheet on the timeline and in search (date range with presets and own from / to, mood, favourites only, with a recording), active filter chips, "Összes törlése", empty results, no favourites yet, English text check | approved 2026-11-29 (D-71, D-87; spec 017) |
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/015/` and `016/`. Review page (git-ignored): `design/review/0.6-mockups.html`.
 
