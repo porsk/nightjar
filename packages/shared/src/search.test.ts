@@ -22,6 +22,8 @@ describe('005-search: shared schemas', () => {
       createdAt: '2026-11-26T19:00:00.000Z',
       source: 'text',
       snippet: 'a <mark>b</mark>',
+      journalId: 'j1',
+      isFavourite: false,
     }
     expect(searchMaxResults).toBe(50)
     expect(

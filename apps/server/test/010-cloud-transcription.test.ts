@@ -6,6 +6,7 @@ import type { LiveEvent, TranscriptionStatus } from '@nightjar/shared/recordings
 import { eq, sql } from 'drizzle-orm'
 import { Client } from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { defaultJournalId } from '../src/modules/journals/owned.ts'
 import { createDatabase, type Database } from '../src/database.ts'
 import { cloudCopies, entries, providerSecrets, recordings, transcripts } from '../src/db/schema.ts'
 import { createEvents } from '../src/events.ts'
@@ -264,7 +265,11 @@ describe('010-cloud-transcription: cloud providers against a real Postgres', () 
       await putKey(app, 'gladia')
       const [entry] = await database.db
         .insert(entries)
-        .values({ userId: app.alice.id, entryDate: '2026-11-26' })
+        .values({
+          userId: app.alice.id,
+          journalId: await defaultJournalId(database.db, app.alice.id),
+          entryDate: '2026-11-26',
+        })
         .returning({ id: entries.id })
       const add = async (
         model: string,

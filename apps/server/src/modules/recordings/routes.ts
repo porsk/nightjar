@@ -27,6 +27,7 @@ import { AppError } from '../../errors.ts'
 import type { Events } from '../../events.ts'
 import type { Logger } from '../../logger.ts'
 import { recordingKey, type Storage } from '../../storage.ts'
+import { defaultJournalId, ownedJournal } from '../journals/owned.ts'
 import { recordingFileName } from './file-name.ts'
 import type { TranscriptionService } from '../transcription/service.ts'
 
@@ -47,6 +48,7 @@ const uploadFieldsSchema = z.object({
   language: entryLanguageSchema,
   entryId: z.uuid().optional(),
   entryDate: entryDateSchema.optional(),
+  journalId: z.uuid().optional(),
 })
 
 type RecordingRow = typeof recordings.$inferSelect
@@ -178,11 +180,14 @@ export function registerRecordingRoutes(
       const parsed = uploadFieldsSchema.safeParse(fields)
       if (
         !parsed.success ||
-        (parsed.data.entryId === undefined) === (parsed.data.entryDate === undefined)
+        (parsed.data.entryId === undefined) === (parsed.data.entryDate === undefined) ||
+        (parsed.data.entryId !== undefined && parsed.data.journalId !== undefined)
       ) {
         throw new AppError(400, 'invalid_request')
       }
       const { language, entryId, entryDate } = parsed.data
+      if (parsed.data.journalId !== undefined)
+        await ownedJournal(db, user.id, parsed.data.journalId)
       if (entryDate !== undefined && entryDate > todayIn(user.timeZone, now())) {
         throw new AppError(400, 'invalid_entry_date')
       }
@@ -211,9 +216,14 @@ export function registerRecordingRoutes(
       const row = await db.transaction(async (tx) => {
         let targetEntry = entryId
         if (targetEntry === undefined) {
+          const journalId = parsed.data.journalId ?? (await defaultJournalId(tx, user.id))
           const [created] = await tx
             .insert(entries)
-            .values({ userId: user.id, entryDate: entryDate ?? todayIn(user.timeZone, now()) })
+            .values({
+              userId: user.id,
+              journalId,
+              entryDate: entryDate ?? todayIn(user.timeZone, now()),
+            })
             .returning({ id: entries.id })
           if (!created) throw new Error('entry was not created')
           targetEntry = created.id

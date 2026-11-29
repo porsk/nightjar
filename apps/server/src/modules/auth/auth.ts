@@ -52,6 +52,7 @@ export async function createAuth(database: Database) {
         entryLanguage: { type: 'string', input: false },
         timeZone: { type: 'string', input: false },
         theme: { type: 'string', input: false },
+        currentJournalId: { type: 'string', required: false, input: false },
       },
     },
     advanced: {

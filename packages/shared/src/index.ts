@@ -78,6 +78,7 @@ export const meResponseSchema = z.object({
   entryLanguage: entryLanguageSchema,
   timeZone: z.string(),
   theme: themeSchema,
+  currentJournalId: z.string().nullable(),
 })
 export type Me = z.infer<typeof meResponseSchema>
 
@@ -89,6 +90,7 @@ export const settingsPatchSchema = z
     timeZone: z.string(),
     name: nameSchema,
     theme: themeSchema,
+    currentJournalId: z.uuid().nullable(),
   })
   .partial()
   .refine((value) => Object.keys(value).length > 0)
@@ -154,14 +156,15 @@ export const moodSchema = z.number().int().min(1).max(5)
 export type Mood = z.infer<typeof moodSchema>
 export const moods = [1, 2, 3, 4, 5] as const
 
-export const createEntrySchema = z.object({
+export const createEntrySchema = z.strictObject({
   bodyMd: z.string().max(bodyMaxLength).optional(),
   entryDate: entryDateSchema.optional(),
   mood: moodSchema.nullable().optional(),
+  journalId: z.uuid().optional(),
 })
 export type CreateEntry = z.infer<typeof createEntrySchema>
 
-export const updateEntrySchema = createEntrySchema
+export const updateEntrySchema = createEntrySchema.extend({ isFavourite: z.boolean().optional() })
 export type UpdateEntry = z.infer<typeof updateEntrySchema>
 
 export const entryResponseSchema = z.object({
@@ -169,6 +172,8 @@ export const entryResponseSchema = z.object({
   entryDate: entryDateSchema,
   bodyMd: z.string(),
   mood: moodSchema.nullable(),
+  journalId: z.string(),
+  isFavourite: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
@@ -186,23 +191,60 @@ export const timelineItemSchema = z.object({
   totalDurationMs: z.number().int().nonnegative(),
   badge: timelineBadgeSchema.nullable(),
   mood: moodSchema.nullable(),
+  journalId: z.string(),
+  isFavourite: z.boolean(),
 })
 export type TimelineItem = z.infer<typeof timelineItemSchema>
 
 export const timelinePageSchema = z.object({
   items: z.array(timelineItemSchema),
   nextCursor: z.string().nullable(),
+  /** The number of matching entries, only when a filter other than the journal is set. */
+  total: z.number().int().nonnegative().nullable(),
 })
 export type TimelinePage = z.infer<typeof timelinePageSchema>
 
 export const timelinePageSize = 30
 
-/** Either one page of the timeline (`before`, `limit`) or every entry of one day (`date`). */
+/** What narrows a list of entries. The journal comes separately. */
+export const entryFilterFields = {
+  from: entryDateSchema.optional(),
+  to: entryDateSchema.optional(),
+  mood: z.array(moodSchema).min(1).max(5).optional(),
+  favourite: z.literal(true).optional(),
+  audio: z.literal(true).optional(),
+}
+export type EntryFilters = z.infer<z.ZodObject<typeof entryFilterFields>>
+
+/** Whether the range has its ends in order. Plain dates compare in date order. */
+export const hasValidRange = ({
+  from,
+  to,
+}: {
+  from?: string | undefined
+  to?: string | undefined
+}) => from === undefined || to === undefined || from <= to
+
+const moodListParam = z
+  .string()
+  .regex(/^[1-5](,[1-5])*$/)
+  .transform((value) => [...new Set(value.split(',').map(Number))])
+  .pipe(entryFilterFields.mood.unwrap())
+
+const flagParam = z.literal('1').transform(() => true as const)
+
+/** Either one page of the timeline (`before`, `limit`) or every entry of one day (`date`), narrowed by filters. */
 export const timelineQuerySchema = z
   .strictObject({
     before: z.string().min(1).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(timelinePageSize),
     date: entryDateSchema.optional(),
+    journal: z.string().optional(),
+    from: entryDateSchema.optional(),
+    to: entryDateSchema.optional(),
+    mood: moodListParam.optional(),
+    favourite: flagParam.optional(),
+    audio: flagParam.optional(),
   })
   .refine((query) => query.before === undefined || query.date === undefined)
 export type TimelineQuery = z.infer<typeof timelineQuerySchema>

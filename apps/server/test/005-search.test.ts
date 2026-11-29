@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { defaultJournalId } from '../src/modules/journals/owned.ts'
 import { createDatabase, type Database } from '../src/database.ts'
 import { entries, recordings, transcripts } from '../src/db/schema.ts'
 import { createLogger } from '../src/logger.ts'
@@ -85,6 +86,7 @@ describe('005-search: search API against a real Postgres', () => {
       .insert(entries)
       .values({
         userId,
+        journalId: await defaultJournalId(database.db, userId),
         entryDate: options.entryDate ?? '2026-11-26',
         bodyMd,
         ...(options.createdAt ? { createdAt: new Date(options.createdAt) } : {}),
