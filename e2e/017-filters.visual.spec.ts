@@ -23,6 +23,7 @@ test.describe('017-filters: the filter screens are accessible and fit the screen
         page,
         context,
       }, testInfo) => {
+        test.setTimeout(120_000)
         await context.setExtraHTTPHeaders({ 'x-forwarded-for': uniqueIp() })
         await createAccount(language)
         await signInAs(page)

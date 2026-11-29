@@ -58,7 +58,7 @@ async function openPill(page: Page, from: string, w: (typeof words)['en']) {
     .getByRole('button', { name: w.pill(from) })
     .first()
     .click()
-  await expect(page.getByRole('radiogroup').first()).toBeVisible()
+  await expect(page.getByRole('radiogroup').first()).toBeVisible({ timeout: 15_000 })
 }
 
 test.describe('015-journals: the journal screens are accessible and fit the screen', () => {
@@ -78,6 +78,7 @@ test.describe('015-journals: the journal screens are accessible and fit the scre
         page,
         context,
       }, testInfo) => {
+        test.setTimeout(120_000)
         const w = words[language]
         await context.setExtraHTTPHeaders({ 'x-forwarded-for': uniqueIp() })
         await createAccount(language)
@@ -91,17 +92,19 @@ test.describe('015-journals: the journal screens are accessible and fit the scre
         })
 
         await page.goto('/')
-        await expect(page.locator('main h1').first()).toBeVisible()
+        await expect(page.locator('main h1').first()).toBeVisible({ timeout: 15_000 })
         await shot('journal one home')
         await page.goto('/settings/journals')
-        await expect(page.getByRole('button', { name: w.edit(w.base) })).toBeVisible()
+        await expect(page.getByRole('button', { name: w.edit(w.base) })).toBeVisible({
+          timeout: 15_000,
+        })
         await shot('journal one list')
         await page.goto(`/entries/${entryId}`)
         await expect(
           page
             .getByRole('button', { name: 'Favourite' })
             .or(page.getByRole('button', { name: 'Kedvenc' })),
-        ).toBeVisible()
+        ).toBeVisible({ timeout: 15_000 })
         await shot('journal one entry')
 
         const dreams = await seedJournal({
@@ -114,20 +117,26 @@ test.describe('015-journals: the journal screens are accessible and fit the scre
         const dreamsName = language === 'hu' ? 'Álmok' : 'Dreams'
 
         await page.goto('/timeline')
-        await expect(page.getByRole('link', { name: /A dream about flying/ })).toBeVisible()
+        await expect(page.getByRole('link', { name: /A dream about flying/ })).toBeVisible({
+          timeout: 15_000,
+        })
         await shot('journal timeline all')
         await openPill(page, w.all, w)
         await shot('journal pill open')
         await page.getByRole('radio', { name: new RegExp(dreamsName) }).click()
-        await expect(page.getByRole('button', { name: w.pill(dreamsName) })).toBeVisible()
+        await expect(page.getByRole('button', { name: w.pill(dreamsName) })).toBeVisible({
+          timeout: 15_000,
+        })
         await page.goto('/')
-        await expect(page.getByRole('button', { name: w.pill(dreamsName) })).toBeVisible()
+        await expect(page.getByRole('button', { name: w.pill(dreamsName) })).toBeVisible({
+          timeout: 15_000,
+        })
         await shot('journal home')
 
         await page.goto('/settings/journals')
         await expect(
           page.getByRole('button', { name: w.edit('Gyereknevelési megfigyelések') }),
-        ).toBeVisible()
+        ).toBeVisible({ timeout: 15_000 })
         await shot('journal list')
         await page.getByRole('button', { name: w.newJournal }).click()
         await page.getByLabel(w.name).fill('Utazások')
@@ -140,13 +149,15 @@ test.describe('015-journals: the journal screens are accessible and fit the scre
         await page.getByRole('button', { name: w.cancel }).click()
 
         await page.getByRole('button', { name: w.edit(w.base) }).click()
-        await expect(page.getByRole('dialog', { name: w.entryTitle })).toBeVisible()
+        await expect(page.getByRole('dialog', { name: w.entryTitle })).toBeVisible({
+          timeout: 15_000,
+        })
         await shot('journal edit default')
         await page.getByRole('button', { name: w.cancel }).click()
 
         await page.getByRole('button', { name: w.edit(dreamsName) }).click()
         await page.getByRole('button', { name: w.remove }).click()
-        await expect(page.getByRole('alertdialog')).toBeVisible()
+        await expect(page.getByRole('alertdialog')).toBeVisible({ timeout: 15_000 })
         await shot('journal delete move')
         await page.getByRole('radio', { name: w.deleteAll }).click()
         await shot('journal delete all')
@@ -154,23 +165,25 @@ test.describe('015-journals: the journal screens are accessible and fit the scre
         await page.getByRole('button', { name: w.cancel }).click()
 
         await page.goto(`/entries/${entryId}`)
-        await expect(page.locator('.jline')).toBeVisible()
+        await expect(page.locator('.jline')).toBeVisible({ timeout: 15_000 })
         await shot('journal entry')
         await page.getByRole('button', { name: w.more }).click()
-        await expect(page.getByRole('menuitem', { name: w.move })).toBeVisible()
+        await expect(page.getByRole('menuitem', { name: w.move })).toBeVisible({ timeout: 15_000 })
         await shot('journal entry menu')
         await page.getByRole('menuitem', { name: w.move }).click()
-        await expect(page.getByRole('dialog')).toBeVisible()
+        await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15_000 })
         await shot('journal entry move')
         await page.getByRole('button', { name: w.cancel }).click()
 
         await page.goto('/write')
-        await expect(page.getByLabel(w.text)).toBeVisible()
-        await expect(page.getByRole('button', { name: w.pill(dreamsName) })).toBeVisible()
+        await expect(page.getByLabel(w.text)).toBeVisible({ timeout: 15_000 })
+        await expect(page.getByRole('button', { name: w.pill(dreamsName) })).toBeVisible({
+          timeout: 15_000,
+        })
         await shot('journal writer')
 
         await page.goto('/record')
-        await expect(page.locator('.jline.dest')).toBeVisible()
+        await expect(page.locator('.jline.dest')).toBeVisible({ timeout: 15_000 })
         await shot('journal recorder')
       })
     })

@@ -15,6 +15,7 @@ export default defineConfig({
         'src/modules/auth/*.ts',
         'src/modules/settings/*.ts',
         'src/modules/entries/*.ts',
+        'src/modules/journals/*.ts',
         'src/modules/events/*.ts',
         'src/modules/recordings/*.ts',
         'src/modules/search/*.ts',

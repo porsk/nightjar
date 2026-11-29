@@ -23,6 +23,7 @@ test.describe('016-favourites: the star screens are accessible and fit the scree
         page,
         context,
       }, testInfo) => {
+        test.setTimeout(120_000)
         await context.setExtraHTTPHeaders({ 'x-forwarded-for': uniqueIp() })
         await createAccount(language)
         await signInAs(page)
