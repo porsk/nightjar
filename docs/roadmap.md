@@ -1,7 +1,7 @@
 # Roadmap
 
-**Now:** 0.6 merged to main (PR #65, specs 015 to 017): journals (one per entry, default journal, emoji, move or delete with entries), favourites, filters (dates, mood, favourites, voice only; in the URL). Waiting for the owner's OK to release 0.6. 0.5.0 is the latest release (settings tabs, appearance, change password, users and roles, mood, download).
-**Next:** owner answers whether users created by an admin get a default journal named after the admin's UI language ("Napló") or "Journal", then release 0.6 with the owner's OK. Then 0.7 (photos, "has photos" filter). Local e2e runs in parallel (about 14 min with 0.6's tests; the serial group is most of it; making the transcription tests parallel-safe is the next speed step). CI stays at one worker. Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and the /readyz db_down test under full-suite load.
+**Now:** 0.6.0 released (journals, favourites, filters; the admin picks a new user's language, which also names their default journal). Next milestone is 0.7 (photos, "has photos" filter): mockups first.
+**Next:** 0.7 mockups for the owner. Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Local dev machine has no ffmpeg right now, so the audio unit/API/e2e tests only run in CI until it is installed (`winget install Gyan.FFmpeg`). Local e2e runs in parallel (about 14 min); making the transcription tests parallel-safe is the next speed step. CI stays at one worker. Open: local-only flakes in model-manager.test.ts and /readyz db_down; a one-off CI Testcontainers port clash (rerun fixed it).
 
 Legend: `[ ]` todo, `[~]` in progress, `[x]` done. Each milestone ends with something usable.
 
