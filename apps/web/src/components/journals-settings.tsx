@@ -280,9 +280,9 @@ function DeleteJournalDialog({
           : { mode: 'delete', confirmName: typed },
       ),
     onSuccess: async () => {
+      onDone()
       await refreshJournals(queryClient)
       await queryClient.invalidateQueries({ queryKey: meQuery.queryKey })
-      onDone()
     },
     onError: (error) => {
       setFailure(errorText(error))
