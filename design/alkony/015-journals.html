@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nightjar Alkony: 015 journals, tags, favourites</title>
+<title>Nightjar Alkony: 015 journals and favourites</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;1,9..144,400&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -643,7 +643,10 @@ svg.fc.tint .mo{stroke:var(--mc)}
 .fsearch{margin-bottom:12px}
 .fsearch .inp{min-height:46px;border-radius:23px}
 .fsearch .inp input{height:44px}
-.moodA.multi button[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+.moodA.multi button[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--accent);font-weight:600}
+.moodA.multi button{padding-left:0;padding-right:0;min-width:0}
+.m .moodA.multi{gap:2px}
+.m .moodA.multi button>span:last-child{font-size:12px}
 .moodA.multi button{position:relative}
 .moodA.multi button .ckb{position:absolute;top:2px;right:4px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:none;place-items:center}
 .moodA.multi button[aria-checked="true"] .ckb{display:grid}
@@ -670,10 +673,6 @@ svg.fc.tint .mo{stroke:var(--mc)}
 .jrow .jic .jdot{width:18px;height:18px}
 .d .jrow{display:grid;grid-template-columns:42px minmax(0,1fr) 150px 24px;gap:16px}
 .d .jth{display:grid;grid-template-columns:42px minmax(0,1fr) 150px 24px;gap:16px;padding:12px 12px 8px;font-size:13px;font-weight:700;color:var(--muted);border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
-.d .trow2{display:grid;grid-template-columns:minmax(0,1fr) 150px 24px;gap:16px}
-.d .tth{display:grid;grid-template-columns:minmax(0,1fr) 150px 24px;gap:16px;padding:12px 12px 8px;font-size:13px;font-weight:700;color:var(--muted);border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
-.trow2 .h{color:var(--accent-text);font-weight:700}
-.trow2 b{font-size:17px;overflow-wrap:anywhere}
 .def{font-size:12px;font-weight:700;padding:2px 9px;border-radius:10px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .m .stabs{scroll-padding:0 20px}
 .stabs.fade{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
@@ -682,10 +681,20 @@ svg.fc.tint .mo{stroke:var(--mc)}
 .emgrid button .em{font-size:24px}
 .emgrid button[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent);background:var(--surface)}
 .emgrid button.none{font-size:13px;font-weight:700;color:var(--muted)}
-.cgrid{display:flex;flex-wrap:wrap;gap:8px}
-.cgrid button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;border-radius:22px;border:1.5px solid var(--field);background:var(--surface);font-weight:600;font-size:15px}
-.cgrid button .jdot{width:18px;height:18px}
-.cgrid button[aria-checked="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-weight:700}
+/* any-emoji field */
+.emc{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.emc label{font-weight:600;font-size:15px;color:var(--text)}
+.inp.emin{width:76px;min-height:48px;padding:0;justify-content:center;flex:none}
+.inp.emin input{text-align:center;font:26px/46px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;height:46px;width:100%}
+.inp.emin input::placeholder{opacity:.45}
+.inp.emin.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent)}
+/* date range */
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.dr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:12px}
+.dr .inp{min-height:46px;padding:0 12px;gap:8px;font-variant-numeric:tabular-nums;font-size:15px;text-align:left}
+.dr .inp svg.i{width:18px;height:18px;color:var(--accent-text)}
+.dr .inp .ph{color:var(--muted)}
+.dr .to{color:var(--muted)}
 .dialog .radio{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;border:1.5px solid var(--field);margin-bottom:10px}
 .dialog .radio[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
 .dialog .radio .r{width:22px;height:22px;border-radius:50%;border:2px solid var(--field);flex:none;margin-top:2px;display:grid;place-items:center}
@@ -747,11 +756,11 @@ svg.fc.tint .mo{stroke:var(--mc)}
 </svg>
 
 <div class="bar">
-  <h1>Alkony: 015 journals, tags, favourites</h1>
+  <h1>Alkony: 015 journals and favourites</h1>
   <label>Screen <select id="s"></select></label>
   <label>Size <select id="d"><option value="m">390 mobile</option><option value="1280">1280 desktop</option><option value="1440">1440 desktop</option></select></label>
   <label>Theme <select id="t"><option value="dark">dark</option><option value="light">light</option></select></label>
-  <p>Waiting for the owner. 0.6, part 1: journals, tags on an entry, favourites. An entry belongs to exactly one journal; tags cover the "several" case. Journals, tags and favourites are private to each user. Screens starting with jA, jB, jC are the three switcher placements (A recommended). With only the default journal there is no switcher at all. Journals get an optional emoji (kC shows the colour alternative). Entry: eA (journal line, recommended) or eB (journal chip). Favourites on cards: fA (recommended) or fB. Filters, mood filter and tag management are in 016-filters.html.</p>
+  <p>Waiting for the owner (round 2, after D-71). 0.6, part 1: journals and favourites. An entry belongs to exactly one journal. Journals and favourites are private to each user. The journal pill sits in the header of Ma, Idővonal and Keresés; with only the default journal there is no switcher at all. A journal can have one optional emoji: a suggestion, or any emoji typed in the small field. Deleting a journal moves its entries by default, or deletes them after typing the journal name. Tags are not in 0.6. Filters are in 016-filters.html.</p>
 </div>
 <div class="stage"><div id="frame"></div></div>
 
@@ -781,12 +790,12 @@ const moodPick=sel=>`<div class="moodA" role="radiogroup" aria-label="Hangulat">
 const J={
   sz:{n:'Személyes',e:'🌿',en:'Levél',c:'moss',cn:'Moha',k:31,def:1,last:'ma'},
   al:{n:'Álmok',e:'🌙',en:'Hold',c:'lav',cn:'Levendula',k:12,last:'ma'},
-  mu:{n:'Munka',e:'💼',en:'Aktatáska',c:'sea',cn:'Tenger',k:5,last:'hétfő'},
+  mu:{n:'Munka',e:null,en:'Aktatáska',c:'sea',cn:'Tenger',k:5,last:'hétfő'},
   gy:{n:'Gyereknevelési megfigyelések',e:'🧸',en:'Mackó',c:'amber',cn:'Borostyán',k:0},
 };
 const JALL={n:'Minden napló',k:48,all:1,last:'ma'};
 const JIDS=['sz','al','mu','gy'];
-const jmark=j=>j.all?ic('stack'):JV==='emoji'?`<span class="em" aria-hidden="true">${j.e}</span>`:JV==='colour'?`<span class="jdot" style="--jc:var(--c-${j.c})" aria-hidden="true"></span>`:ic('book');
+const jmark=j=>j.all?ic('stack'):JV==='emoji'&&j.e?`<span class="em" aria-hidden="true">${j.e}</span>`:JV==='colour'?`<span class="jdot" style="--jc:var(--c-${j.c})" aria-hidden="true"></span>`:ic('book');
 const count=k=>k===0?'Üres':`${k} bejegyzés`;
 const jpill=(j,open)=>`<button class="jpill" aria-haspopup="dialog" aria-expanded="${!!open}" aria-label="Napló: ${j.n}. Másik napló választása"><span class="jb">${jmark(j)}</span><span class="jn">${j.n}</span>${ic('down')}</button>`;
 const jopt=(j,cur,o={})=>`<button class="jopt${o.kf?' kf':''}" role="radio" aria-checked="${!!cur}"${o.dis?' aria-disabled="true"':''}><span class="jic">${jmark(j)}</span><span class="jt"><b>${j.n}</b><small>${o.small||count(j.k)}</small></span><span class="ck">${ic('check')}</span></button>`;
@@ -819,9 +828,9 @@ const E=[
 ];
 const days=(jid)=>E.map(([d,items])=>[d,items.filter(x=>!jid||x.j===jid)]).filter(([,items])=>items.length);
 const meta=(x,o={})=>`<div class="meta">${ic(x.i)}${x.t}${x.v?'<span class="mp">'+SEP+moodMark(x.v)+'</span>':''}${o.showJ?'<span class="mp">'+jm(J[x.j])+'</span>':''}${!o.starBtn&&x.f?favMark:''}</div>`;
-const card=(x,o={})=>`<div class="card${o.starBtn?' sb':''}">${meta(x,o)}<p class="ex">${x.ex}</p>${ctags(x.tags)}${o.starBtn?`<button class="cstar" aria-pressed="${!!x.f}" aria-label="Kedvenc">${ic(x.f?'starf':'star')}</button>`:''}</div>`;
+const card=(x,o={})=>`<div class="card${o.starBtn?' sb':''}">${meta(x,o)}<p class="ex">${x.ex}</p>${o.starBtn?`<button class="cstar" aria-pressed="${!!x.f}" aria-label="Kedvenc">${ic(x.f?'starf':'star')}</button>`:''}</div>`;
 const timeline=(jid,o={})=>days(jid).map(([d,items])=>`<h2 class="day">${d}</h2>${items.map(x=>card(x,o)).join('')}`).join('');
-const row=(x,cur,o={})=>`<a class="row" href="#"${cur?' aria-current="true"':''}>${meta(x,o)}<p class="ex">${x.ex}</p>${ctags(x.tags)}</a>`;
+const row=(x,cur,o={})=>`<a class="row" href="#"${cur?' aria-current="true"':''}>${meta(x,o)}<p class="ex">${x.ex}</p></a>`;
 const rowsD=(jid,o={},first)=>days(jid).slice(0,2).map(([d,items],di)=>`<h2 class="day">${d}</h2>${items.map((x,ii)=>{const cur=di===0&&ii===0;return row(cur&&first?{...x,...first}:x,cur,o);}).join('')}`).join('');
 
 const date='2026. november 26., csütörtök';
@@ -831,9 +840,9 @@ const recMore=`<button class="icbtn more" aria-label="Felvétel műveletei" aria
 const doneCard=`<div class="rcard"><div class="player">${play}<div class="track"><i style="width:0%"></i></div><span class="time">0:00 / 1:48</span>${recMore}</div><p class="tr">${textA}</p><div class="tag"><span>Magyar</span><span>20:42</span><span class="mdl">${ic('chip')}<span class="vh">Modell: </span>Turbo</span><button class="btn text">${ic('pen',18)}Átirat szerkesztése</button></div></div>`;
 const addRow=`<div class="addrow"><button class="add">${ic('mic')}Újabb felvétel</button><button class="add">${ic('upload')}Hangfájl feltöltése</button></div>`;
 
-/* ================= 1. Journal switcher: where it lives ================= */
+/* ================= 1. Journal switcher: pill in the header (agreed: A) ================= */
 const todayOf=(jid,o)=>(days(jid)[0]||['',[]])[1].map(x=>card(x,o)).join('');
-const homeM=(top,jid,o={})=>`<div class="hd">${brand}${top||'<span class="date">csütörtök</span>'}</div>${o.under||''}${top?'<p class="eyebrow">csütörtök</p>':''}
+const homeM=(top,jid,o={})=>`<div class="hd">${brand}${top||'<span class="date">csütörtök</span>'}</div>${top?'<p class="eyebrow">csütörtök</p>':''}
   <h1 class="greet"${top?' style="margin-top:2px"':''}>Jó estét. Mi járt a fejedben?</h1>
   <div class="rec-wrap"><button class="rec" aria-label="Felvétel indítása">${ic('mic')}</button><div class="rec-label">Felvétel indítása</div></div>
   <button class="write">${ic('pen')}Inkább írok</button>
@@ -846,144 +855,107 @@ const homeD=(top,jid,o={})=>`<div class="home">
     <div class="two"><button class="write">${ic('pen')}Inkább írok</button><button class="write">${ic('upload')}Hangfájl feltöltése</button></div></section>
   <section class="today" aria-label="Mai bejegyzések"><h2 class="sec">Mai bejegyzések</h2>${todayOf(jid,o)}</section></div>`;
 
-/* A: header pill */
-S.jAone={label:'A · Switcher: only the default journal, so no switcher at all (Home looks like today)',nav:'ma',tabs:1,side:1,rec:0,
-  body:()=>homeM('', 'sz'),d:()=>homeD('', 'sz')};
-S.jAhome={label:'A · Switcher: Home with a journal pill in the header (current: Álmok)',nav:'ma',tabs:1,side:1,rec:0,
+S.jAone={label:'Switcher: only the default journal, so no switcher at all (Home looks like today)',nav:'ma',tabs:1,side:1,rec:0,
+  body:()=>homeM('','sz'),d:()=>homeD('','sz')};
+S.jAhome={label:'Switcher: Home with the journal pill in the header (current: Álmok)',nav:'ma',tabs:1,side:1,rec:0,
   body:()=>homeM(jpill(J.al),'al'),d:()=>homeD(jpill(J.al),'al')};
-S.jAtimeline={label:'A · Switcher: Timeline, all journals (journal name on each card)',nav:'ido',tabs:1,side:1,rec:1,
+S.jAtimeline={label:'Switcher: Timeline, all journals (journal on each card; Munka has no emoji)',nav:'ido',tabs:1,side:1,rec:1,
   body:()=>`<h1 class="title">Idővonal</h1>${tools(JALL)}${timeline(null,{showJ:1})}`};
-S.jAopen={label:'A · Switcher open (bottom sheet on phone, popover on desktop)',nav:'ido',tabs:1,side:1,rec:1,
+S.jAopen={label:'Switcher open (bottom sheet on phone, popover on desktop)',nav:'ido',tabs:1,side:1,rec:1,
   body:()=>`<h1 class="title">Idővonal</h1>${tools(JALL,{jopen:1,pop:()=>pop('jsp',jswitch('jsp','all'))})}${timeline(null,{showJ:1})}`,
   overM:()=>sheet('jss',jswitch('jss','all'),{cls:'sheet'})};
 
-/* B: sidebar list (desktop) + chip row (phone) */
-const jchips=cur=>`<div class="jchips" role="radiogroup" aria-label="Napló">${[['all',JALL],...JIDS.map(id=>[id,J[id]])].map(([id,j])=>`<button class="jchip" role="radio" aria-checked="${cur===id}">${jmark(j)}${id==='all'?'Mind':j.n}</button>`).join('')}</div>`;
-const jside=cur=>()=>`<div class="jside" role="group" aria-labelledby="jsh"><h2 id="jsh">Naplók</h2>${[['all',JALL],...JIDS.map(id=>[id,J[id]])].map(([id,j])=>`<a class="jnav" href="#"${cur===id?' aria-current="true"':''}>${jmark(j)}<span class="jl">${j.n}</span><small><span class="vh">, </span>${j.k}<span class="vh"> bejegyzés</span></small></a>`).join('')}<button class="btn text">${ic('plus',20)}Új napló</button></div>`;
-S.jBhome={label:'B · Switcher: Home, chip row on phone, journal list in the sidebar on desktop (current: Álmok)',nav:'ma',tabs:1,side:1,rec:0,sideExtra:jside('al'),
-  body:()=>homeM('', 'al',{under:`<div style="margin-top:8px">${jchips('al')}</div>`}),d:()=>homeD('', 'al')};
-S.jBtimeline={label:'B · Switcher: Timeline, all journals',nav:'ido',tabs:1,side:1,rec:1,sideExtra:jside('all'),
-  body:()=>`<h1 class="title">Idővonal</h1>${M?jchips('all'):''}${tools(null)}${timeline(null,{showJ:1})}`};
-S.jBone={label:'B · Switcher: only the default journal, so no chip row and no sidebar list',nav:'ido',tabs:1,side:1,rec:1,
-  body:()=>`<h1 class="title">Idővonal</h1>${tools(null)}${timeline('sz')}`};
-
-/* C: journals page */
-const navC=[['ma','home','Ma'],['naplok','book','Naplók'],['kereses','search','Keresés'],['beall','gear','Beállítások']];
-const jcard=(j)=>`<a class="jcard${j.all?' all':''}" href="#"><span class="jic">${jmark(j)}</span><span class="jt"><b>${j.n}</b><small>${count(j.k)}${j.last?` · utolsó: ${j.last}`:''}</small></span>${ic('next')}</a>`;
-S.jCoverview={label:'C · Journals page: the Idővonal tab becomes Naplók and opens this list',nav:'naplok',navItems:navC,tabs:1,side:1,rec:1,
-  body:()=>`<h1 class="title">Naplók</h1>${jcard(JALL)}${JIDS.map(id=>jcard(J[id])).join('')}<button class="add" style="margin-top:8px">${ic('plus')}Új napló</button>`};
-S.jCjournal={label:'C · Inside one journal (its own timeline, back to Naplók)',nav:'naplok',navItems:navC,tabs:1,side:1,rec:1,
-  body:()=>`<button class="back">${ic('back')}Naplók</button><h1 class="title" style="margin-top:0;display:flex;gap:12px;align-items:center">${jmark(J.al)}Álmok</h1>${tools(null)}${timeline('al')}`};
-
 /* ================= 2. Managing journals (Settings > Naplók) ================= */
-const TABS=[['general','Általános'],['journals','Naplók'],['tags','Címkék'],['transcription','Átírás'],['users','Felhasználók'],['account','Fiók']];
+const TABS=[['general','Általános'],['journals','Naplók'],['transcription','Átírás'],['users','Felhasználók'],['account','Fiók']];
 const stabs=(cur,basic)=>`<nav class="stabs${basic?'':' fade'}" aria-label="Beállítások">${TABS.filter(([k])=>!basic||!['transcription','users'].includes(k)).map(([k,l])=>`<a href="/settings/${k}"${k===cur?' aria-current="page"':''}>${l}</a>`).join('')}</nav>`;
-const spage=(label,cur,body,o={})=>({label,nav:'beall',tabs:1,side:1,rec:1,jv:o.jv,over:o.over,
+const spage=(label,cur,body,o={})=>({label,nav:'beall',tabs:1,side:1,rec:1,over:o.over,
   body:()=>`<h1 class="title st">Beállítások</h1>${stabs(cur,o.basic)}${body()}`});
 const jrow=(j)=>`<button class="urow jrow" aria-label="${j.n} szerkesztése"><span class="jic">${jmark(j)}</span><span class="ui"><b><span style="overflow-wrap:anywhere">${j.n}</span>${j.def?'<span class="def">Alapértelmezett</span>':''}</b>${M?`<span class="uc">${count(j.k)}</span>`:''}</span>${M?'':`<span class="uc">${count(j.k)}</span>`}${ic('next')}</button>`;
-const jlistS=(ids)=>`<div class="uhead"><p>A naplóid, címkéid és kedvenceid csak nálad látszanak, a rendszergazda sem látja őket.</p><button class="btn sm">${ic('plus',20)}Új napló</button></div>
+const jlistS=(ids)=>`<div class="uhead"><p>A naplóidat és a kedvenceidet csak te látod, a rendszergazda sem.</p><button class="btn sm">${ic('plus',20)}Új napló</button></div>
   <div class="ulist">${M?'':`<div class="jth" aria-hidden="true"><span></span><span>Név</span><span>Bejegyzések</span><span></span></div>`}${ids.map(jrow).join('')}</div>`;
 const journalsTab=()=>`${jlistS(JIDS.map(id=>J[id]))}
   <div class="rules"><div>${ic('info')}<span>Az új bejegyzés abba a naplóba kerül, amelyik épp ki van választva. A „Minden napló” nézetből az alapértelmezettbe.</span></div></div>`;
-S.mlist=spage('Manage: Settings > Naplók tab, list (4 journals, one long name)','journals',journalsTab);
-S.mone=spage('Manage: Settings > Naplók tab with only the default journal','journals',()=>`${jlistS([{n:'Napló',e:'📓',c:'slate',k:48,def:1}])}
+S.mlist=spage('Manage: Settings > Naplók tab (4 journals, one long name, one without emoji)','journals',journalsTab);
+S.mone=spage('Manage: Settings > Naplók tab with only the default journal','journals',()=>`${jlistS([{n:'Napló',e:null,k:48,def:1}])}
   <div class="rules"><div>${ic('info')}<span>Ha létrehozol egy második naplót, a Ma, az Idővonal és a Keresés tetején megjelenik a naplóválasztó.</span></div></div>`,{basic:1});
 
+/* emoji picker: none + 11 suggestions + any emoji in a one-emoji field */
 const EMO=[['🌿','Levél'],['🌙','Hold'],['💼','Aktatáska'],['🧸','Mackó'],['✈️','Repülő'],['🏠','Ház'],['❤️','Szív'],['🎨','Paletta'],['📚','Könyvek'],['🧘','Jóga'],['🍳','Főzés']];
-const emgrid=selE=>`<div class="field"><div class="fl" id="eml">Jel <span style="font-weight:500">(nem kötelező)</span></div><div class="emgrid" role="radiogroup" aria-labelledby="eml"><button class="none" role="radio" aria-checked="${!selE}">Nincs</button>${EMO.map(([e,n])=>`<button role="radio" aria-checked="${e===selE}" aria-label="${n}"><span class="em" aria-hidden="true">${e}</span></button>`).join('')}</div><p class="hint">A naplóválasztóban és a „Minden napló” nézet kártyáin látszik a név mellett.</p></div>`;
-const COL=[['moss','Moha'],['lav','Levendula'],['sea','Tenger'],['amber','Borostyán'],['rose','Rózsa'],['slate','Pala']];
-const cgrid=selC=>`<div class="field"><div class="fl" id="cml">Szín <span style="font-weight:500">(nem kötelező)</span></div><div class="cgrid" role="radiogroup" aria-labelledby="cml"><button role="radio" aria-checked="${!selC}">Nincs</button>${COL.map(([c,n])=>`<button role="radio" aria-checked="${c===selC}"><span class="jdot" style="--jc:var(--c-${c})" aria-hidden="true"></span>${n}</button>`).join('')}</div><p class="hint">A naplóválasztóban és a „Minden napló” nézet kártyáin látszik, mindig a név mellett.</p></div>`;
+const emPick=(sel,o={})=>`<div class="field"><div class="fl" id="eml">Jel <span style="font-weight:500">(nem kötelező)</span></div>
+  <div class="emgrid" role="radiogroup" aria-labelledby="eml"><button class="none" role="radio" aria-checked="${!sel&&!o.custom&&!o.bad}">Nincs</button>${EMO.map(([e,n])=>`<button role="radio" aria-checked="${e===sel}" aria-label="${n}"><span class="em" aria-hidden="true">${e}</span></button>`).join('')}</div>
+  <div class="emc"><label for="emc">Vagy bármilyen emoji</label><div class="inp emin${o.custom?' on':''}${o.bad?' bad focus':''}${o.focus?' focus':''}"><input id="emc" value="${o.custom||o.bad||''}" aria-describedby="${o.bad?'emc-e ':''}emh"${o.bad?' aria-invalid="true"':''}></div></div>
+  ${o.bad?`<p class="field-error" id="emc-e">${ic('alert')}<span>Csak egy emojit írj ide.</span></p>`:''}
+  <p class="hint" id="emh">Telefonon az emoji-billentyűzettel. Gépen: Windows + pont, Macen Control + Command + Szóköz.</p></div>`;
 const nameField=(v,focus)=>`<div class="field"><label for="jn">Név</label><div class="inp${focus?' focus':''}"><input id="jn" value="${v}" maxlength="40"></div></div>`;
 const dlg=(id,inner,o={})=>sheet(id,inner,{cls:'wide '+(o.cls||''),alert:o.alert});
-S.mcreate={...spage('Manage: new journal (name + optional emoji)','journals',journalsTab),
-  over:()=>dlg('nj',`<h2 id="nj">Új napló</h2><div style="margin-top:16px">${nameField('Utazások',1)}${emgrid('✈️')}</div>
-  <div class="actions"><button class="btn block">Létrehozás</button><button class="btn line block">Mégse</button></div>`)};
-const editDlg=(j,o={})=>()=>dlg('ej',`<h2 id="ej">Napló szerkesztése</h2><div style="margin-top:16px">${nameField(j.n)}${JV==='colour'?cgrid(j.c):emgrid(j.e)}
+const editDlg=(j,o={})=>()=>dlg('ej',`<h2 id="ej">Napló szerkesztése</h2><div style="margin-top:16px">${nameField(j.n)}${emPick(o.custom||o.bad?null:j.e,o)}
   <div class="dz"><button class="btn dangerline"${j.def?' aria-disabled="true" aria-describedby="defl"':''}>${ic('trash',20)}Napló törlése</button>
   ${j.def?`<p class="lock" id="defl">${ic('info')}<span>Az alapértelmezett napló nem törölhető. Ide kerülnek az új bejegyzések, ha a „Minden napló” van kiválasztva.</span></p>`:''}</div></div>
   <div class="actions"><button class="btn block">Mentés</button><button class="btn line block">Mégse</button></div>`);
+S.mcreate={...spage('Manage: new journal, a suggested emoji picked','journals',journalsTab),
+  over:()=>dlg('nj',`<h2 id="nj">Új napló</h2><div style="margin-top:16px">${nameField('Utazások',1)}${emPick('✈️')}</div>
+  <div class="actions"><button class="btn block">Létrehozás</button><button class="btn line block">Mégse</button></div>`)};
 S.medit={...spage('Manage: edit a journal (rename, emoji, delete)','journals',journalsTab),over:editDlg(J.al)};
+S.memoji={...spage('Emoji: any emoji typed in the field (🦉), the suggestions step aside','journals',journalsTab),over:editDlg(J.al,{custom:'🦉',focus:1})};
+S.memojinone={...spage('Emoji: no emoji ("Nincs"), the journal shows the book icon','journals',journalsTab),over:editDlg(J.mu)};
+S.memojibad={...spage('Emoji: more than one emoji or plain text is refused','journals',journalsTab),over:editDlg(J.al,{bad:'ab'})};
 S.meditdef={...spage('Manage: edit the default journal (can\'t be deleted)','journals',journalsTab),over:editDlg(J.sz)};
+
+/* delete: one dialog, move (safe default) or delete everything after typing the name */
 const selJ=j=>`<div class="inp sel"><span style="display:inline-flex;gap:10px;align-items:center">${jmark(j)}${j.n}</span>${ic('down')}</div>`;
-S.mdelete={...spage('Manage: delete dA (recommended): entries always move to another journal','journals',journalsTab),
-  over:()=>dlg('dj',`<h2 id="dj">Törlöd az Álmok naplót?</h2>
-  <p class="warn" id="djd">A naplóban <b>12 bejegyzés</b> van. Nem vesznek el: áthelyezzük őket egy másik naplóba.</p>
-  <div class="field" style="margin-top:16px"><div class="fl">Hová kerüljenek a bejegyzések?</div>${selJ(J.sz)}</div>
-  <div class="actions" style="margin-top:4px"><button class="btn danger block">Napló törlése</button><button class="btn line block">Mégse</button></div>`,{alert:1})};
-S.mdeleteB={...spage('Manage: delete dB: choose move, or delete the entries too (type the name)','journals',journalsTab),
-  over:()=>dlg('dj2',`<h2 id="dj2">Törlöd az Álmok naplót?</h2><p class="warn">A naplóban <b>12 bejegyzés</b> van. Mi legyen velük?</p>
+const delDlg=all=>()=>dlg('dj',`<h2 id="dj">Törlöd az Álmok naplót?</h2><p class="warn" id="djd">A naplóban <b>12 bejegyzés</b> van, 7 hangfelvétellel. Mi legyen velük?</p>
   <div role="radiogroup" aria-label="A bejegyzések sorsa" style="margin-top:14px">
-   <div class="radio" role="radio" aria-checked="false" tabindex="0"><span class="r"></span><span><b>Áthelyezés ide: Személyes</b><span class="t">A bejegyzések megmaradnak.</span></span></div>
-   <div class="radio dz2" role="radio" aria-checked="true" tabindex="0"><span class="r"></span><span><b>Törlés a naplóval együtt</b><span class="t">12 bejegyzés és 7 hangfelvétel végleg törlődik. Nem lehet visszavonni.</span></span></div></div>
-  <div class="field" style="margin-top:6px"><label for="cfj">A megerősítéshez írd be a napló nevét: <code>Álmok</code></label><div class="inp focus"><input id="cfj" value="Álm"></div></div>
-  <div class="actions" style="margin-top:4px"><button class="btn danger block" aria-disabled="true">Végleges törlés</button><button class="btn line block">Mégse</button></div>`,{alert:1})};
-S.mdelempty={...spage('Manage: delete an empty journal (long name)','journals',journalsTab),
+   <div class="radio" role="radio" aria-checked="${!all}" tabindex="0"><span class="r"></span><span style="flex:1;min-width:0"><b>Áthelyezés másik naplóba</b><span class="t">A bejegyzések megmaradnak.</span>
+    ${all?'':`<div style="margin-top:10px"><div class="fl" style="font-size:14px;margin-bottom:6px">Ide kerülnek:</div>${selJ(J.sz)}</div>`}</span></div>
+   <div class="radio dz2" role="radio" aria-checked="${!!all}" tabindex="0"><span class="r"></span><span><b>Törlés a naplóval együtt</b><span class="t">A 12 bejegyzés és a 7 hangfelvétel végleg törlődik. Nem lehet visszavonni.</span></span></div></div>
+  ${all?`<div class="field" style="margin-top:6px"><label for="cfj">A megerősítéshez írd be a napló nevét: <code>Álmok</code></label><div class="inp focus"><input id="cfj" value="Álm"></div></div>`:''}
+  <div class="actions" style="margin-top:${all?4:14}px">${all?'<button class="btn danger block" aria-disabled="true">Végleges törlés</button>':'<button class="btn danger block">Napló törlése</button>'}<button class="btn line block">Mégse</button></div>`,{alert:1});
+S.mdelete={...spage('Delete a journal: moving the entries is the default','journals',journalsTab),over:delDlg(0)};
+S.mdeleteall={...spage('Delete a journal: or delete it with its entries (type the name to unlock)','journals',journalsTab),over:delDlg(1)};
+S.mdelempty={...spage('Delete an empty journal (long name)','journals',journalsTab),
   over:()=>dlg('dj3',`<h2 id="dj3">Törlöd a Gyereknevelési megfigyelések naplót?</h2><p class="warn">A napló üres, nincs mit áthelyezni.</p>
   <div class="actions"><button class="btn danger block">Napló törlése</button><button class="btn line block">Mégse</button></div>`,{alert:1})};
 
-/* ================= 3. Journal look: emoji (main screens above) vs colour ================= */
-S.kClist={...spage('Look kC: colour per journal instead of emoji, settings list','journals',journalsTab),jv:'colour'};
-S.kCedit={...spage('Look kC: colour picker in the edit dialog (colour always with its name)','journals',journalsTab),jv:'colour',over:editDlg(J.al)};
-S.kCtimeline={...S.jAtimeline,label:'Look kC: Timeline, all journals, colour dots',jv:'colour'};
-S.kCopen={...S.jAopen,label:'Look kC: switcher open with colour dots',jv:'colour'};
-
-/* ================= 4. Entry ↔ journal ================= */
-const jchipEntry=(j,arrow)=>`<button class="chip jc" aria-label="Napló: ${j.n}. ${arrow?'Másik napló választása':'Áthelyezés másik naplóba'}">${jmark(j)}<span class="cn">${j.n}</span>${arrow?ic('down',18):''}</button>`;
+/* ================= 3. Entry ↔ journal (agreed: eA) ================= */
+const jchipEntry=(j)=>`<button class="chip jc" aria-label="Napló: ${j.n}. Másik napló választása">${jmark(j)}<span class="cn">${j.n}</span>${ic('down',18)}</button>`;
 const acts=(o)=>`<button class="icbtn star" aria-pressed="${!!o.fav}" aria-label="Kedvenc">${ic(o.fav?'starf':'star')}</button><button class="icbtn" aria-label="Szerkesztés">${ic('pen')}</button><button class="icbtn del" aria-label="Törlés">${ic('trash')}</button>${o.single?'':`<button class="icbtn" aria-label="További műveletek" aria-haspopup="menu" aria-expanded="${!!o.menu}"${o.menu?' style="background:var(--surface2)"':''}>${ic('more')}</button>`}`;
 const emenu=()=>`<div class="menu emenu" role="menu" aria-label="További műveletek"><button class="mi" role="menuitem">${ic('move')}<span><span class="ml">Áthelyezés másik naplóba</span><small>Most itt van: ${J.sz.n}</small></span></button></div>`;
-const entryBody=(o)=>{const j=J[o.j||'sz'];const tags=o.tags||['költözés','család','Anna'];
-  const jl=(o.single||o.jv2==='chip')?'':`<p class="jline">${jmark(j)}<span><span class="vh">Napló: </span>${j.n}</span></p>`;
-  return `${jl}<h1 class="entry-date">${date}</h1><div class="chips">${chipCal('Dátum módosítása')}${o.mood===0?addMood:moodChip(4)}${o.jv2==='chip'?jchipEntry(j):''}${tags.map(t=>tg(t,{kf:o.kf===t})).join('')}${o.adding?'':addTag}</div>${o.adding?o.adding():''}
+const entryBody=(o)=>{const j=J[o.j||'sz'];
+  const jl=o.single?'':`<p class="jline">${jmark(j)}<span><span class="vh">Napló: </span>${j.n}</span></p>`;
+  return `${jl}<h1 class="entry-date">${date}</h1><div class="chips">${chipCal('Dátum módosítása')}${o.mood===0?addMood:moodChip(4)}</div>
    <p class="body-text">${typed}</p><div class="lab">Hangfelvételek</div>${doneCard}${addRow}`;};
-const entryPage=(label,o={})=>({label,nav:'ido',tabs:0,side:1,rec:1,over:o.over,overM:o.overM,overD:o.overD,
+const entryPage=(label,o={})=>({label,nav:'ido',tabs:0,side:1,rec:1,over:o.over,
   body:()=>`<div class="topbar"><button class="back">${ic('back')}Vissza</button><div>${acts(o)}</div>${o.menu?emenu():''}</div>${entryBody(o)}`,
-  d:()=>`<div class="split"><section class="list" aria-label="Idővonal">${rowsD('sz',{},{f:o.fav?1:0,tags:o.tags||['költözés','család','Anna'],v:o.mood===0?0:4})}</section>
+  d:()=>`<div class="split"><section class="list" aria-label="Idővonal">${rowsD('sz',{},{f:o.fav?1:0,v:o.mood===0?0:4})}</section>
    <article class="read"><div class="read-in"><div class="topbar">${acts(o)}${o.menu?emenu():''}</div>${entryBody(o)}</div></article></div>`});
 
-S.ewrite={label:'Entry: writing a new entry (goes to the current journal, can be changed; mood + tags)',nav:'ma',tabs:0,side:1,rec:1,
+S.ewrite={label:'Entry: writing a new entry (goes to the current journal, can be changed)',nav:'ma',tabs:0,side:1,rec:1,
   body:()=>`<div class="wr-top"><button class="back">${ic('back')}Vissza</button><button class="btn sm">Kész</button></div>
-   <h1 class="title" style="margin-bottom:12px">Új bejegyzés</h1><div class="chips">${chipCal('Ma, november 26.')}${jchipEntry(J.al,1)}</div>
-   <textarea class="paper" style="min-height:200px" aria-label="A bejegyzés szövege">Megint a régi iskolában jártam, de minden ajtó máshová nyílt. A tornateremből egyenesen a nagymamám konyhájába léptem.</textarea>
+   <h1 class="title" style="margin-bottom:12px">Új bejegyzés</h1><div class="chips">${chipCal('Ma, november 26.')}${jchipEntry(J.al)}</div>
+   <textarea class="paper" style="min-height:220px" aria-label="A bejegyzés szövege">Megint a régi iskolában jártam, de minden ajtó máshová nyílt. A tornateremből egyenesen a nagymamám konyhájába léptem.</textarea>
    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:12px;flex-wrap:wrap"><span class="saved">${ic('check')}Mentve 21:32</span><span class="saved">Markdown használható</span></div>
-   <section class="moodbox" aria-labelledby="ml"><div class="mlab" id="ml">Hangulat <span>nem kötelező</span></div>${moodPick(3)}</section>
-   <section class="tagsbox" aria-labelledby="tl"><div class="mlab" id="tl">Címkék <span>nem kötelező</span></div>
-   <div class="tagbox">${tg('iskola')}${tg('nagymama')}<input aria-labelledby="tl" placeholder="Címke hozzáadása"></div></section>`};
+   <section class="moodbox" aria-labelledby="ml"><div class="mlab" id="ml">Hangulat <span>nem kötelező</span></div>${moodPick(3)}</section>`};
 const bars=n=>Array.from({length:n},(_,i)=>`<span class="${i>n*.75?'old':''}" style="height:${14+Math.abs(Math.sin(i*.55)*Math.cos(i*.21))*92}px"></span>`).join('');
 const dest=`<p class="jline" style="justify-content:center;margin-top:14px">${jmark(J.al)}<span>Az Álmok naplóba kerül</span></p>`;
 const ctrls=`<div class="ctrls"><button class="ctrl del"><span class="c">${ic('trash')}</span>Elvetés</button>
     <button class="ctrl stop"><span class="c"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></span>Leállítás</button>
     <button class="ctrl"><span class="c">${ic('pause')}</span>Szünet</button></div>`;
-S.erec={label:'Entry: recording goes to the current journal (shown under the state)',nav:'',tabs:0,side:1,rec:0,
+S.erec={label:'Entry: a recording goes to the current journal (shown under the state)',nav:'',tabs:0,side:1,rec:0,
   body:()=>`<div class="hd"><span class="state"><b></b>Felvétel folyamatban</span></div>${dest}<div class="timer" role="timer" aria-label="Eltelt idő" style="margin-top:60px">02:14</div>
   <p class="sub">Beszélj nyugodtan, nem sietünk.</p><div class="meter" aria-hidden="true">${bars(36)}</div>${ctrls}`,
   d:()=>`<div class="main rec-main" style="align-items:center;justify-content:center;flex:1"><span class="state"><b></b>Felvétel folyamatban</span>${dest}
   <div class="timer" role="timer" aria-label="Eltelt idő">02:14</div><p class="sub">Beszélj nyugodtan, nem sietünk.</p><div class="meter" aria-hidden="true">${bars(56)}</div>${ctrls}</div>`};
-S.eA=entryPage('Entry eA (recommended): journal as a quiet line above the date; star, tags, mood',{fav:1});
-S.eB=entryPage('Entry eB: journal as a chip next to date and mood (tap to move)',{fav:1,jv2:'chip'});
+S.eA=entryPage('Entry: journal as a quiet line above the date; star on (a favourite)',{fav:1});
 S.emenu=entryPage('Entry: the new "…" menu with "Áthelyezés másik naplóba"',{fav:1,menu:1});
 S.emove=entryPage('Entry: move to another journal',{fav:1,
   over:()=>sheet('mv',`<h2 id="mv">Áthelyezés másik naplóba</h2><p>A bejegyzés a hangfelvételeivel együtt költözik.</p>
    <div class="jlist" role="radiogroup" aria-label="Cél napló">${jopt(J.sz,0,{dis:1,small:'Most itt van'})}${jopt(J.al,1)}${jopt(J.mu,0)}${jopt(J.gy,0)}</div>
    <div class="actions"><button class="btn block">Áthelyezés</button><button class="btn line block">Mégse</button></div>`,{cls:'wide sheet'})});
+S.eplain=entryPage('Entry: not a favourite, no mood, only one journal (no journal line, no "…")',{fav:0,mood:0,single:1});
 
-/* ================= 5. Tags on an entry ================= */
-const acopt=(name,small,selected,o={})=>`<div class="acopt" role="option" aria-selected="${!!selected}">${o.create?ic('plus'):'<span class="h" aria-hidden="true">#</span>'}<span class="an">${name}</span>${small?`<small>${small}</small>`:''}</div>`;
-const tagAdd=(val,opts,note)=>()=>`<div class="tagadd"><div class="tagbox focus">${ic('hash',20)}<input role="combobox" aria-expanded="true" aria-controls="acl" aria-autocomplete="list" aria-label="Címke hozzáadása" value="${val}"></div>
-  <div class="ac" id="acl" role="listbox" aria-label="Címkejavaslatok">${opts}${note?`<div class="acnote">${ic('info')}<span>${note}</span></div>`:''}</div></div>`;
-S.tadd=entryPage('Tags: adding, autocomplete from your tags (accents optional: "kolt" finds "költözés")',{fav:1,tags:['család','Anna'],
-  adding:tagAdd('kolt',acopt('<mark>költ</mark>özés','12 bejegyzés',1)+acopt('<mark>költ</mark>ségvetés','3 bejegyzés')+acopt('Új címke: „kolt”','',0,{create:1}))});
-S.tcase=entryPage('Tags: same tag in other case ("Család" is "család"): no duplicate',{fav:1,tags:['költözés','Anna'],
-  adding:tagAdd('Család',acopt('család','8 bejegyzés',1),'Ez a címke már megvan. A kis- és nagybetű nem számít, az ékezet igen.')});
-S.tcreate=entryPage('Tags: creating a new tag',{fav:1,
-  adding:tagAdd('Balaton',acopt('Új címke: „Balaton”','',1,{create:1}),'Enter vagy vessző: hozzáadás. Az új címke megmarad így leírva.')});
-S.tremove=entryPage('Tags: removing (keyboard focus on the ×, one tap removes)',{fav:1,kf:'család'});
-S.tnone=entryPage('Tags: entry without tags or mood, not a favourite, only one journal (no line, no "…")',{fav:0,tags:[],mood:0,single:1});
-
-/* ================= 6. Favourites on cards ================= */
-S.fAtimeline={label:'Fav fA (recommended): star shows only on favourites; tags on cards (journal: Személyes)',nav:'ido',tabs:1,side:1,rec:1,
+/* ================= 4. Favourites on cards (agreed: star only on favourites) ================= */
+S.fAtimeline={label:'Favourites: the star shows only on favourite cards (journal: Személyes)',nav:'ido',tabs:1,side:1,rec:1,
   body:()=>`<h1 class="title">Idővonal</h1>${tools(J.sz)}${timeline('sz')}`};
-S.fBtimeline={label:'Fav fB: star button on every card (tap to toggle)',nav:'ido',tabs:1,side:1,rec:1,
-  body:()=>`<h1 class="title">Idővonal</h1>${tools(J.sz)}${timeline('sz',{starBtn:1})}`};
 /* ---- render (same as 011, plus phone-only / desktop-only overlays and a sidebar extra) ---- */
 const NAV=[['ma','home','Ma'],['ido','list','Idővonal'],['kereses','search','Keresés'],['beall','gear','Beállítások']];
 function render(id,dev,theme){

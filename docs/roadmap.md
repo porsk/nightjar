@@ -65,20 +65,21 @@ Mockups approved 2026-11-28 (`design/alkony/011-settings-users.html`, `012-mood.
 - [x] 014 Download a recording
 
 ### 0.6 Organise
-Mockups waiting for the owner (`design/alkony/015-journals-tags.html`, `016-filters.html`; open choices O-16 to O-26). Scope D-69, D-70.
-- [ ] Multiple journals (with emoji or colour) + favourites
-- [ ] Manual tags + filters (journal, tags, mood, favourites) + tag management
+Mockups round 2 waiting for the owner (`design/alkony/015-journals.html`, `016-filters.html`). Scope D-69, D-71. Tags are out of 0.6 (backlog).
+- [ ] Multiple journals (optional emoji) + favourites
+- [ ] Filters: journal, date range, mood, favourites, with a recording ("has photos" comes with 0.7)
 
 ### 0.7 Photos
 - [ ] Photos
+- [ ] "Has photos" filter
 
 ### 0.8 Reflect
 - [ ] Calendar + gentle stats (mood over time)
 - [ ] Look-backs (on this day, 1 month / 1 year ago)
 - [ ] Prompts (HU + EN library, daily prompt, custom prompts)
 
-Done when: the owner can attach photos, tag and filter entries, switch journals and get a daily prompt.
-Tests: API tests for tags, filters, journals and look-back dates (fixed clock and time zone). E2E for photo upload, calendar and prompt flow.
+Done when: the owner can attach photos, filter entries, switch journals and get a daily prompt.
+Tests: API tests for filters, journals and look-back dates (fixed clock and time zone). E2E for photo upload, calendar and prompt flow.
 
 ## M3 AI and MCP
 - [ ] Claude or Ollama enrichment suggestions (summary, tags, people, places)
@@ -99,3 +100,4 @@ Tests: e2e with the network switched off and on, queue survives a reload. Full `
 ## Backlog (not planned)
 S-2, S-3, S-10 to S-13, S-15 to S-18 in `decisions.md`: export zip and backups, imports, share target and widgets, word-highlight playback,
 ask your journal, monthly summaries, passkeys, AI photo captions, Capacitor, GHCR. (Family accounts, S-14, moved into 0.5.)
+Manual tags, tag filters and tag management (S-5) moved out of 0.6 (D-71).

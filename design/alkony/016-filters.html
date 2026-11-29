@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nightjar Alkony: 016 filters and tag management</title>
+<title>Nightjar Alkony: 016 filters</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;1,9..144,400&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -643,7 +643,10 @@ svg.fc.tint .mo{stroke:var(--mc)}
 .fsearch{margin-bottom:12px}
 .fsearch .inp{min-height:46px;border-radius:23px}
 .fsearch .inp input{height:44px}
-.moodA.multi button[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+.moodA.multi button[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--accent);font-weight:600}
+.moodA.multi button{padding-left:0;padding-right:0;min-width:0}
+.m .moodA.multi{gap:2px}
+.m .moodA.multi button>span:last-child{font-size:12px}
 .moodA.multi button{position:relative}
 .moodA.multi button .ckb{position:absolute;top:2px;right:4px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:none;place-items:center}
 .moodA.multi button[aria-checked="true"] .ckb{display:grid}
@@ -670,10 +673,6 @@ svg.fc.tint .mo{stroke:var(--mc)}
 .jrow .jic .jdot{width:18px;height:18px}
 .d .jrow{display:grid;grid-template-columns:42px minmax(0,1fr) 150px 24px;gap:16px}
 .d .jth{display:grid;grid-template-columns:42px minmax(0,1fr) 150px 24px;gap:16px;padding:12px 12px 8px;font-size:13px;font-weight:700;color:var(--muted);border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
-.d .trow2{display:grid;grid-template-columns:minmax(0,1fr) 150px 24px;gap:16px}
-.d .tth{display:grid;grid-template-columns:minmax(0,1fr) 150px 24px;gap:16px;padding:12px 12px 8px;font-size:13px;font-weight:700;color:var(--muted);border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
-.trow2 .h{color:var(--accent-text);font-weight:700}
-.trow2 b{font-size:17px;overflow-wrap:anywhere}
 .def{font-size:12px;font-weight:700;padding:2px 9px;border-radius:10px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .m .stabs{scroll-padding:0 20px}
 .stabs.fade{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
@@ -682,10 +681,20 @@ svg.fc.tint .mo{stroke:var(--mc)}
 .emgrid button .em{font-size:24px}
 .emgrid button[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent);background:var(--surface)}
 .emgrid button.none{font-size:13px;font-weight:700;color:var(--muted)}
-.cgrid{display:flex;flex-wrap:wrap;gap:8px}
-.cgrid button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;border-radius:22px;border:1.5px solid var(--field);background:var(--surface);font-weight:600;font-size:15px}
-.cgrid button .jdot{width:18px;height:18px}
-.cgrid button[aria-checked="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-weight:700}
+/* any-emoji field */
+.emc{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.emc label{font-weight:600;font-size:15px;color:var(--text)}
+.inp.emin{width:76px;min-height:48px;padding:0;justify-content:center;flex:none}
+.inp.emin input{text-align:center;font:26px/46px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;height:46px;width:100%}
+.inp.emin input::placeholder{opacity:.45}
+.inp.emin.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent)}
+/* date range */
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.dr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:12px}
+.dr .inp{min-height:46px;padding:0 12px;gap:8px;font-variant-numeric:tabular-nums;font-size:15px;text-align:left}
+.dr .inp svg.i{width:18px;height:18px;color:var(--accent-text)}
+.dr .inp .ph{color:var(--muted)}
+.dr .to{color:var(--muted)}
 .dialog .radio{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;border:1.5px solid var(--field);margin-bottom:10px}
 .dialog .radio[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
 .dialog .radio .r{width:22px;height:22px;border-radius:50%;border:2px solid var(--field);flex:none;margin-top:2px;display:grid;place-items:center}
@@ -747,11 +756,11 @@ svg.fc.tint .mo{stroke:var(--mc)}
 </svg>
 
 <div class="bar">
-  <h1>Alkony: 016 filters and tag management</h1>
+  <h1>Alkony: 016 filters</h1>
   <label>Screen <select id="s"></select></label>
   <label>Size <select id="d"><option value="m">390 mobile</option><option value="1280">1280 desktop</option><option value="1440">1440 desktop</option></select></label>
   <label>Theme <select id="t"><option value="dark">dark</option><option value="light">light</option></select></label>
-  <p>Waiting for the owner. 0.6, part 2: filters on the timeline and in search (journal through the pill from 015 variant A, tags, mood, favourites only), active filter chips, empty states, and tag management. Tags: every selected tag must be on the entry (AND, recommended; fsheetor shows an AND / OR switch). Several moods match any of them (an entry has one mood). Filters only narrow, so they combine. Tag management: tmA (Settings > Címkék tab, recommended) or tmB (its own page from the filter sheet). Renaming a tag onto an existing name merges the two.</p>
+  <p>Waiting for the owner (round 2, after D-71). 0.6, part 2: filters on the timeline and in search. The journal comes from the pill in the header; the filter sheet holds the date range (presets this week, this month, this year, or an own from / to), mood (one or more faces, any of them matches), favourites only and "with a recording". Every filter narrows the list. A "has photos" filter comes with photos in 0.7.</p>
 </div>
 <div class="stage"><div id="frame"></div></div>
 
@@ -781,12 +790,12 @@ const moodPick=sel=>`<div class="moodA" role="radiogroup" aria-label="Hangulat">
 const J={
   sz:{n:'Személyes',e:'🌿',en:'Levél',c:'moss',cn:'Moha',k:31,def:1,last:'ma'},
   al:{n:'Álmok',e:'🌙',en:'Hold',c:'lav',cn:'Levendula',k:12,last:'ma'},
-  mu:{n:'Munka',e:'💼',en:'Aktatáska',c:'sea',cn:'Tenger',k:5,last:'hétfő'},
+  mu:{n:'Munka',e:null,en:'Aktatáska',c:'sea',cn:'Tenger',k:5,last:'hétfő'},
   gy:{n:'Gyereknevelési megfigyelések',e:'🧸',en:'Mackó',c:'amber',cn:'Borostyán',k:0},
 };
 const JALL={n:'Minden napló',k:48,all:1,last:'ma'};
 const JIDS=['sz','al','mu','gy'];
-const jmark=j=>j.all?ic('stack'):JV==='emoji'?`<span class="em" aria-hidden="true">${j.e}</span>`:JV==='colour'?`<span class="jdot" style="--jc:var(--c-${j.c})" aria-hidden="true"></span>`:ic('book');
+const jmark=j=>j.all?ic('stack'):JV==='emoji'&&j.e?`<span class="em" aria-hidden="true">${j.e}</span>`:JV==='colour'?`<span class="jdot" style="--jc:var(--c-${j.c})" aria-hidden="true"></span>`:ic('book');
 const count=k=>k===0?'Üres':`${k} bejegyzés`;
 const jpill=(j,open)=>`<button class="jpill" aria-haspopup="dialog" aria-expanded="${!!open}" aria-label="Napló: ${j.n}. Másik napló választása"><span class="jb">${jmark(j)}</span><span class="jn">${j.n}</span>${ic('down')}</button>`;
 const jopt=(j,cur,o={})=>`<button class="jopt${o.kf?' kf':''}" role="radio" aria-checked="${!!cur}"${o.dis?' aria-disabled="true"':''}><span class="jic">${jmark(j)}</span><span class="jt"><b>${j.n}</b><small>${o.small||count(j.k)}</small></span><span class="ck">${ic('check')}</span></button>`;
@@ -819,9 +828,9 @@ const E=[
 ];
 const days=(jid)=>E.map(([d,items])=>[d,items.filter(x=>!jid||x.j===jid)]).filter(([,items])=>items.length);
 const meta=(x,o={})=>`<div class="meta">${ic(x.i)}${x.t}${x.v?'<span class="mp">'+SEP+moodMark(x.v)+'</span>':''}${o.showJ?'<span class="mp">'+jm(J[x.j])+'</span>':''}${!o.starBtn&&x.f?favMark:''}</div>`;
-const card=(x,o={})=>`<div class="card${o.starBtn?' sb':''}">${meta(x,o)}<p class="ex">${x.ex}</p>${ctags(x.tags)}${o.starBtn?`<button class="cstar" aria-pressed="${!!x.f}" aria-label="Kedvenc">${ic(x.f?'starf':'star')}</button>`:''}</div>`;
+const card=(x,o={})=>`<div class="card${o.starBtn?' sb':''}">${meta(x,o)}<p class="ex">${x.ex}</p>${o.starBtn?`<button class="cstar" aria-pressed="${!!x.f}" aria-label="Kedvenc">${ic(x.f?'starf':'star')}</button>`:''}</div>`;
 const timeline=(jid,o={})=>days(jid).map(([d,items])=>`<h2 class="day">${d}</h2>${items.map(x=>card(x,o)).join('')}`).join('');
-const row=(x,cur,o={})=>`<a class="row" href="#"${cur?' aria-current="true"':''}>${meta(x,o)}<p class="ex">${x.ex}</p>${ctags(x.tags)}</a>`;
+const row=(x,cur,o={})=>`<a class="row" href="#"${cur?' aria-current="true"':''}>${meta(x,o)}<p class="ex">${x.ex}</p></a>`;
 const rowsD=(jid,o={},first)=>days(jid).slice(0,2).map(([d,items],di)=>`<h2 class="day">${d}</h2>${items.map((x,ii)=>{const cur=di===0&&ii===0;return row(cur&&first?{...x,...first}:x,cur,o);}).join('')}`).join('');
 
 const date='2026. november 26., csütörtök';
@@ -831,86 +840,61 @@ const recMore=`<button class="icbtn more" aria-label="Felvétel műveletei" aria
 const doneCard=`<div class="rcard"><div class="player">${play}<div class="track"><i style="width:0%"></i></div><span class="time">0:00 / 1:48</span>${recMore}</div><p class="tr">${textA}</p><div class="tag"><span>Magyar</span><span>20:42</span><span class="mdl">${ic('chip')}<span class="vh">Modell: </span>Turbo</span><button class="btn text">${ic('pen',18)}Átirat szerkesztése</button></div></div>`;
 const addRow=`<div class="addrow"><button class="add">${ic('mic')}Újabb felvétel</button><button class="add">${ic('upload')}Hangfájl feltöltése</button></div>`;
 
-/* ================= Filters (timeline + search) ================= */
-const TAGS=[['költözés',12],['család',8],['Anna',6],['munka',5],['futás',4],['iskola',3],['egészségbiztosítás',2],['munkahelyváltoztatás',1]];
-const topt=(t,n,on)=>`<button class="topt" role="checkbox" aria-checked="${!!on}"><span class="ck">${ic('check')}</span><span class="h" aria-hidden="true">#</span><span class="tn">${t}</span><small><span class="vh">, </span>${n}</small></button>`;
+/* ================= Filters (timeline + search): journal pill, date range, mood, favourites, has audio ================= */
+const PRESETS=()=>[L('Bármikor','Any time'),L('Ez a hét','This week'),L('Ez a hónap','This month'),L('Ez az év','This year')];
+const RANGES=[[null,null],['2026. 11. 23.','2026. 11. 29.'],['2026. 11. 01.','2026. 11. 30.'],['2026. 01. 01.','2026. 12. 31.']];
+const radioChip=(t,on)=>`<button class="topt" role="radio" aria-checked="${!!on}"><span class="ck">${ic('check')}</span><span class="tn">${t}</span></button>`;
+const dfield=(lab,val,ph)=>`<button class="inp" aria-label="${lab}: ${val||L('nincs megadva','not set')}">${val?`<span>${val}</span>`:`<span class="ph">${ph}</span>`}</button>`;
 const moodMulti=sel=>`<div class="moodA multi" role="group" aria-labelledby="fmh">${[1,2,3,4,5].map(v=>`<button role="checkbox" aria-checked="${sel.includes(v)}"><span class="ckb">${ic('check')}</span>${face(v,sel.includes(v)?'on':'')}<span>${WORDS()[v]}</span></button>`).join('')}</div>`;
-const fpanel=(id,o={})=>()=>{EN=!!o.en;const n=o.count??1;const h=`<div class="sh-h"><h2 id="${id}">${L('Szűrés','Filter')}</h2><button class="icbtn" aria-label="${L('Bezárás','Close')}">${ic('x')}</button></div>
-  <section class="fsec" aria-labelledby="${id}t"><div class="sh-h"><h3 id="${id}t">${L('Címkék','Tags')}</h3>${o.manage?`<button class="btn text" style="min-height:44px;padding:0 6px;font-size:15px">${ic('pen',18)}Címkék kezelése</button>`:''}</div>
-   ${o.or?`<div style="margin:6px 0 12px">${seg(L('Címkék egyezése','Tag match'),[L('Mindegyik címke','All tags'),L('Bármelyik címke','Any tag')],0,'small')}</div>`:`<p class="hint">${L('Csak azok a bejegyzések, amelyeken minden kijelölt címke rajta van.','Only entries that have every selected tag.')}</p>`}
-   <div class="fsearch"><div class="inp">${ic('search',20)}<input placeholder="${L('Címke keresése','Search tags')}" aria-label="${L('Címke keresése','Search tags')}"></div></div>
-   <div class="topts">${TAGS.map(([t,c])=>topt(t,c,(o.tags||['költözés','család']).includes(t))).join('')}</div></section>
+const ftog=(id,icon,label,on)=>`<div class="ftog"><span class="fl2" id="${id}">${ic(icon)}${label}</span><button class="toggle" role="switch" aria-checked="${!!on}" aria-labelledby="${id}"></button></div>`;
+const fpanel=(id,o={})=>()=>{EN=!!o.en;const n=o.count??4;const p=o.preset??0;const [from,to]=p<0?[o.from,o.to]:RANGES[p];
+  const h=`<div class="sh-h"><h2 id="${id}">${L('Szűrés','Filter')}</h2><button class="icbtn" aria-label="${L('Bezárás','Close')}">${ic('x')}</button></div>
+  <section class="fsec" aria-labelledby="${id}d"><h3 id="${id}d">${L('Időszak','Date')}</h3><p class="hint">${L('A bejegyzés napja szerint.','By the day the entry is about.')}</p>
+   <div class="presets" role="radiogroup" aria-labelledby="${id}d">${PRESETS().map((t,i)=>radioChip(t,i===p)).join('')}</div>
+   <div class="dr">${dfield(L('Ettől','From'),from,L('Ettől','From'))}<span class="to" aria-hidden="true">–</span>${dfield(L('Eddig','To'),to,L('Eddig','To'))}</div></section>
   <section class="fsec" aria-labelledby="fmh"><h3 id="fmh">${L('Hangulat','Mood')}</h3><p class="hint">${L('Egy vagy több hangulat.','One or more moods.')}</p>${moodMulti(o.mood||[])}</section>
-  <section class="fsec"><div class="ftog"><span class="fl2" id="${id}f">${ic('starf')}${L('Csak a kedvencek','Favourites only')}</span><button class="toggle" role="switch" aria-checked="${!!o.fav}" aria-labelledby="${id}f"></button></div></section>
-  <div class="actions"><button class="btn block">${L(n+' bejegyzés mutatása','Show '+n+' entries')}</button><button class="btn line block">${L('Szűrők törlése','Clear filters')}</button></div>`;EN=false;return h;};
+  <section class="fsec">${ftog(id+'f','starf',L('Csak a kedvencek','Favourites only'),o.fav)}<div style="height:12px"></div>${ftog(id+'a','mic',L('Csak hangfelvétellel','Only with a recording'),o.audio)}</section>
+  <div class="actions"><button class="btn block">${L(n+' bejegyzés mutatása','Show '+n+(n===1?' entry':' entries'))}</button><button class="btn line block">${L('Szűrők törlése','Clear filters')}</button></div>`;EN=false;return h;};
 const fsheet=(id,o)=>()=>sheet(id,fpanel(id,o)(),{cls:'sheet'});
 const fpop=(id,o)=>()=>pop(id,fpanel(id,o)(),'wide');
 
-const rmF=t=>`Szűrő eltávolítása: ${t}`;
-const fchip=(inner,label)=>`<span class="tg fc2"><span class="fcl">${inner}</span><button class="rm" aria-label="${rmF(label)}">${ic('x')}</button></span>`;
-const chipTag=t=>tg(t,{rmLabel:rmF('#'+t)});
+const fchip=(inner,label)=>`<span class="tg fc2"><span class="fcl">${inner}</span><button class="rm" aria-label="Szűrő eltávolítása: ${label}">${ic('x')}</button></span>`;
 const chipFav=fchip(`${ic('starf')}Kedvencek`,'Kedvencek');
+const chipAudio=fchip(`${ic('mic')}Hangfelvétellel`,'Hangfelvétellel');
+const chipDate=t=>fchip(`${ic('cal')}${t}`,t);
 const chipMood=vs=>fchip(`${vs.map(v=>face(v,'tint')).join('')}<span>Hangulat: ${vs.map(v=>WORDS()[v]).join(', ')}</span>`,'Hangulat');
 const active=chips=>`<div class="active" role="group" aria-label="Aktív szűrők">${chips}<button class="btn text">Összes törlése</button></div>`;
 const tlf=(pred,o={showJ:1})=>E.map(([d,items])=>[d,items.filter(pred)]).filter(([,i])=>i.length).map(([d,items])=>`<h2 class="day">${d}</h2>${items.map(x=>card(x,o)).join('')}`).join('');
 const tlPage=(label,o)=>({label,nav:'ido',tabs:1,side:1,rec:1,overM:o.overM,
   body:()=>`<h1 class="title">Idővonal</h1>${tools(o.j||JALL,{n:o.n,fopen:o.fopen,pop:o.pop})}${o.after?o.after():''}`});
+const inWeek=x=>!x.t.startsWith('19:20');
 
-S.fsheet=tlPage('Filter: the filter sheet (tags, mood, favourites); bottom sheet on phone, popover on desktop',{fopen:1,
-  pop:fpop('fp',{}),overM:fsheet('fs',{}),after:()=>tlf(()=>true)});
-S.factive=tlPage('Filter: active filter chips on the timeline (one tag), "Összes törlése"',{n:1,
-  after:()=>active(chipTag('költözés'))+`<p class="count" role="status">2 bejegyzés</p>`+tlf(x=>x.tags.includes('költözés'))});
+S.fsheet=tlPage('Filter sheet: date preset "Ez a hét" and "Csak hangfelvétellel" (sheet on phone, popover on desktop)',{fopen:1,
+  pop:fpop('fp',{preset:1,audio:1}),overM:fsheet('fs',{preset:1,audio:1}),after:()=>tlf(()=>true)});
+S.fcustom=tlPage('Filter sheet: own date range (no preset), mood picked',{fopen:1,
+  pop:fpop('fp2',{preset:-1,from:'2026. 11. 01.',to:'2026. 11. 22.',mood:[5],count:1}),overM:fsheet('fs2',{preset:-1,from:'2026. 11. 01.',to:'2026. 11. 22.',mood:[5],count:1}),after:()=>tlf(()=>true)});
+S.factive=tlPage('Filter: active chips (this week, with a recording) and "Összes törlése"',{n:2,
+  after:()=>active(chipDate('Ez a hét')+chipAudio)+`<p class="count" role="status">4 bejegyzés</p>`+tlf(x=>x.i==='mic'&&inWeek(x))});
 S.fmood=tlPage('Filter: mood (Jó, Nagyszerű) plus favourites only',{n:2,
   after:()=>active(chipMood([4,5])+chipFav)+`<p class="count" role="status">2 bejegyzés</p>`+tlf(x=>x.f&&x.v>=4)});
-S.fempty=tlPage('Filter: no result (two tags that never appear together)',{n:2,
-  after:()=>active(chipTag('költözés')+chipTag('iskola'))+`<div class="empty" role="status">${ic('filter')}<h2>Nincs ilyen bejegyzés</h2><p>Egy bejegyzésen sincs rajta egyszerre a #költözés és az #iskola címke.</p><button class="btn sm line">Szűrők törlése</button></div>`});
+S.fempty=tlPage('Filter: no result',{n:3,
+  after:()=>active(chipDate('nov. 1. – nov. 15.')+chipMood([1])+chipFav)+`<div class="empty" role="status">${ic('filter')}<h2>Nincs ilyen bejegyzés</h2><p>Ezekkel a szűrőkkel egy bejegyzés sem egyezik. Próbálj kevesebb szűrőt.</p><button class="btn sm line">Szűrők törlése</button></div>`});
 S.ffavempty=tlPage('Filter: favourites only, but no favourites yet',{n:1,
   after:()=>active(chipFav)+`<div class="empty" role="status">${ic('star')}<h2>Még nincs kedvenced</h2><p>Egy bejegyzés tetején a csillaggal jelölheted meg, amit később gyorsan meg akarsz találni.</p><button class="btn sm line">Szűrők törlése</button></div>`});
-S.fsheetor=tlPage('Filter variant: switch between "all tags" (AND) and "any tag" (OR)',{fopen:1,
-  pop:fpop('fp2',{or:1}),overM:fsheet('fs2',{or:1}),after:()=>tlf(()=>true)});
 S.fsheeten=tlPage('Filter sheet in English (text length check)',{fopen:1,
-  pop:fpop('fp3',{en:1,tags:[],mood:[4,5],fav:1,count:2}),overM:fsheet('fs3',{en:1,tags:[],mood:[4,5],fav:1,count:2}),after:()=>tlf(()=>true)});
+  pop:fpop('fp3',{en:1,preset:2,mood:[4,5],fav:1,count:2}),overM:fsheet('fs3',{en:1,preset:2,mood:[4,5],fav:1,count:2}),after:()=>tlf(()=>true)});
 
 /* search */
 const sbox=q=>`<div class="sbox"><div class="inp focus">${ic('search')}<input type="search" value="${q}" aria-label="Keresés"><button class="x" aria-label="Keresés törlése">${ic('x',18)}</button></div></div>`;
-const hit=(x,src,txt)=>`<div class="card hit"><div class="meta">${ic(x.i)}${x.d}<span class="mp">${jm(J[x.j])}</span><span class="src" style="margin-left:auto">${src}</span></div><p class="ex">${txt}</p>${ctags(x.tags)}</div>`;
+const hit=(x,src,txt)=>`<div class="card hit"><div class="meta">${ic(x.i)}${x.d}<span class="mp">${jm(J[x.j])}</span><span class="src" style="margin-left:auto">${src}</span></div><p class="ex">${txt}</p></div>`;
 const spaced=h=>`<div style="margin-top:14px">${h}</div>`;
-S.fsearch={label:'Filter in search: same pill and filter button, active chip, results',nav:'kereses',tabs:1,side:1,rec:1,
-  body:()=>`<h1 class="title">Keresés</h1>${sbox('költözés')}${spaced(tools(JALL,{n:1}))}${active(chipTag('család'))}<p class="count" role="status">2 találat</p>
-  ${hit({i:'mic',d:'2026. nov. 26., 20:42',j:'sz',tags:['költözés','család','Anna']},'átirat','Ma reggel korán keltem, és megint eszembe jutott a <mark>költözés</mark>. Szerintem készen állok rá, csak még el kell mondanom a szüleimnek.')}
-  ${hit({i:'pen',d:'2026. nov. 14., 17:15',j:'sz',tags:['család']},'szöveg','Anyáékkal a <mark>költözésről</mark> beszélgettünk, szerintük jövő tavasz lenne a jó időpont.')}`};
-S.fsearchempty={label:'Filter in search: no result because of the filters',nav:'kereses',tabs:1,side:1,rec:1,
+S.fsearch={label:'Search with filters: same pill and filter button, active chip, results',nav:'kereses',tabs:1,side:1,rec:1,
+  body:()=>`<h1 class="title">Keresés</h1>${sbox('költözés')}${spaced(tools(JALL,{n:1}))}${active(chipAudio)}<p class="count" role="status">2 találat</p>
+  ${hit({i:'mic',d:'2026. nov. 26., 20:42',j:'sz'},'átirat','Ma reggel korán keltem, és megint eszembe jutott a <mark>költözés</mark>. Szerintem készen állok rá, csak még el kell mondanom a szüleimnek.')}
+  ${hit({i:'mic',d:'2026. nov. 23., 08:05',j:'mu'},'átirat','Reggeli gondolatok a <mark>költözésről</mark>, még nem mondtam el senkinek a munkahelyen.')}`};
+S.fsearchempty={label:'Search with filters: no result because of the filters',nav:'kereses',tabs:1,side:1,rec:1,
   body:()=>`<h1 class="title">Keresés</h1>${sbox('hajóút')}${spaced(tools(J.mu,{n:1}))}${active(chipFav)}
   <div class="empty" role="status">${ic('search')}<h2>Nincs találat ezekkel a szűrőkkel</h2><p>Szűrők nélkül, minden naplóban 3 találat van.</p><button class="btn sm line">Keresés szűrők nélkül</button></div>`};
-
-/* ================= Tag management ================= */
-const TABS=[['general','Általános'],['journals','Naplók'],['tags','Címkék'],['transcription','Átírás'],['users','Felhasználók'],['account','Fiók']];
-const stabs=(cur,basic)=>`<nav class="stabs${basic?'':' fade'}" aria-label="Beállítások">${TABS.filter(([k])=>!basic||!['transcription','users'].includes(k)).map(([k,l])=>`<a href="/settings/${k}"${k===cur?' aria-current="page"':''}>${l}</a>`).join('')}</nav>`;
-const TL=[['költözés',12],['család',8],['Anna',6],['munka',5],['futás',4],['költözködés',3],['iskola',3],['egészségbiztosítás',2],['munkahelyváltoztatás',1]];
-const trow=([t,n])=>`<button class="urow trow2" aria-label="${t} címke szerkesztése"><span class="ui"><b><span class="h" aria-hidden="true">#</span>${t}</b>${M?`<span class="uc">${n} bejegyzés</span>`:''}</span>${M?'':`<span class="uc">${n} bejegyzés</span>`}${ic('next')}</button>`;
-const tagList=()=>`<div class="uhead"><p>Az átnevezés és a törlés minden bejegyzésedre hat. Ha egy címkét egy már meglévő nevére nevezel át, a kettő összevonódik.</p></div>
-  <div class="fsearch"><div class="inp">${ic('search',20)}<input placeholder="Címke keresése" aria-label="Címke keresése"></div></div>
-  <div class="ulist">${M?'':`<div class="tth" aria-hidden="true"><span>Címke</span><span>Bejegyzések</span><span></span></div>`}${TL.map(trow).join('')}</div>`;
-const tmPage=(label,over,basic)=>({label,nav:'beall',tabs:1,side:1,rec:1,over,
-  body:()=>`<h1 class="title st">Beállítások</h1>${stabs('tags',basic)}${tagList()}`});
-const dlg=(id,inner,alert)=>()=>sheet(id,inner,{cls:'wide',alert});
-S.tmA=tmPage('Tags tmA (recommended): Settings > Címkék tab, basic user (4 tabs)',null,1);
-S.tmAadmin=tmPage('Tags tmA: same tab for an admin (6 tabs, the row scrolls on phone)');
-S.tmArename=tmPage('Tags: rename (typing the name of an existing tag)',dlg('tr',`<h2 id="tr">Címke szerkesztése</h2><p>#költözködés · 3 bejegyzés</p>
-  <div class="field" style="margin-top:16px"><label for="tn">Név</label><div class="inp focus"><input id="tn" value="költözés"></div><p class="hint">Ha már van ilyen nevű címke, a kettőt összevonjuk.</p></div>
-  <div class="dz"><button class="btn dangerline">${ic('trash',20)}Címke törlése</button></div>
-  <div class="actions"><button class="btn block">Mentés</button><button class="btn line block">Mégse</button></div>`),1);
-S.tmAmerge=tmPage('Tags: merge confirmation (rename onto an existing tag)',dlg('tm',`<h2 id="tm">Összevonod a két címkét?</h2>
-  <p class="warn">Már van <b>#költözés</b> címke (12 bejegyzés). A <b>#költözködés</b> 3 bejegyzése is ezt kapja, a #költözködés megszűnik.</p>
-  <div class="chips" style="margin-top:16px;align-items:center">${tg('költözködés',{solo:1})}${ic('next')}${tg('költözés',{solo:1})}</div>
-  <div class="actions"><button class="btn block">Összevonás</button><button class="btn line block">Mégse</button></div>`,1),1);
-S.tmAdelete=tmPage('Tags: delete a tag everywhere (entries stay)',dlg('td',`<h2 id="td">Törlöd a #munka címkét?</h2>
-  <p class="warn">5 bejegyzésről kerül le. Maguk a bejegyzések megmaradnak.</p>
-  <div class="actions"><button class="btn danger block">Címke törlése</button><button class="btn line block">Mégse</button></div>`,1),1);
-S.tmBsheet=tlPage('Tags tmB: no Settings tab; "Címkék kezelése" in the filter sheet',{fopen:1,
-  pop:fpop('fp4',{manage:1}),overM:fsheet('fs4',{manage:1}),after:()=>tlf(()=>true)});
-S.tmBpage={label:'Tags tmB: its own Címkék page (opened from the filter sheet)',nav:'ido',tabs:1,side:1,rec:1,
-  body:()=>`<button class="back">${ic('back')}Idővonal</button><h1 class="title" style="margin-top:0">Címkék</h1>${tagList()}`};
 /* ---- render (same as 011, plus phone-only / desktop-only overlays and a sidebar extra) ---- */
 const NAV=[['ma','home','Ma'],['ido','list','Idővonal'],['kereses','search','Keresés'],['beall','gear','Beállítások']];
 function render(id,dev,theme){

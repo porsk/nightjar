@@ -12,7 +12,7 @@ A self-hosted journal you can talk to. Hungarian + English, transcribed offline 
 | Transcription | Offline, background, editable, HU / EN / auto | M1 |
 | Find | Timeline, search that finds any part of a word, accents optional | M1 |
 | Accounts | Settings tabs, light / dark switch, users managed by an admin, change password | 0.5 |
-| Find | Mood (0.5); manual tags, filters, multiple journals, favourites (0.6); calendar (0.8) | M2 |
+| Find | Mood (0.5); filters, multiple journals, favourites (0.6); calendar (0.8); manual tags later (backlog, D-71) | M2 |
 | Reflect | Prompts, look-backs, gentle stats | M2 (0.8) |
 | AI (opt-in) | Claude or Ollama suggest summary, tags, people, places | M3 |
 | MCP (opt-in) | Claude reads (then writes) your journal with an access token | M3 |
@@ -51,7 +51,7 @@ A self-hosted journal you can talk to. Hungarian + English, transcribed offline 
 |---|---|---|
 | M0 | Foundations | Spikes reported, test harness, Docker image, CI publishes `edge`, design + M1 specs approved |
 | M1 | Speak and keep | Setup, login, text + voice entries, upload audio, timeline, search, settings, HU/EN, logs/health/metrics |
-| M2 | Journaling | In releases (D-66): 0.5 settings tabs, light / dark, users, mood, download; 0.6 journals, tags, favourites; 0.7 photos; 0.8 calendar + stats, look-backs, prompts |
+| M2 | Journaling | In releases (D-66): 0.5 settings tabs, light / dark, users, mood, download; 0.6 journals, favourites, filters; 0.7 photos; 0.8 calendar + stats, look-backs, prompts |
 | M3 | AI and MCP | Claude/Ollama suggestions, MCP server with tokens |
 | M4 | Offline capture, then 1.0 | Offline recording queue, hardening, 1.0 release |
 
