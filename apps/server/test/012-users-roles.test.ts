@@ -11,6 +11,7 @@ import {
   accounts,
   cloudCopies,
   entries,
+  journals,
   recordings,
   sessions,
   transcripts,
@@ -65,7 +66,13 @@ describe('012-users-roles: user management API against a real Postgres', () => {
   const create = (
     app: App,
     caller: { cookie: string },
-    body: Partial<{ name: string; username: string; isAdmin: boolean; password: string }> = {},
+    body: Partial<{
+      name: string
+      username: string
+      isAdmin: boolean
+      password: string
+      uiLanguage: unknown
+    }> = {},
   ) =>
     app.call(caller, 'POST', usersPath, {
       name: 'Carol',
@@ -178,6 +185,44 @@ describe('012-users-roles: user management API against a real Postgres', () => {
         username: 'bence.k',
         isAdmin: false,
       })
+    })
+
+    it('AC-26: the picked language is the new user language and names the default journal', async () => {
+      const app = await launch()
+      const journalNames = async (userId: string) =>
+        (await database.db.select().from(journals).where(eq(journals.userId, userId))).map(
+          (journal) => journal.name,
+        )
+      const hu = await create(app, app.alice, { username: 'hu.user', uiLanguage: 'hu' })
+      expect(hu.statusCode).toBe(201)
+      const huId = hu.json<{ id: string }>().id
+      expect((await rowOf(huId))?.uiLanguage).toBe('hu')
+      expect(await journalNames(huId)).toEqual(['Napló'])
+      const en = await create(app, app.alice, { username: 'en.user', uiLanguage: 'en' })
+      const enId = en.json<{ id: string }>().id
+      expect((await rowOf(enId))?.uiLanguage).toBe('en')
+      expect(await journalNames(enId)).toEqual(['Journal'])
+    })
+
+    it('AC-26: a missing language falls back to the language of the admin who creates the user', async () => {
+      const app = await launch()
+      await database.db.update(users).set({ uiLanguage: 'hu' }).where(eq(users.id, app.alice.id))
+      const response = await create(app, app.alice)
+      const id = response.json<{ id: string }>().id
+      expect((await rowOf(id))?.uiLanguage).toBe('hu')
+      const names = await database.db.select().from(journals).where(eq(journals.userId, id))
+      expect(names.map((journal) => journal.name)).toEqual(['Napló'])
+    })
+
+    it('AC-26: an invalid language answers 400 and creates nothing', async () => {
+      const app = await launch()
+      const total = (await database.db.select().from(users)).length
+      for (const uiLanguage of ['de', '', null, 1]) {
+        const response = await create(app, app.alice, { uiLanguage })
+        expect(response.statusCode, String(uiLanguage)).toBe(400)
+        expect(response.json()).toMatchObject({ error: { code: 'invalid_request' } })
+      }
+      expect(await database.db.select().from(users)).toHaveLength(total)
     })
 
     it('AC-6: the admin role makes an admin', async () => {

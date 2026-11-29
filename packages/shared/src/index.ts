@@ -118,6 +118,7 @@ export const createUserSchema = z.strictObject({
   username: usernameSchema,
   isAdmin: z.boolean(),
   password: passwordSchema,
+  uiLanguage: languageSchema.optional(),
 })
 export type CreateUser = z.infer<typeof createUserSchema>
 

@@ -153,14 +153,14 @@ export async function createAccount(uiLanguage: 'hu' | 'en' = 'en') {
   const admin = await signedInBootstrapAdmin()
   const response = await admin.post('/api/v1/admin/users', {
     headers: { 'x-forwarded-for': uniqueIp() },
-    data: { name: adminName, username, isAdmin: true, password },
+    data: { name: adminName, username, isAdmin: true, password, uiLanguage },
   })
   if (response.status() !== 201) {
     throw new Error(`user was not created: ${String(response.status())}`)
   }
   if (uiLanguage !== 'en') {
     await withDatabase((client) =>
-      client.query('update users set ui_language = $1, entry_language = $1 where username = $2', [
+      client.query('update users set entry_language = $1 where username = $2', [
         uiLanguage,
         username,
       ]),

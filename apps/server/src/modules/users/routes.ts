@@ -119,7 +119,7 @@ export function registerUserRoutes(
             username: input.username,
             name: input.name,
             isAdmin: input.isAdmin,
-            uiLanguage: 'en',
+            uiLanguage: input.uiLanguage ?? caller.uiLanguage,
             entryLanguage: 'en',
             timeZone: caller.timeZone,
             theme: 'system',

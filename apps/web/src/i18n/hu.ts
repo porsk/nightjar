@@ -358,6 +358,7 @@ export const hu = {
     createdOn: 'Létrehozva: {{date}}',
     you: 'Te',
     role: { admin: 'Rendszergazda', user: 'Felhasználó' },
+    language: { label: 'Nyelv', hu: 'Magyar', en: 'English' },
     roleHint:
       'A rendszergazda kezeli a felhasználókat és az átírást. Mások bejegyzéseit ő sem látja.',
     rules: {

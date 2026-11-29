@@ -51,7 +51,7 @@ serial.describe('012-users-roles: users tab', () => {
 serial.describe('012-users-roles: managing users', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'one browser is enough')
 
-  test('AC-5: create a user, sign out, sign in as them and land on Home', async ({
+  test('AC-5: create a user, sign out, sign in as them and land on Home. AC-26: the picked language sets their UI and journal name', async ({
     page,
     browser,
   }) => {
@@ -62,6 +62,9 @@ serial.describe('012-users-roles: managing users', () => {
     await dialog.getByLabel('Name', { exact: true }).fill('Bence')
     await dialog.getByLabel('Username').fill(' Bence.K ')
     await dialog.getByLabel('Starting password').fill('starting pass')
+    const language = dialog.getByRole('radiogroup', { name: 'Language' })
+    await expect(language.getByRole('radio', { name: 'English' })).toBeChecked()
+    await language.getByRole('radio', { name: 'Magyar' }).click({ force: true })
     await dialog.getByRole('button', { name: 'Create' }).click()
     await expect(page.getByRole('button', { name: 'Edit Bence' })).toBeVisible()
 
@@ -69,6 +72,8 @@ serial.describe('012-users-roles: managing users', () => {
     const bencePage = await other.newPage()
     await signInAs(bencePage, 'bence.k', 'starting pass')
     await expect(bencePage.getByRole('heading', { level: 1 })).toContainText('Bence')
+    await bencePage.goto('/settings/journals')
+    await expect(bencePage.getByRole('button', { name: 'Napló szerkesztése' })).toBeVisible()
     await other.close()
   })
 
