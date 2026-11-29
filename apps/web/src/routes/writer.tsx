@@ -52,6 +52,7 @@ function Writer({ initial }: { initial: Entry | undefined }) {
   useEffect(() => {
     journalRef.current = journalId
   }, [journalId])
+  const savedJournal = useRef(initial?.journalId)
   const saved = useRef({ text: initial?.bodyMd, day: initial?.entryDate, mood: initial?.mood })
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
@@ -73,17 +74,24 @@ function Writer({ initial }: { initial: Entry | undefined }) {
           ...(journalRef.current ? { journalId: journalRef.current } : {}),
         })
         entryId.current = created.id
+        savedJournal.current = created.journalId
         queryClient.setQueryData(entryQuery(created.id).queryKey, created)
         if (mounted.current && !leaving.current)
           void navigate(`/entries/${created.id}/edit`, { replace: true })
       } else {
+        const movedTo =
+          isNew && journalRef.current && journalRef.current !== savedJournal.current
+            ? journalRef.current
+            : undefined
         const changes = {
+          ...(movedTo ? { journalId: movedTo } : {}),
           ...(draft.text !== saved.current.text ? { bodyMd: draft.text } : {}),
           ...(draft.day !== saved.current.day ? { entryDate: draft.day } : {}),
           ...(draft.mood !== saved.current.mood ? { mood: draft.mood } : {}),
         }
         if (Object.keys(changes).length === 0) return true
         queryClient.setQueryData(entryQuery(id).queryKey, await updateEntry(id, changes))
+        if (movedTo) savedJournal.current = movedTo
       }
       saved.current = { text: draft.text, day: draft.day, mood: draft.mood }
       setStatus({ kind: 'saved', time: clockTime(new Date(), timeZone, i18n.language) })
@@ -193,6 +201,7 @@ function Writer({ initial }: { initial: Entry | undefined }) {
                   onPick={(id) => {
                     setPickedJournal(id)
                     journalRef.current = id
+                    change({})
                     setPicking(false)
                   }}
                 />
