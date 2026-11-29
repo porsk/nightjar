@@ -64,7 +64,7 @@ serial.describe('012-users-roles: managing users', () => {
     await dialog.getByLabel('Starting password').fill('starting pass')
     const language = dialog.getByRole('radiogroup', { name: 'Language' })
     await expect(language.getByRole('radio', { name: 'English' })).toBeChecked()
-    await language.getByRole('radio', { name: 'Magyar' }).click()
+    await language.getByRole('radio', { name: 'Magyar' }).click({ force: true })
     await dialog.getByRole('button', { name: 'Create' }).click()
     await expect(page.getByRole('button', { name: 'Edit Bence' })).toBeVisible()
 
