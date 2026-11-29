@@ -58,6 +58,7 @@ describe('017-filters: unit', () => {
         new URLSearchParams('when=decade&from=nope&to=2026-13-40&mood=0,9,x&fav=yes&audio=2'),
       ),
     ).toEqual({})
+    expect(readFilters(new URLSearchParams('from=2026-02-31&to=2026-02-30'))).toEqual({})
     expect(readFilters(new URLSearchParams('from=2026-11-20&to=2026-11-10'))).toEqual({
       from: '2026-11-10',
       to: '2026-11-20',

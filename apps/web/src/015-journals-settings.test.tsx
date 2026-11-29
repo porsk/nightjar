@@ -322,7 +322,7 @@ describe('015-journals: Settings > Journals', () => {
       ).toBeInTheDocument()
       expect(
         within(dialog).getByRole('radio', { name: /Move them to another journal/ }),
-      ).toHaveAttribute('aria-checked', 'true')
+      ).toBeChecked()
       expect(within(dialog).getByLabelText('Move them to:')).toHaveValue('j1')
       await user.click(within(dialog).getByRole('button', { name: 'Delete journal' }))
       await waitFor(() => {
@@ -353,6 +353,23 @@ describe('015-journals: Settings > Journals', () => {
           mode: 'delete',
           confirmName: 'DreaMS',
         })
+      })
+    })
+
+    it('AC-25: deleting the current journal clears it in the session and focus goes back to New journal', async () => {
+      stubApi({
+        ...signedInIn('j2'),
+        ...journalsRoute(),
+        'DELETE /api/v1/journals/j2': () => new Response(null, { status: 204 }),
+      })
+      const user = userEvent.setup()
+      renderApp('/settings/journals')
+      await user.click(await row('Dreams'))
+      await user.click(await screen.findByRole('button', { name: 'Delete journal' }))
+      const dialog = await screen.findByRole('alertdialog')
+      await user.click(within(dialog).getByRole('button', { name: 'Delete journal' }))
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'New journal' })).toHaveFocus()
       })
     })
 

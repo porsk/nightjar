@@ -2703,14 +2703,12 @@ svg.fc.tint .mo {
 }
 
 .dialog .radio {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
   padding: 12px 14px;
   border-radius: 16px;
   border: 1.5px solid var(--field);
   margin-bottom: 10px;
   color: var(--text);
+  display: block;
 }
 
 .dialog .radio[data-checked='true'] {
@@ -2741,14 +2739,20 @@ svg.fc.tint .mo {
   background: var(--accent-text);
 }
 
-.dialog .radio .rtext {
-  display: block;
-  border-radius: 8px;
+.dialog .radio .rlabel {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
 }
 
-.dialog .radio .rtext:focus-visible {
+.dialog .radio:has(input:focus-visible) {
   outline: 3px solid var(--accent);
-  outline-offset: 4px;
+  outline-offset: 2px;
+}
+
+.dialog .radio .rmore {
+  margin: 10px 0 0 34px;
 }
 
 .dialog .radio b {

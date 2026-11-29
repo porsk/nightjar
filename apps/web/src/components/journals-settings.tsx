@@ -6,7 +6,7 @@ import {
   type Journal,
 } from '@nightjar/shared/journals'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, useState, type KeyboardEvent, type SubmitEvent } from 'react'
+import { useId, useRef, useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createJournal, deleteJournal, journalsQuery, meQuery, updateJournal } from '../api.ts'
 import { refreshJournals } from '../journals.ts'
@@ -280,24 +280,16 @@ function DeleteJournalDialog({
           : { mode: 'delete', confirmName: typed },
       ),
     onSuccess: async () => {
+      queryClient.setQueryData(meQuery.queryKey, (me) =>
+        me?.currentJournalId === journal.id ? { ...me, currentJournalId: null } : me,
+      )
       onDone()
       await refreshJournals(queryClient)
-      await queryClient.invalidateQueries({ queryKey: meQuery.queryKey })
     },
     onError: (error) => {
       setFailure(errorText(error))
     },
   })
-
-  const choose = (event: KeyboardEvent, value: Mode) => {
-    if (event.key === ' ' || event.key === 'Enter') {
-      event.preventDefault()
-      setMode(value)
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault()
-      setMode(value === 'move' ? 'delete' : 'move')
-    }
-  }
 
   const locked = !empty && mode === 'delete' && !matches
 
@@ -318,72 +310,64 @@ function DeleteJournalDialog({
       </p>
       {empty ? null : (
         <div role="radiogroup" aria-label={t('journals.deleteChoice')} style={{ marginTop: 14 }}>
-          <div
-            className="radio"
-            data-checked={mode === 'move'}
-            onClick={() => {
-              setMode('move')
-            }}
-          >
-            <span className="r" aria-hidden="true" />
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span
-                className="rtext"
-                role="radio"
-                tabIndex={0}
-                aria-checked={mode === 'move'}
-                onKeyDown={(event) => {
-                  choose(event, 'move')
+          <div className="radio" data-checked={mode === 'move'}>
+            <label className="rlabel">
+              <input
+                type="radio"
+                name="journal-delete-mode"
+                className="visually-hidden"
+                checked={mode === 'move'}
+                onChange={() => {
+                  setMode('move')
                 }}
-              >
+              />
+              <span className="r" aria-hidden="true" />
+              <span>
                 <b>{t('journals.deleteMove')}</b>
                 <span className="t">{t('journals.deleteMoveText')}</span>
               </span>
-              {mode === 'move' ? (
-                <span style={{ display: 'block', marginTop: 10 }}>
-                  <label className="fl" htmlFor="journal-target" style={{ fontSize: 14 }}>
-                    {t('journals.deleteMoveTo')}
-                  </label>
-                  <span className="inp sel">
-                    <select
-                      id="journal-target"
-                      value={target}
-                      onChange={(event) => {
-                        setTarget(event.target.value)
-                      }}
-                    >
-                      {others.map((other) => (
-                        <option key={other.id} value={other.id}>
-                          {other.name}
-                        </option>
-                      ))}
-                    </select>
-                    <Icon name="down" />
-                  </span>
+            </label>
+            {mode === 'move' ? (
+              <div className="rmore">
+                <label className="fl" htmlFor="journal-target" style={{ fontSize: 14 }}>
+                  {t('journals.deleteMoveTo')}
+                </label>
+                <span className="inp sel">
+                  <select
+                    id="journal-target"
+                    value={target}
+                    onChange={(event) => {
+                      setTarget(event.target.value)
+                    }}
+                  >
+                    {others.map((other) => (
+                      <option key={other.id} value={other.id}>
+                        {other.name}
+                      </option>
+                    ))}
+                  </select>
+                  <Icon name="down" />
                 </span>
-              ) : null}
-            </span>
+              </div>
+            ) : null}
           </div>
-          <div
-            className="radio dz2"
-            data-checked={mode === 'delete'}
-            onClick={() => {
-              setMode('delete')
-            }}
-          >
-            <span className="r" aria-hidden="true" />
-            <span
-              className="rtext"
-              role="radio"
-              tabIndex={0}
-              aria-checked={mode === 'delete'}
-              onKeyDown={(event) => {
-                choose(event, 'delete')
-              }}
-            >
-              <b>{t('journals.deleteAll')}</b>
-              <span className="t">{t('journals.deleteAllText', counts)}</span>
-            </span>
+          <div className="radio dz2" data-checked={mode === 'delete'}>
+            <label className="rlabel">
+              <input
+                type="radio"
+                name="journal-delete-mode"
+                className="visually-hidden"
+                checked={mode === 'delete'}
+                onChange={() => {
+                  setMode('delete')
+                }}
+              />
+              <span className="r" aria-hidden="true" />
+              <span>
+                <b>{t('journals.deleteAll')}</b>
+                <span className="t">{t('journals.deleteAllText', counts)}</span>
+              </span>
+            </label>
           </div>
         </div>
       )}
@@ -477,6 +461,7 @@ export function JournalsSettings() {
   const wide = useMediaQuery('(min-width: 900px)')
   const journals = useQuery(journalsQuery).data?.journals ?? []
   const [dialog, setDialog] = useState<DialogState>(null)
+  const newButton = useRef<HTMLButtonElement>(null)
   const close = () => {
     setDialog(null)
   }
@@ -490,6 +475,7 @@ export function JournalsSettings() {
       <div className="uhead">
         <p>{t('journals.intro')}</p>
         <button
+          ref={newButton}
           type="button"
           className="btn sm"
           onClick={() => {
@@ -544,7 +530,10 @@ export function JournalsSettings() {
           onCancel={() => {
             setDialog({ kind: 'edit', id: target.id })
           }}
-          onDone={close}
+          onDone={() => {
+            close()
+            setTimeout(() => newButton.current?.focus(), 0)
+          }}
         />
       ) : null}
     </>

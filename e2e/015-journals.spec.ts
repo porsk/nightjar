@@ -236,17 +236,14 @@ test.describe('015-journals: Settings > Journals', () => {
     await page.getByRole('button', { name: 'Edit Dreams' }).click()
     await page.getByRole('button', { name: 'Delete journal' }).click()
     const move = page.getByRole('alertdialog')
-    await expect(move.getByRole('radio', { name: /Move them to another journal/ })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    )
+    await expect(move.getByRole('radio', { name: /Move them to another journal/ })).toBeChecked()
     await move.getByRole('button', { name: 'Delete journal' }).click()
     await expect(page.getByRole('button', { name: 'Edit Dreams' })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Edit Trash' }).click()
     await page.getByRole('button', { name: 'Delete journal' }).click()
     const all = page.getByRole('alertdialog')
-    await all.getByRole('radio', { name: /Delete them with the journal/ }).click()
+    await all.getByRole('radio', { name: /Delete them with the journal/ }).check({ force: true })
     const confirm = all.getByRole('button', { name: 'Delete for good' })
     await expect(confirm).toHaveAttribute('aria-disabled', 'true')
     await all.getByLabel(/To confirm, type the journal's name/).fill('TRASH')

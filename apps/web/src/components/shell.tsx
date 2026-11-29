@@ -32,6 +32,8 @@ export function Shell() {
   useLiveUpdates()
   const { multiple } = useJournals()
   const wide = useMediaQuery('(min-width: 900px)')
+  const headerExtra =
+    pathname !== '/' || (multiple && wide) ? null : multiple ? <JournalPill /> : <TodayDate />
   const focused = focusedPaths.includes(pathname) || pathname.startsWith('/entries/')
   const links = (className?: string) =>
     items.map(({ to, icon, label }) => (
@@ -65,7 +67,7 @@ export function Shell() {
         <div className="col">
           <div className="page-head">
             <Brand />
-            {pathname === '/' ? multiple ? wide ? null : <JournalPill /> : <TodayDate /> : null}
+            {headerExtra}
           </div>
           <Outlet />
         </div>

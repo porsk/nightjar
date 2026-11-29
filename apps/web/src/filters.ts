@@ -1,4 +1,4 @@
-import { todayIn, type EntryFilters, type Mood } from '@nightjar/shared'
+import { entryDateSchema, todayIn, type EntryFilters, type Mood } from '@nightjar/shared'
 import { presetRange, type DatePreset } from '@nightjar/shared/filters'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
@@ -16,10 +16,8 @@ export interface UrlFilters {
 }
 
 const presets: DatePreset[] = ['week', 'month', 'year']
-const day = /^\d{4}-\d\d-\d\d$/
-
 const isDay = (value: string | null): value is string =>
-  value !== null && day.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`))
+  value !== null && entryDateSchema.safeParse(value).success
 
 /** Reads the URL and drops what is unknown or broken. */
 export function readFilters(params: URLSearchParams): UrlFilters {
@@ -89,16 +87,18 @@ export const activeKinds = (filters: UrlFilters) =>
 export function useFilters() {
   const [params, setParams] = useSearchParams()
   const timeZone = useQuery(meQuery).data?.timeZone ?? 'UTC'
+  const today = todayIn(timeZone, new Date())
   const url = useMemo(() => readFilters(params), [params])
   const api = useMemo(
     () => resolveFilters(url, timeZone, new Date()),
-    // a preset is counted again on every visit, so the key is the URL, not the clock
-    [url, timeZone],
+    // today is a key so a tab left open over midnight picks up the new week
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [url, timeZone, today],
   )
   return {
     url,
     api,
-    today: todayIn(timeZone, new Date()),
+    today,
     timeZone,
     set: (next: UrlFilters) => {
       setParams((current) => writeFilters(next, current))
