@@ -6,6 +6,7 @@ import type { Database } from '../../database.ts'
 import type { Logger } from '../../logger.ts'
 import { users } from '../../db/schema.ts'
 import { AppError } from '../../errors.ts'
+import { ownedJournal } from '../journals/owned.ts'
 import { toMe } from '../auth/routes.ts'
 
 type App = FastifyInstance<Server, IncomingMessage, ServerResponse, Logger>
@@ -21,6 +22,9 @@ export function registerSettingsRoutes(app: App, { database }: { database: Datab
     const { timeZone } = parsed.data
     if (timeZone !== undefined && !isTimeZone(timeZone)) {
       throw new AppError(400, 'invalid_time_zone')
+    }
+    if (parsed.data.currentJournalId) {
+      await ownedJournal(db, me.id, parsed.data.currentJournalId)
     }
     const [updated] = await db.update(users).set(parsed.data).where(eq(users.id, me.id)).returning()
     if (!updated) throw new AppError(401, 'unauthorized')

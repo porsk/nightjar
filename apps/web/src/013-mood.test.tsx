@@ -28,6 +28,8 @@ const item = (overrides: object = {}) => ({
   hasRecordings: false,
   totalDurationMs: 0,
   badge: null,
+  journalId: 'j1',
+  isFavourite: false,
   mood: null,
   ...overrides,
 })
@@ -287,6 +289,7 @@ describe('013-mood: timeline', () => {
             item({ id: `e${String(index)}`, excerpt: `entry ${String(index)}`, mood }),
           ),
           nextCursor: null,
+          total: null,
         }),
     })
     renderApp('/timeline')
@@ -306,7 +309,7 @@ describe('013-mood: timeline', () => {
     await i18n.changeLanguage('hu')
     stubApi({
       ...signedIn('hu'),
-      [timelineRoute]: () => json({ items: [item({ mood: 5 })], nextCursor: null }),
+      [timelineRoute]: () => json({ items: [item({ mood: 5 })], nextCursor: null, total: null }),
     })
     renderApp('/timeline')
     expect(await screen.findByText('Nagyszerű')).toBeInTheDocument()
@@ -319,7 +322,11 @@ describe('013-mood: timeline', () => {
       ...signedIn(),
       [timelineRoute]: () => {
         timelineCalls += 1
-        return json({ items: [item({ mood: timelineCalls > 1 ? 5 : null })], nextCursor: null })
+        return json({
+          items: [item({ mood: timelineCalls > 1 ? 5 : null })],
+          nextCursor: null,
+          total: null,
+        })
       },
       ...entryRoutes(null),
       'PATCH /api/v1/entries/e1': () => json(entry(5)),

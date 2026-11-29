@@ -72,14 +72,14 @@ serial.describe('012-users-roles: managing users', () => {
     await other.close()
   })
 
-  test('AC-6: a new admin sees all four tabs after signing in', async ({ page, browser }) => {
+  test('AC-6: a new admin sees all five tabs after signing in', async ({ page, browser }) => {
     await signInAs(page)
     await addUser(page, { name: 'Bence', username: 'bence.k', isAdmin: true })
     const other = await browser.newContext({ extraHTTPHeaders: headers })
     const bencePage = await other.newPage()
     await signInAs(bencePage, 'bence.k', secondPassword)
     await bencePage.goto('/settings/general')
-    await expect(strip(bencePage).getByRole('link')).toHaveCount(4)
+    await expect(strip(bencePage).getByRole('link')).toHaveCount(5)
     await other.close()
   })
 
@@ -103,7 +103,7 @@ serial.describe('012-users-roles: managing users', () => {
     await expect(dialog).toBeHidden()
 
     await expect(annaPage).toHaveURL(/\/settings\/general$/, { timeout: 15_000 })
-    await expect(strip(annaPage).getByRole('link')).toHaveCount(2)
+    await expect(strip(annaPage).getByRole('link')).toHaveCount(3)
     await other.close()
   })
 
@@ -118,7 +118,7 @@ serial.describe('012-users-roles: managing users', () => {
     await dialog.getByRole('radio', { name: 'User' }).click({ force: true })
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(page).toHaveURL(/\/settings\/general$/)
-    await expect(strip(page).getByRole('link')).toHaveCount(2)
+    await expect(strip(page).getByRole('link')).toHaveCount(3)
   })
 
   test('AC-17: deleting a signed-in user shows them the login and frees the username', async ({

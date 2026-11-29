@@ -72,3 +72,28 @@ export const clockTime = (moment: Date, timeZone: string, language: string) =>
     minute: '2-digit',
     hourCycle: 'h23',
   }).format(moment)
+
+/** "nov. 1." or "Nov 1", with the year when the day is not in `today`'s year. */
+export const chipDay = (day: string, today: string, language: string) =>
+  format(
+    day,
+    language,
+    day.slice(0, 4) === today.slice(0, 4)
+      ? { month: 'short', day: 'numeric' }
+      : { year: 'numeric', month: 'short', day: 'numeric' },
+  )
+
+/** "nov. 1. – nov. 15.", "nov. 1. –" or "– nov. 15." for a range with an open side. */
+export function rangeLabel(
+  range: { from?: string | undefined; to?: string | undefined },
+  today: string,
+  language: string,
+) {
+  const from = range.from ? chipDay(range.from, today, language) : ''
+  const to = range.to ? chipDay(range.to, today, language) : ''
+  return [from, '–', to].filter(Boolean).join(' ')
+}
+
+/** "2026. 11. 23." for the date fields. */
+export const fieldDay = (day: string, language: string) =>
+  format(day, language, { year: 'numeric', month: '2-digit', day: '2-digit' })

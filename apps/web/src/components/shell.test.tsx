@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../i18n/index.ts'
 import { json, me, renderApp, stubApi } from '../test-utils.tsx'
 
-const emptyPage = () => json({ items: [], nextCursor: null })
+const emptyPage = () => json({ items: [], nextCursor: null, total: null })
 
 const entry = {
   id: 'e1',

@@ -222,6 +222,29 @@ try {
     }
     if (mood !== null) throw new Error(`entry mood after the upgrade is ${String(mood)}`)
   }
+  const { journals } = (await api('/api/v1/journals', { cookie: upgradedCookie })).json as {
+    journals: { id: string; name: string; isDefault: boolean; entryCount: number }[]
+  }
+  const [defaultJournal] = journals
+  if (
+    journals.length !== 1 ||
+    !defaultJournal?.isDefault ||
+    defaultJournal.name !== 'Journal' ||
+    defaultJournal.entryCount !== after.length
+  ) {
+    throw new Error(`journals after the upgrade are wrong: ${JSON.stringify(journals)}`)
+  }
+  for (const { id } of after) {
+    const entry = (await api(`/api/v1/entries/${id}`, { cookie: upgradedCookie })).json as {
+      journalId?: string
+      isFavourite?: boolean
+    }
+    if (entry.journalId !== defaultJournal.id || entry.isFavourite !== false) {
+      throw new Error(
+        `entry ${id} is not in the default journal, or is a favourite, after the upgrade`,
+      )
+    }
+  }
   const found = (
     await api('/api/v1/search', { method: 'POST', body: { q: 'zturo' }, cookie: upgradedCookie })
   ).json as { total: number; results: { snippet: string }[] }

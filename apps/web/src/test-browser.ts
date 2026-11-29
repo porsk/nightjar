@@ -158,6 +158,8 @@ export const entryBody = {
   entryDate: '2026-11-26',
   bodyMd: '',
   mood: null,
+  journalId: 'j1',
+  isFavourite: false,
   createdAt: '2026-11-26T19:42:00.000Z',
   updatedAt: '2026-11-26T19:42:00.000Z',
 }

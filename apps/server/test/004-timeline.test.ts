@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { defaultJournalId } from '../src/modules/journals/owned.ts'
 import { createDatabase, type Database } from '../src/database.ts'
 import { entries, recordings, transcripts } from '../src/db/schema.ts'
 import { createLogger } from '../src/logger.ts'
@@ -79,7 +80,13 @@ describe('004-timeline: timeline API against a real Postgres', () => {
   ) => {
     const [row] = await database.db
       .insert(entries)
-      .values({ userId, entryDate, bodyMd, createdAt: new Date(createdAt) })
+      .values({
+        userId,
+        journalId: await defaultJournalId(database.db, userId),
+        entryDate,
+        bodyMd,
+        createdAt: new Date(createdAt),
+      })
       .returning()
     if (!row) throw new Error('no entry')
     return row.id
@@ -267,6 +274,7 @@ describe('004-timeline: timeline API against a real Postgres', () => {
         .insert(entries)
         .values({
           userId: alice.id,
+          journalId: await defaultJournalId(database.db, alice.id),
           entryDate: '2026-11-26',
           bodyMd: String(index),
           createdAt:
@@ -296,8 +304,12 @@ describe('004-timeline: timeline API against a real Postgres', () => {
 
   it('AC-6: a user with no entries gets an empty page', async () => {
     const { alice, page } = await launch()
-    expect(await page(alice)).toEqual({ items: [], nextCursor: null })
-    expect(await page(alice, '?date=2026-11-26')).toEqual({ items: [], nextCursor: null })
+    expect(await page(alice)).toEqual({ items: [], nextCursor: null, total: null })
+    expect(await page(alice, '?date=2026-11-26')).toEqual({
+      items: [],
+      nextCursor: null,
+      total: null,
+    })
   })
 
   it('AC-8: ?date= returns only the entries of that day, newest first', async () => {

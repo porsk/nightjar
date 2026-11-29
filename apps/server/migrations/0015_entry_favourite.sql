@@ -1,0 +1,2 @@
+ALTER TABLE "entries" ADD COLUMN "is_favourite" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX "entries_user_favourite_idx" ON "entries" USING btree ("user_id","entry_date" DESC NULLS LAST,"created_at" DESC NULLS LAST,"id") WHERE "entries"."is_favourite";

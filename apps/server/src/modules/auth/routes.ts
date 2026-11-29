@@ -17,6 +17,7 @@ import { AppError } from '../../errors.ts'
 import type { Events } from '../../events.ts'
 import { authBasePath, type Auth } from './auth.ts'
 import { hashPassword } from './password.ts'
+import { createDefaultJournal } from '../journals/owned.ts'
 import { isSetupCode } from './setup-code.ts'
 import type { TranscriptionService } from '../transcription/service.ts'
 
@@ -62,6 +63,7 @@ export const toMe = (user: {
   entryLanguage?: string | null | undefined
   timeZone?: string | null | undefined
   theme?: string | null | undefined
+  currentJournalId?: string | null | undefined
 }): Me =>
   meResponseSchema.parse({
     id: user.id,
@@ -72,6 +74,7 @@ export const toMe = (user: {
     entryLanguage: user.entryLanguage,
     timeZone: user.timeZone,
     theme: user.theme,
+    currentJournalId: user.currentJournalId ?? null,
   })
 
 const signInBodySchema = z.object({ username: usernameSchema, password: z.string() })
@@ -180,6 +183,7 @@ export function registerAuthRoutes(
       await tx
         .insert(accounts)
         .values({ userId: created.id, accountId: created.id, providerId: 'credential', password })
+      await createDefaultJournal(tx, created.id, input.uiLanguage)
       await tx
         .update(instanceSettings)
         .set({ transcriptionEnabled: input.transcriptionEnabled, setupCodeHash: null })

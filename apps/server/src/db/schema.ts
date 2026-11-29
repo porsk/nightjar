@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -11,7 +12,10 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
+  uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
@@ -41,10 +45,19 @@ export const users = pgTable(
     theme: text('theme', { enum: ['system', 'light', 'dark'] })
       .notNull()
       .default('system'),
+    currentJournalId: uuid('current_journal_id'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [check('users_username_lowercase', sql`${table.username} = lower(${table.username})`)],
+  (table) => [
+    check('users_username_lowercase', sql`${table.username} = lower(${table.username})`),
+    // the migration narrows SET NULL to current_journal_id, which drizzle cannot express
+    foreignKey({
+      name: 'users_current_journal',
+      columns: [table.currentJournalId, table.id],
+      foreignColumns: [journals.id, journals.userId],
+    }).onDelete('set null'),
+  ],
 )
 
 export const sessions = pgTable('sessions', {
@@ -103,6 +116,28 @@ export const instanceSettings = pgTable('instance_settings', {
   updatedAt: updatedAt(),
 })
 
+export const journals = pgTable(
+  'journals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    emoji: text('emoji'),
+    isDefault: boolean('is_default').notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    unique('journals_id_user').on(table.id, table.userId),
+    uniqueIndex('journals_one_default')
+      .on(table.userId)
+      .where(sql`${table.isDefault}`),
+    uniqueIndex('journals_user_name').on(table.userId, sql`lower(${table.name})`),
+  ],
+)
+
 export const entries = pgTable(
   'entries',
   {
@@ -114,6 +149,8 @@ export const entries = pgTable(
     bodyMd: text('body_md').notNull().default(''),
     searchText: text('search_text').notNull().default(''),
     mood: smallint('mood'),
+    journalId: uuid('journal_id').notNull(),
+    isFavourite: boolean('is_favourite').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -124,6 +161,21 @@ export const entries = pgTable(
       table.createdAt.desc(),
       table.id,
     ),
+    index('entries_user_journal_date_idx').on(
+      table.userId,
+      table.journalId,
+      table.entryDate.desc(),
+      table.createdAt.desc(),
+      table.id,
+    ),
+    index('entries_user_favourite_idx')
+      .on(table.userId, table.entryDate.desc(), table.createdAt.desc(), table.id)
+      .where(sql`${table.isFavourite}`),
+    foreignKey({
+      name: 'entries_journal_owner',
+      columns: [table.journalId, table.userId],
+      foreignColumns: [journals.id, journals.userId],
+    }),
     check('entries_mood_range', sql`${table.mood} between 1 and 5`),
     index('entries_search_idx').using('gin', table.searchText.op('gin_trgm_ops')),
   ],

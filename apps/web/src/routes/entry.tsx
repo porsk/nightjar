@@ -13,12 +13,15 @@ import {
 } from '../api.ts'
 import { DateDialog } from '../components/date-dialog.tsx'
 import { DeleteDialog } from '../components/delete-dialog.tsx'
+import { EntryMenu, MoveDialog } from '../components/entry-move.tsx'
 import { Icon } from '../components/icon.tsx'
+import { JournalMark } from '../components/journal-mark.tsx'
 import { MoodFace } from '../components/mood-face.tsx'
 import { MoodPicker } from '../components/mood-picker.tsx'
 import { RecordingCard } from '../components/recording-card.tsx'
 import { TimelineList } from '../components/timeline-list.tsx'
 import { longDate } from '../dates.ts'
+import { useJournals } from '../journals.ts'
 import { renderMarkdown } from '../markdown.ts'
 import { useMediaQuery } from '../use-media-query.ts'
 import { ErrorNotice } from '../components/error-notice.tsx'
@@ -39,7 +42,9 @@ function EntryView({ id }: { id: string }) {
   const timeZone = useQuery(meQuery).data?.timeZone ?? 'UTC'
   const entry = useQuery(entryQuery(id))
   const recordings = useQuery(entryRecordingsQuery(id)).data ?? []
-  const [dialog, setDialog] = useState<'date' | 'delete' | null>(null)
+  const journals = useJournals()
+  const [dialog, setDialog] = useState<'date' | 'delete' | 'move' | null>(null)
+  const [starFailed, setStarFailed] = useState(false)
   const [dateFailed, setDateFailed] = useState(false)
   const [moodCard, setMoodCard] = useState<'ask' | 'edit' | null>(askMood ? 'ask' : null)
   const [moodFailed, setMoodFailed] = useState(false)
@@ -52,7 +57,8 @@ function EntryView({ id }: { id: string }) {
   }, [askMood, location.pathname, location.search, navigate])
 
   if (!entry.data) return entry.isError ? <EntryError error={entry.error} /> : null
-  const { entryDate, mood } = entry.data
+  const { entryDate, mood, isFavourite, journalId } = entry.data
+  const journal = journals.byId(journalId)
   const moodWord = mood ? t(`mood.values.${String(mood)}`) : ''
   const showMoodCard = moodCard === 'edit' || (moodCard === 'ask' && mood === null)
 
@@ -64,6 +70,23 @@ function EntryView({ id }: { id: string }) {
       await queryClient.invalidateQueries({ queryKey: ['timeline'] })
     } catch {
       setMoodFailed(true)
+    }
+  }
+
+  const toggleStar = async () => {
+    const key = entryQuery(id).queryKey
+    const before = entry.data
+    setStarFailed(false)
+    queryClient.setQueryData(key, { ...before, isFavourite: !before.isFavourite })
+    try {
+      queryClient.setQueryData(key, await updateEntry(id, { isFavourite: !before.isFavourite }))
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['timeline'] }),
+        queryClient.invalidateQueries({ queryKey: ['search'] }),
+      ])
+    } catch {
+      queryClient.setQueryData(key, before)
+      setStarFailed(true)
     }
   }
 
@@ -102,6 +125,15 @@ function EntryView({ id }: { id: string }) {
           {t('common.back')}
         </Link>
         <div>
+          <button
+            type="button"
+            className="icbtn star"
+            aria-pressed={isFavourite}
+            aria-label={t('favourite.label')}
+            onClick={() => void toggleStar()}
+          >
+            <Icon name={isFavourite ? 'starf' : 'star'} />
+          </button>
           <Link to={`/entries/${id}/edit`} className="icbtn" aria-label={t('entry.edit')}>
             <Icon name="pen" />
           </Link>
@@ -115,8 +147,31 @@ function EntryView({ id }: { id: string }) {
           >
             <Icon name="trash" />
           </button>
+          {journals.multiple && journal ? (
+            <EntryMenu
+              journalName={journal.name}
+              onMove={() => {
+                setDialog('move')
+              }}
+            />
+          ) : null}
         </div>
       </div>
+      {starFailed ? (
+        <div className="alert" role="alert">
+          <Icon name="alert" />
+          <span>{t('error.generic')}</span>
+        </div>
+      ) : null}
+      {journals.multiple && journal ? (
+        <p className="jline">
+          <JournalMark journal={journal} />
+          <span>
+            <span className="visually-hidden">{t('journal.prefix')} </span>
+            {journal.name}
+          </span>
+        </p>
+      ) : null}
       <h1 className="entry-date">{longDate(entryDate, i18n.language)}</h1>
       <div className="chips">
         <button
@@ -202,6 +257,15 @@ function EntryView({ id }: { id: string }) {
             setDialog(null)
           }}
           onConfirm={(day) => void changeDate(day)}
+        />
+      ) : null}
+      {dialog === 'move' ? (
+        <MoveDialog
+          entryId={id}
+          currentId={journalId}
+          onClose={() => {
+            setDialog(null)
+          }}
         />
       ) : null}
       {dialog === 'delete' ? (

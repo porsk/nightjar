@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { meQuery } from '../api.ts'
 import { formatDuration, formatTime } from '../format.ts'
+import { CardJournal, CardStar } from './card-marks.tsx'
 import { Icon } from './icon.tsx'
 import { MoodFace } from './mood-face.tsx'
 
@@ -46,6 +47,7 @@ export function EntryCard({ item, variant, current = false, onOpen }: EntryCardP
             </span>
           </>
         ) : null}
+        <CardJournal journalId={item.journalId} />
         {item.badge ? (
           <span className={`badge${badgeStyle[item.badge]}`}>
             {item.badge === 'working' ? <Icon name="bird" /> : null}
@@ -53,6 +55,7 @@ export function EntryCard({ item, variant, current = false, onOpen }: EntryCardP
             {t(`badge.${item.badge}`)}
           </span>
         ) : null}
+        <CardStar isFavourite={item.isFavourite} />
       </span>
       <span className={item.excerpt ? 'ex' : 'ex none'}>{item.excerpt ?? t('entry.noText')}</span>
     </Link>

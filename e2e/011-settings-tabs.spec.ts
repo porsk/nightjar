@@ -44,7 +44,7 @@ const appearance = (page: Page, name: string) =>
 
 test.describe('011-settings-tabs: tabs', () => {
   for (const width of [390, 1280]) {
-    test(`AC-1: Settings opens General with four tabs in order and stays current in the navigation at ${String(width)} px`, async ({
+    test(`AC-1: Settings opens General with five tabs in order and stays current in the navigation at ${String(width)} px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 844 })
@@ -53,6 +53,7 @@ test.describe('011-settings-tabs: tabs', () => {
       await expect(page).toHaveURL(/\/settings\/general$/)
       await expect(strip(page).getByRole('link')).toHaveText([
         'General',
+        'Journals',
         'Transcription',
         'Users',
         'Account',
@@ -97,7 +98,7 @@ test.describe('011-settings-tabs: tabs', () => {
     }
   })
 
-  test('AC-3: a basic user has two tabs and every other address lands on General', async ({
+  test('AC-3: a basic user has three tabs and every other address lands on General', async ({
     page,
     browser,
   }) => {
@@ -108,7 +109,7 @@ test.describe('011-settings-tabs: tabs', () => {
     const annaPage = await other.newPage()
     await signInAs(annaPage, anna, secondPassword)
     await annaPage.goto('/settings/general')
-    await expect(strip(annaPage).getByRole('link')).toHaveText(['General', 'Account'])
+    await expect(strip(annaPage).getByRole('link')).toHaveText(['General', 'Journals', 'Account'])
     for (const path of ['transcription', 'users', 'nope']) {
       await annaPage.goto(`/settings/${path}`)
       await expect(annaPage).toHaveURL(/\/settings\/general$/)

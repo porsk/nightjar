@@ -1,7 +1,7 @@
 # Roadmap
 
 **Now:** 0.5 merged to main (PR #61, specs 011 to 014): settings tabs, appearance, change password, users and roles, mood, download. Waiting for the owner's OK to release 0.5. 0.4.0 is the latest release (cloud transcription: Soniox, Gladia; spec 010). Owner's server (i5-6500T, no VNNI) transcribes badly with local int8 Whisper; owner tries Soniox (7.9% WER on own clips vs 17.9% Gladia / local large-v3, 25.7% turbo).
-**Next:** release 0.5 with the owner's OK. Local e2e now runs in parallel (half the cores; each test has its own user; tests that change instance-wide state or need the live fake mic are `@serial`, see engineering.md): 16.0 to 11.0 min, stable over 3 runs. The serial group is about 8 of those 11 minutes; making the transcription tests parallel-safe is the next step if more speed is wanted. CI stays at one worker. Then 0.6 mockups (journals, tags, favourites). Owner switches to Soniox and journals for a week (M1 done-when). Owner rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and the /readyz db_down test under full-suite load (cause not found).
+**Next:** release 0.5 with the owner's OK. Local e2e now runs in parallel (half the cores; each test has its own user; tests that change instance-wide state or need the live fake mic are `@serial`, see engineering.md): 16.0 to 11.0 min, stable over 3 runs. The serial group is about 8 of those 11 minutes; making the transcription tests parallel-safe is the next step if more speed is wanted. CI stays at one worker. 0.6: specs 015 to 017 (journals, favourites, filters) are built on `design/0.6` and verified; next is the PR, then release 0.6 with the owner's OK. Owner switches to Soniox and journals for a week (M1 done-when). Owner rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and the /readyz db_down test under full-suite load (cause not found).
 
 Legend: `[ ]` todo, `[~]` in progress, `[x]` done. Each milestone ends with something usable.
 
@@ -65,19 +65,22 @@ Mockups approved 2026-11-28 (`design/alkony/011-settings-users.html`, `012-mood.
 - [x] 014 Download a recording
 
 ### 0.6 Organise
-- [ ] Multiple journals + favourites
-- [ ] Manual tags + filters
+Mockups approved 2026-11-29 (`design/alkony/015-journals.html`, `016-filters.html`, D-87). Specs 015 to 017 approved 2026-11-29 and built. Scope D-69, D-71. Tags are out of 0.6 (backlog).
+- [x] 015 Journals (optional emoji, header pill, move, delete)
+- [x] 016 Favourites
+- [x] 017 Filters: journal, date range, mood, favourites, with a recording ("has photos" comes with 0.7)
 
 ### 0.7 Photos
 - [ ] Photos
+- [ ] "Has photos" filter
 
 ### 0.8 Reflect
 - [ ] Calendar + gentle stats (mood over time)
 - [ ] Look-backs (on this day, 1 month / 1 year ago)
 - [ ] Prompts (HU + EN library, daily prompt, custom prompts)
 
-Done when: the owner can attach photos, tag and filter entries, switch journals and get a daily prompt.
-Tests: API tests for tags, filters, journals and look-back dates (fixed clock and time zone). E2E for photo upload, calendar and prompt flow.
+Done when: the owner can attach photos, filter entries, switch journals and get a daily prompt.
+Tests: API tests for filters, journals and look-back dates (fixed clock and time zone). E2E for photo upload, calendar and prompt flow.
 
 ## M3 AI and MCP
 - [ ] Claude or Ollama enrichment suggestions (summary, tags, people, places)
@@ -98,3 +101,4 @@ Tests: e2e with the network switched off and on, queue survives a reload. Full `
 ## Backlog (not planned)
 S-2, S-3, S-10 to S-13, S-15 to S-18 in `decisions.md`: export zip and backups, imports, share target and widgets, word-highlight playback,
 ask your journal, monthly summaries, passkeys, AI photo captions, Capacitor, GHCR. (Family accounts, S-14, moved into 0.5.)
+Manual tags, tag filters and tag management (S-5) moved out of 0.6 (D-71).

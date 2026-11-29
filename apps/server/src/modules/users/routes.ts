@@ -17,6 +17,7 @@ import { AppError } from '../../errors.ts'
 import type { Events } from '../../events.ts'
 import type { Logger } from '../../logger.ts'
 import type { Storage } from '../../storage.ts'
+import { createDefaultJournal } from '../journals/owned.ts'
 import { hashPassword } from '../auth/password.ts'
 
 type App = FastifyInstance<Server, IncomingMessage, ServerResponse, Logger>
@@ -128,6 +129,7 @@ export function registerUserRoutes(
         await tx
           .insert(accounts)
           .values({ userId: row.id, accountId: row.id, providerId: 'credential', password })
+        await createDefaultJournal(tx, row.id, row.uiLanguage)
         return row
       })
       return await reply.code(201).send(toAdminUser(created))

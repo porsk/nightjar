@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../i18n/index.ts'
 import { json, me, renderApp, stubApi } from '../test-utils.tsx'
 
-const today = (items: object[] = []) => json({ items, nextCursor: null })
+const today = (items: object[] = []) => json({ items, nextCursor: null, total: null })
 
 const card = (overrides: object = {}) => ({
   id: 'e1',
@@ -14,6 +14,8 @@ const card = (overrides: object = {}) => ({
   hasRecordings: false,
   totalDurationMs: 0,
   badge: null,
+  journalId: 'j1',
+  isFavourite: false,
   mood: null,
   ...overrides,
 })

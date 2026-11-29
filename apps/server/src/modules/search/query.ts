@@ -1,6 +1,8 @@
+import type { EntryFilters } from '@nightjar/shared'
 import { searchMaxResults, type SearchResponse } from '@nightjar/shared/search'
 import { sql } from 'drizzle-orm'
 import type { Database } from '../../database.ts'
+import { filterConditions } from '../entries/filters.ts'
 import { buildSnippet } from './snippet.ts'
 
 const contextBefore = 70
@@ -10,6 +12,8 @@ interface Row extends Record<string, unknown> {
   id: string
   entry_date: string
   created_at: string
+  journal_id: string
+  is_favourite: boolean
   total: string
   source: 'text' | 'transcript'
   snippet_text: string
@@ -44,6 +48,7 @@ export async function searchEntries(
   database: Database,
   userId: string,
   terms: string,
+  scope: { journalId?: string | undefined; filters?: EntryFilters | undefined } = {},
 ): Promise<SearchResponse> {
   const words = await normalizeWords(database, splitWords(terms))
   if (words.length === 0) return { total: 0, results: [] }
@@ -54,12 +59,16 @@ export async function searchEntries(
     sql` AND `,
   )
 
+  const narrowing = filterConditions(scope.filters ?? {}, scope.journalId).map(
+    (condition) => sql` AND ${condition}`,
+  )
   const { rows } = await database.db.execute<Row>(sql`
     WITH hits AS (
       SELECT entries.id, entries.entry_date::text AS entry_date, entries.created_at, entries.body_md,
+             entries.journal_id, entries.is_favourite,
              count(*) OVER () AS total
       FROM entries
-      WHERE entries.user_id = ${userId} AND ${matchesAll}
+      WHERE entries.user_id = ${userId} AND ${matchesAll}${sql.join(narrowing, sql``)}
       ORDER BY entries.entry_date DESC, entries.created_at DESC, entries.id
       LIMIT ${searchMaxResults}
     ),
@@ -108,7 +117,8 @@ export async function searchEntries(
              ) AS window_start
       FROM windowed
     )
-    SELECT snippets.id, snippets.entry_date, snippets.created_at, snippets.total, snippets.source,
+    SELECT snippets.id, snippets.entry_date, snippets.created_at, snippets.journal_id,
+           snippets.is_favourite, snippets.total, snippets.source,
            substr(snippets.text, snippets.window_start, ${windowLength}) AS snippet_text,
            snippets.window_start > 1 AS cut_before,
            snippets.window_start + ${windowLength} - 1 < length(snippets.text) AS cut_after,
@@ -127,6 +137,8 @@ export async function searchEntries(
       entryId: row.id,
       entryDate: row.entry_date,
       createdAt: new Date(row.created_at).toISOString(),
+      journalId: row.journal_id,
+      isFavourite: row.is_favourite,
       source: row.source,
       snippet: buildSnippet(row.snippet_text, row.normalized, words, {
         before: row.cut_before,

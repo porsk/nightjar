@@ -12,6 +12,7 @@ import {
   type CreateEntry,
   type CreateUser,
   type Entry,
+  type EntryFilters,
   type EntryLanguage,
   type Me,
   type SettingsPatch,
@@ -32,6 +33,15 @@ import {
   type TranscriptionAvailability,
   type TranscriptionStatus,
 } from '@nightjar/shared/recordings'
+import {
+  journalSchema,
+  journalsResponseSchema,
+  type CreateJournal,
+  type DeleteJournal,
+  type Journal,
+  type JournalsResponse,
+  type UpdateJournal,
+} from '@nightjar/shared/journals'
 import { searchResponseSchema, type SearchResponse } from '@nightjar/shared/search'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
@@ -80,7 +90,7 @@ export const meQuery = queryOptions({
   queryKey: ['me'],
   queryFn: async (): Promise<Me> => parse(meResponseSchema, await request('GET', '/api/v1/me')),
   retry: false,
-  staleTime: Infinity,
+  staleTime: 60_000,
 })
 
 export const createAccount = async (input: SetupRequest): Promise<Me> =>
@@ -111,34 +121,97 @@ export const entryQuery = (id: string) =>
     staleTime: 5000,
   })
 
-export const timelineQuery = infiniteQueryOptions({
-  queryKey: ['timeline', 'pages'],
-  queryFn: async ({ pageParam }) =>
-    parse(
-      timelinePageSchema,
-      await request(
-        'GET',
-        `/api/v1/entries?limit=${String(timelinePageSize)}${pageParam ? `&before=${encodeURIComponent(pageParam)}` : ''}`,
-      ),
-    ),
-  initialPageParam: '',
-  getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-})
+/** What narrows a list: the journal and the filters. */
+export interface ListScope {
+  journal?: string | undefined
+  filters?: EntryFilters | undefined
+}
 
-export const searchQuery = (terms: string) =>
+/** The query string parts for a scope, in a fixed order. */
+const scopeParams = ({ journal, filters = {} }: ListScope) => [
+  ...(journal ? [`journal=${journal}`] : []),
+  ...(filters.from ? [`from=${filters.from}`] : []),
+  ...(filters.to ? [`to=${filters.to}`] : []),
+  ...(filters.mood ? [`mood=${filters.mood.join(',')}`] : []),
+  ...(filters.favourite ? ['favourite=1'] : []),
+  ...(filters.audio ? ['audio=1'] : []),
+]
+
+export const timelineQuery = (scope: ListScope = {}) =>
+  infiniteQueryOptions({
+    queryKey: ['timeline', 'pages', scope.journal ?? null, scope.filters ?? {}],
+    queryFn: async ({ pageParam }) =>
+      parse(
+        timelinePageSchema,
+        await request(
+          'GET',
+          `/api/v1/entries?${[
+            `limit=${String(timelinePageSize)}`,
+            ...scopeParams(scope),
+            ...(pageParam ? [`before=${encodeURIComponent(pageParam)}`] : []),
+          ].join('&')}`,
+        ),
+      ),
+    initialPageParam: '',
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+  })
+
+/** Only the number of entries that match, for the count on the filter sheet. */
+export const matchCountQuery = (scope: ListScope) =>
   queryOptions({
-    queryKey: ['search', terms],
-    queryFn: async (): Promise<SearchResponse> =>
-      parse(searchResponseSchema, await request('POST', '/api/v1/search', { q: terms })),
+    queryKey: ['timeline', 'count', scope.journal ?? null, scope.filters ?? {}],
+    queryFn: async () =>
+      parse(
+        timelinePageSchema,
+        await request('GET', `/api/v1/entries?${['limit=1', ...scopeParams(scope)].join('&')}`),
+      ).total,
     staleTime: 0,
   })
 
-export const dayEntriesQuery = (day: string) =>
+export const searchQuery = (terms: string, scope: ListScope = {}) =>
   queryOptions({
-    queryKey: ['timeline', 'day', day],
-    queryFn: async () =>
-      parse(timelinePageSchema, await request('GET', `/api/v1/entries?date=${day}`)),
+    queryKey: ['search', terms, scope.journal ?? null, scope.filters ?? {}],
+    queryFn: async (): Promise<SearchResponse> =>
+      parse(
+        searchResponseSchema,
+        await request('POST', '/api/v1/search', {
+          q: terms,
+          ...(scope.journal ? { journalId: scope.journal } : {}),
+          ...scope.filters,
+        }),
+      ),
+    staleTime: 0,
   })
+
+export const dayEntriesQuery = (day: string, journal?: string) =>
+  queryOptions({
+    queryKey: ['timeline', 'day', day, journal ?? null],
+    queryFn: async () =>
+      parse(
+        timelinePageSchema,
+        await request(
+          'GET',
+          `/api/v1/entries?${[`date=${day}`, ...scopeParams({ journal })].join('&')}`,
+        ),
+      ),
+  })
+
+export const journalsQuery = queryOptions({
+  queryKey: ['journals'],
+  queryFn: async (): Promise<JournalsResponse> =>
+    parse(journalsResponseSchema, await request('GET', '/api/v1/journals')),
+  staleTime: 5000,
+})
+
+export const createJournal = async (input: CreateJournal): Promise<Journal> =>
+  parse(journalSchema, await request('POST', '/api/v1/journals', input))
+
+export const updateJournal = async (id: string, input: UpdateJournal): Promise<Journal> =>
+  parse(journalSchema, await request('PATCH', `/api/v1/journals/${id}`, input))
+
+export const deleteJournal = async (id: string, input: DeleteJournal) => {
+  await request('DELETE', `/api/v1/journals/${id}`, input)
+}
 
 export const createEntry = async (input: CreateEntry): Promise<Entry> =>
   parse(entryResponseSchema, await request('POST', '/api/v1/entries', input))
@@ -239,6 +312,8 @@ export interface RecordingUpload {
   /** Adds to this entry. Without it a new entry is made for `entryDate`. */
   entryId?: string | undefined
   entryDate?: string | undefined
+  /** The journal of a new entry. Not allowed with `entryId`. */
+  journalId?: string | undefined
 }
 
 /** Uploads with XMLHttpRequest because `fetch` cannot report upload progress. */
@@ -251,6 +326,7 @@ export function uploadRecording(
     form.append('language', upload.language)
     if (upload.entryId) form.append('entryId', upload.entryId)
     if (upload.entryDate) form.append('entryDate', upload.entryDate)
+    if (upload.journalId) form.append('journalId', upload.journalId)
     form.append('file', upload.file, upload.filename)
 
     const xhr = new XMLHttpRequest()

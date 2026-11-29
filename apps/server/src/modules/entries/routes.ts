@@ -1,6 +1,7 @@
 import {
   createEntrySchema,
   entryResponseSchema,
+  hasValidRange,
   timelinePageSchema,
   timelineQuerySchema,
   todayIn,
@@ -14,8 +15,10 @@ import { z } from 'zod'
 import type { Database } from '../../database.ts'
 import { entries, recordings } from '../../db/schema.ts'
 import { AppError } from '../../errors.ts'
+import { defaultJournalId, ownedJournal } from '../journals/owned.ts'
 import type { Logger } from '../../logger.ts'
 import type { Storage } from '../../storage.ts'
+import { pickFilters } from './filters.ts'
 import { decodeCursor } from './timeline.ts'
 import { listEntries } from './timeline-query.ts'
 
@@ -30,6 +33,8 @@ const entryColumns = {
   entryDate: entries.entryDate,
   bodyMd: entries.bodyMd,
   mood: entries.mood,
+  journalId: entries.journalId,
+  isFavourite: entries.isFavourite,
   createdAt: entries.createdAt,
   updatedAt: entries.updatedAt,
 }
@@ -42,6 +47,8 @@ const toEntry = (row: EntryRow): Entry =>
     entryDate: row.entryDate,
     bodyMd: row.bodyMd,
     mood: row.mood,
+    journalId: row.journalId,
+    isFavourite: row.isFavourite,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   })
@@ -87,6 +94,10 @@ export function registerEntryRoutes(
     const parsed = createEntrySchema.safeParse(request.body ?? {})
     if (!parsed.success) throw invalidInput(parsed.error)
     checkNotInFuture(parsed.data.entryDate, user.timeZone)
+    const journalId =
+      parsed.data.journalId === undefined
+        ? await defaultJournalId(db, user.id)
+        : (await ownedJournal(db, user.id, parsed.data.journalId)).id
     const [row] = await db
       .insert(entries)
       .values({
@@ -94,6 +105,7 @@ export function registerEntryRoutes(
         entryDate: parsed.data.entryDate ?? todayIn(user.timeZone, now()),
         bodyMd: parsed.data.bodyMd ?? '',
         mood: parsed.data.mood ?? null,
+        journalId,
       })
       .returning(entryColumns)
     if (!row) throw new Error('entry was not created')
@@ -106,11 +118,18 @@ export function registerEntryRoutes(
     if (!parsed.success) throw new AppError(400, 'invalid_request')
     const before = parsed.data.before === undefined ? undefined : decodeCursor(parsed.data.before)
     if (before === null) throw new AppError(400, 'invalid_cursor')
+    if (!hasValidRange(parsed.data)) throw new AppError(400, 'invalid_range')
+    const journalId =
+      parsed.data.journal === undefined
+        ? undefined
+        : (await ownedJournal(db, user.id, parsed.data.journal)).id
     return timelinePageSchema.parse(
       await listEntries(database, user.id, {
         before,
         date: parsed.data.date,
         limit: parsed.data.limit,
+        journalId,
+        filters: pickFilters(parsed.data),
       }),
     )
   })
@@ -131,6 +150,9 @@ export function registerEntryRoutes(
     const parsed = updateEntrySchema.safeParse(request.body ?? {})
     if (!parsed.success) throw invalidInput(parsed.error)
     checkNotInFuture(parsed.data.entryDate, user.timeZone)
+    if (parsed.data.journalId !== undefined) {
+      await ownedJournal(db, user.id, parsed.data.journalId)
+    }
     const [row] = await db
       .update(entries)
       .set({
@@ -138,6 +160,8 @@ export function registerEntryRoutes(
         ...(parsed.data.bodyMd !== undefined ? { bodyMd: parsed.data.bodyMd } : {}),
         ...(parsed.data.entryDate !== undefined ? { entryDate: parsed.data.entryDate } : {}),
         ...(parsed.data.mood !== undefined ? { mood: parsed.data.mood } : {}),
+        ...(parsed.data.journalId !== undefined ? { journalId: parsed.data.journalId } : {}),
+        ...(parsed.data.isFavourite !== undefined ? { isFavourite: parsed.data.isFavourite } : {}),
       })
       .where(ownedBy(user.id, id))
       .returning(entryColumns)

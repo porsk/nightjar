@@ -12,6 +12,9 @@ const leaves = (tree: object, prefix = ''): [string, string][] =>
 const placeholders = (text: string) =>
   [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((match) => match[1]).sort()
 
+/** The Hungarian "a" or "az" before a name. English has no use for it. */
+const articleKeys = ['journal.destination', 'journals.deleteTitle']
+
 describe('006-settings: i18n catalogues', () => {
   it('AC-5: has every key in both hu and en, with no empty text', () => {
     expect(leaves(en).map(([key]) => key)).toEqual(leaves(hu).map(([key]) => key))
@@ -23,7 +26,9 @@ describe('006-settings: i18n catalogues', () => {
   it('AC-5: hu and en use the same {{placeholders}} in every key', () => {
     const huLeaves = new Map(leaves(hu))
     for (const [key, text] of leaves(en)) {
-      expect(placeholders(huLeaves.get(key) ?? ''), key).toEqual(placeholders(text))
+      const expected = placeholders(text)
+      if (articleKeys.includes(key)) expected.push('article')
+      expect(placeholders(huLeaves.get(key) ?? ''), key).toEqual(expected.sort())
     }
   })
 

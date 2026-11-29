@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import type { Database } from '../../src/database.ts'
 import { accounts, users } from '../../src/db/schema.ts'
 import type { Auth } from '../../src/modules/auth/auth.ts'
+import { createDefaultJournal } from '../../src/modules/journals/owned.ts'
 import { hashPassword } from '../../src/modules/auth/password.ts'
 
 const password = 'correct horse battery'
@@ -22,6 +23,7 @@ export async function createUserWithSession(
     })
     .returning()
   if (!user) throw new Error('user was not created')
+  await createDefaultJournal(database.db, user.id, 'en')
   await database.db.insert(accounts).values({
     userId: user.id,
     accountId: user.id,

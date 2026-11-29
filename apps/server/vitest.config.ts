@@ -20,6 +20,8 @@ export default defineConfig({
         'src/modules/settings/routes.ts',
         'src/modules/entries/routes.ts',
         'src/modules/entries/timeline-query.ts',
+        'src/modules/entries/filters.ts',
+        'src/modules/journals/*.ts',
         'src/events.ts',
         'src/jobs.ts',
         'src/worker.ts',

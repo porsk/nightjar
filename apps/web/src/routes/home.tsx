@@ -5,23 +5,40 @@ import { Link, useNavigate } from 'react-router'
 import { dayEntriesQuery, meQuery } from '../api.ts'
 import { EntryCard } from '../components/entry-card.tsx'
 import { Icon } from '../components/icon.tsx'
+import { JournalPill } from '../components/journal-pill.tsx'
 import { TodayDate } from '../components/today-date.tsx'
+import { weekdayName } from '../dates.ts'
 import { greetingPeriod, hourIn } from '../format.ts'
+import { useJournals } from '../journals.ts'
+import { useMediaQuery } from '../use-media-query.ts'
 
 export function HomePage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const me = useQuery(meQuery).data
   const timeZone = me?.timeZone ?? 'UTC'
   const now = new Date()
   const today = todayIn(timeZone, now)
-  const entriesToday = useQuery(dayEntriesQuery(today))
+  const journals = useJournals()
+  const wide = useMediaQuery('(min-width: 900px)')
+  const entriesToday = useQuery({
+    ...dayEntriesQuery(today, journals.scope),
+    enabled: journals.ready,
+  })
   const items = entriesToday.data?.items ?? []
 
   return (
     <div className="home">
       <section className="hero">
         <TodayDate full />
+        {journals.multiple && wide ? (
+          <div className="hero-pill">
+            <JournalPill />
+          </div>
+        ) : null}
+        {journals.multiple && !wide ? (
+          <p className="eyebrow">{weekdayName(today, i18n.language)}</p>
+        ) : null}
         <h1 className="greet">
           {t(`home.greeting.${greetingPeriod(hourIn(now, timeZone))}`, { name: me?.name ?? '' })}
         </h1>

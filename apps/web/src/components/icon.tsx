@@ -30,6 +30,13 @@ const paths = {
   plus: 'M12 5v14M5 12h14',
   dl: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   more: 'M5 10.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zM12 10.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zM19 10.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z',
+  book: 'M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5zM5 20.5A2.5 2.5 0 0 0 7.5 23H19M9 7h6',
+  stack: 'M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5',
+  star: 'M12 3.4l2.7 5.4 6 .9-4.35 4.2 1 5.95L12 17.05 6.65 19.85l1-5.95L3.3 9.7l6-.9z',
+  starf: 'M12 3.4l2.7 5.4 6 .9-4.35 4.2 1 5.95L12 17.05 6.65 19.85l1-5.95L3.3 9.7l6-.9z',
+  filter:
+    'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  move: 'M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5zM9 14h7M13 11l3 3-3 3',
 } as const
 
 const filled: IconName[] = ['play', 'stop', 'more']
@@ -53,6 +60,8 @@ export function Icon({ name }: { name: IconName }) {
     <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
       {filled.includes(name) ? (
         <path d={paths[name]} fill="currentColor" stroke="none" />
+      ) : name === 'starf' ? (
+        <path d={paths[name]} fill="currentColor" />
       ) : (
         <path d={paths[name]} />
       )}

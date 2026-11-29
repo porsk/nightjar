@@ -29,6 +29,8 @@ describe('013-mood: shared schemas', () => {
       hasRecordings: false,
       totalDurationMs: 0,
       badge: null,
+      journalId: 'j1',
+      isFavourite: false,
     }
     expect(timelineItemSchema.safeParse({ ...item, mood: null }).success).toBe(true)
     expect(timelineItemSchema.safeParse({ ...item, mood: 5 }).success).toBe(true)

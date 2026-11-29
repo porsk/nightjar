@@ -1,7 +1,8 @@
-import type { TimelineItem, TimelinePage } from '@nightjar/shared'
-import { and, asc, desc, eq, gt, inArray, lt, lte, or, sql, type SQL } from 'drizzle-orm'
+import type { EntryFilters, TimelineItem, TimelinePage } from '@nightjar/shared'
+import { and, asc, count, desc, eq, gt, inArray, lt, lte, or, sql, type SQL } from 'drizzle-orm'
 import type { Database } from '../../database.ts'
 import { entries, recordings, transcripts } from '../../db/schema.ts'
+import { filterConditions, hasFilters } from './filters.ts'
 import { badgeFor, buildExcerpt, encodeCursor, type TimelinePosition } from './timeline.ts'
 
 const transcriptPreviewLength = 400
@@ -63,31 +64,55 @@ const after = ({ entryDate, createdAt, id }: TimelinePosition): SQL | undefined 
     ),
   )
 
-/** One page of the signed-in user's entries, newest day first, or every entry of one day. */
-export async function listEntries(
-  { db }: Database,
-  userId: string,
-  query: { before: TimelinePosition | undefined; date: string | undefined; limit: number },
-): Promise<TimelinePage> {
-  const rows = await db
+export interface TimelineQuery {
+  before: TimelinePosition | undefined
+  date: string | undefined
+  limit: number
+  journalId?: string | undefined
+  filters?: EntryFilters | undefined
+}
+
+const conditionsOf = (userId: string, query: TimelineQuery) => [
+  eq(entries.userId, userId),
+  query.date ? eq(entries.entryDate, query.date) : undefined,
+  ...filterConditions(query.filters ?? {}, query.journalId),
+]
+
+/** The statement for the rows of one page, one more than the page holds so the caller can tell if there is a next. */
+export function pageStatement({ db }: Database, userId: string, query: TimelineQuery) {
+  return db
     .select({
       id: entries.id,
       entryDate: entries.entryDate,
       createdAt: entries.createdAt,
       mood: entries.mood,
+      journalId: entries.journalId,
+      isFavourite: entries.isFavourite,
       bodyMd: sql<string>`left(${entries.bodyMd}, ${bodyPreviewLength})`,
       createdAtText: sql<string>`${entries.createdAt}::text`,
     })
     .from(entries)
-    .where(
-      and(
-        eq(entries.userId, userId),
-        query.date ? eq(entries.entryDate, query.date) : undefined,
-        query.before ? after(query.before) : undefined,
-      ),
-    )
+    .where(and(...conditionsOf(userId, query), query.before ? after(query.before) : undefined))
     .orderBy(...newestFirst)
     .limit(query.date ? maxEntriesPerDay : query.limit + 1)
+}
+
+/** The statement that counts the entries a filtered page matches. */
+export function countStatement({ db }: Database, userId: string, query: TimelineQuery) {
+  return db
+    .select({ total: count() })
+    .from(entries)
+    .where(and(...conditionsOf(userId, query)))
+}
+
+/** One page of the signed-in user's entries, newest day first, or every entry of one day. */
+export async function listEntries(
+  database: Database,
+  userId: string,
+  query: TimelineQuery,
+): Promise<TimelinePage> {
+  const { db } = database
+  const rows = await pageStatement(database, userId, query)
 
   const pageRows = query.date ? rows : rows.slice(0, query.limit)
   const last = pageRows.at(-1)
@@ -108,13 +133,19 @@ export async function listEntries(
       totalDurationMs: own?.totalDurationMs ?? 0,
       badge: badgeFor(own?.statuses ?? []),
       mood: row.mood,
+      journalId: row.journalId,
+      isFavourite: row.isFavourite,
     }
   })
+  const total = hasFilters(query.filters ?? {})
+    ? ((await countStatement(database, userId, query))[0]?.total ?? 0)
+    : null
   return {
     items,
     nextCursor:
       hasMore && last
         ? encodeCursor({ entryDate: last.entryDate, createdAt: last.createdAtText, id: last.id })
         : null,
+    total,
   }
 }
