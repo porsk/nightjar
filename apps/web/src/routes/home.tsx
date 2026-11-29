@@ -21,7 +21,10 @@ export function HomePage() {
   const today = todayIn(timeZone, now)
   const journals = useJournals()
   const wide = useMediaQuery('(min-width: 900px)')
-  const entriesToday = useQuery(dayEntriesQuery(today, journals.scope))
+  const entriesToday = useQuery({
+    ...dayEntriesQuery(today, journals.scope),
+    enabled: journals.ready,
+  })
   const items = entriesToday.data?.items ?? []
 
   return (

@@ -280,6 +280,21 @@ describe('015-journals: the switcher and cards', () => {
     })
   })
 
+  it('AC-15: a current journal that no longer exists is ignored once the list is loaded', async () => {
+    const calls = stubApi({
+      ...signedInIn('gone'),
+      ...journalsRoute(),
+      [timelineUrl]: () => pageOf([timelineItem()]),
+    })
+    renderApp('/timeline')
+    await screen.findByText('A walk by the river')
+    await pill('All journals')
+    expect(
+      calls.some((call) => call.key.includes('journal=gone') && call.key.includes('limit=30')),
+    ).toBe(false)
+    expect(calls.some((call) => call.key === timelineUrl)).toBe(true)
+  })
+
   describe('new entries', () => {
     it('AC-18: the writer chip starts on the current journal and the first save carries the chosen one', async () => {
       const calls = stubApi({
@@ -309,6 +324,33 @@ describe('015-journals: the switcher and cards', () => {
         },
         { timeout: 3000 },
       )
+    })
+
+    it('AC-18: changing the chip after the first save moves the entry with a PATCH', async () => {
+      const calls = stubApi({
+        ...signedInIn('j2'),
+        ...journalsRoute(),
+        'POST /api/v1/entries': () => json({ ...entryBody, bodyMd: 'x', journalId: 'j2' }, 201),
+        'GET /api/v1/entries/e1': () => json({ ...entryBody, journalId: 'j2' }),
+        'PATCH /api/v1/entries/e1': () => json({ ...entryBody, journalId: 'j3' }),
+      })
+      const user = userEvent.setup()
+      renderApp('/write')
+      await pill('Dreams')
+      await user.type(screen.getByLabelText('Entry text'), 'x')
+      await waitFor(
+        () => {
+          expect(calls.some((call) => call.key === 'POST /api/v1/entries')).toBe(true)
+        },
+        { timeout: 3000 },
+      )
+      await user.click(await pill('Dreams'))
+      await user.click(await screen.findByRole('radio', { name: /Work/ }))
+      await waitFor(() => {
+        expect(calls.find((call) => call.key === 'PATCH /api/v1/entries/e1')?.body).toEqual({
+          journalId: 'j3',
+        })
+      })
     })
 
     it('AC-18: with all journals picked the chip starts on the default journal', async () => {

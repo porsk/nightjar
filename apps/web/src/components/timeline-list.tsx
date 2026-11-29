@@ -31,9 +31,10 @@ export function TimelineList({
   const today = todayIn(timeZone, new Date())
   const journals = useJournals()
   const filtered = filters ? activeKinds(filters.url) > 0 : false
-  const timeline = useInfiniteQuery(
-    timelineQuery({ journal: journals.scope, ...(filters ? { filters: filters.api } : {}) }),
-  )
+  const timeline = useInfiniteQuery({
+    ...timelineQuery({ journal: journals.scope, ...(filters ? { filters: filters.api } : {}) }),
+    enabled: journals.ready,
+  })
   const { hasNextPage, isFetchingNextPage, isPending, fetchNextPage } = timeline
   const items = timeline.data?.pages.flatMap((page) => page.items) ?? []
   const end = useRef<HTMLDivElement>(null)

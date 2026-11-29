@@ -5,10 +5,14 @@ import { journalsQuery, meQuery, updateSettings } from './api.ts'
 export function useJournals() {
   const queryClient = useQueryClient()
   const me = useQuery(meQuery).data
-  const data = useQuery(journalsQuery).data
+  const journalsResult = useQuery(journalsQuery)
+  const data = journalsResult.data
   const journals = data?.journals ?? []
   const defaultJournal = journals.find((journal) => journal.isDefault)
-  const currentId = me?.currentJournalId ?? undefined
+  const savedId = me?.currentJournalId ?? undefined
+  // a journal deleted on another device may still be saved as current
+  const currentId =
+    data && !journals.some((journal) => journal.id === savedId) ? undefined : savedId
   const current = journals.find((journal) => journal.id === currentId)
 
   const choose = async (id: string | null) => {
@@ -24,6 +28,8 @@ export function useJournals() {
     total: data?.total ?? 0,
     defaultJournal,
     current,
+    /** False while a saved current journal is not yet checked against the list. */
+    ready: savedId === undefined || data !== undefined || journalsResult.isError,
     /** Without it a list shows every journal. */
     scope: currentId,
     /** The pill, the journal lines and the chips only exist from the second journal on. */

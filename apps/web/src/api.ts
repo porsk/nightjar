@@ -90,7 +90,7 @@ export const meQuery = queryOptions({
   queryKey: ['me'],
   queryFn: async (): Promise<Me> => parse(meResponseSchema, await request('GET', '/api/v1/me')),
   retry: false,
-  staleTime: Infinity,
+  staleTime: 60_000,
 })
 
 export const createAccount = async (input: SetupRequest): Promise<Me> =>

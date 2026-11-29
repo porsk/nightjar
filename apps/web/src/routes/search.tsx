@@ -61,7 +61,7 @@ export function SearchPage() {
   const narrowed = journals.scope !== undefined || activeKinds(filters.url) > 0
   const results = useQuery({
     ...searchQuery(terms, { journal: journals.scope, filters: filters.api }),
-    enabled: terms !== '',
+    enabled: terms !== '' && journals.ready,
   })
   const showing = searchable && terms !== ''
   const nothing = showing && results.data?.results.length === 0
