@@ -20,6 +20,7 @@ import {
   updateSettings,
 } from '../api.ts'
 import { Icon } from '../components/icon.tsx'
+import { JournalsSettings } from '../components/journals-settings.tsx'
 import { Segmented } from '../components/segmented.tsx'
 import { TextField } from '../components/text-field.tsx'
 import { TranscriptionSettings } from '../components/transcription-settings.tsx'
@@ -29,7 +30,7 @@ import { timeZoneOptions } from '../time-zones.ts'
 
 type Failure = 'settings.saveFailed' | 'error.invalid_time_zone'
 
-const tabs = ['general', 'transcription', 'users', 'account'] as const
+const tabs = ['general', 'journals', 'transcription', 'users', 'account'] as const
 type Tab = (typeof tabs)[number]
 
 const adminOnly: Tab[] = ['transcription', 'users']
@@ -415,7 +416,10 @@ export function SettingsPage() {
   return (
     <>
       <h1 className="title">{t('settings.title')}</h1>
-      <nav className="stabs" aria-label={t('settings.tabs.label')}>
+      <nav
+        className={visible.length > 4 ? 'stabs fade' : 'stabs'}
+        aria-label={t('settings.tabs.label')}
+      >
         {visible.map((name) => (
           <Link
             key={name}
@@ -427,6 +431,7 @@ export function SettingsPage() {
         ))}
       </nav>
       {current === 'general' ? <GeneralSettings me={me} /> : null}
+      {current === 'journals' ? <JournalsSettings /> : null}
       {current === 'transcription' ? <TranscriptionSettings /> : null}
       {current === 'users' ? <UsersSettings me={me} /> : null}
       {current === 'account' ? <AccountSettings me={me} /> : null}

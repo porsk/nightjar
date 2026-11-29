@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ApiError, meQuery, uploadRecording } from '../api.ts'
+import { useJournals } from '../journals.ts'
 import { DateDialog } from '../components/date-dialog.tsx'
 import { Icon } from '../components/icon.tsx'
 import { Segmented } from '../components/segmented.tsx'
@@ -42,6 +43,7 @@ export function UploadPage() {
   const [params] = useSearchParams()
   const entryId = params.get('entry') ?? undefined
   const me = useQuery(meQuery).data
+  const { newEntryJournalId } = useJournals()
 
   const picker = useRef<HTMLInputElement>(null)
   const abort = useRef<AbortController | undefined>(undefined)
@@ -84,6 +86,7 @@ export function UploadPage() {
           language,
           entryId,
           entryDate: entryId ? undefined : day,
+          journalId: entryId ? undefined : newEntryJournalId,
         },
         { onProgress: setProgress, signal: abort.current.signal },
       )

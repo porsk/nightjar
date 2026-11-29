@@ -414,6 +414,8 @@ describe('010-cloud-transcription: recording cards', () => {
         entryDate: '2026-11-26',
         bodyMd: '',
         mood: null,
+        journalId: 'j1',
+        isFavourite: false,
         createdAt: '2026-11-26T19:42:00.000Z',
         updatedAt: '2026-11-26T19:42:00.000Z',
       }),
@@ -528,8 +530,9 @@ describe('010-cloud-transcription: no privacy notes outside Settings', () => {
   it('AC-28: the sidebar, the login page and the setup page carry no "stays on your server" note', async () => {
     stubApi({
       ...base,
-      'GET /api/v1/entries?limit=30': () => json({ items: [], nextCursor: null }),
-      'GET /api/v1/entries?date=2026-11-26': () => json({ items: [], nextCursor: null }),
+      'GET /api/v1/entries?limit=30': () => json({ items: [], nextCursor: null, total: null }),
+      'GET /api/v1/entries?date=2026-11-26': () =>
+        json({ items: [], nextCursor: null, total: null }),
     })
     renderApp('/timeline')
     await screen.findByRole('heading', { name: 'Timeline', level: 1 })

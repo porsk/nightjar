@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ApiError, meQuery, uploadRecording } from '../api.ts'
+import { JournalDestination } from '../components/journal-destination.tsx'
+import { useJournals } from '../journals.ts'
 import { Dialog } from '../components/dialog.tsx'
 import { Icon } from '../components/icon.tsx'
 import { formatTimer } from '../format.ts'
@@ -94,6 +96,7 @@ export function RecorderPage() {
   const [params] = useSearchParams()
   const me = useQuery(meQuery).data
   const entryId = params.get('entry') ?? undefined
+  const { newEntryJournalId } = useJournals()
 
   const [phase, setPhase] = useState<Phase>('recording')
   const [elapsed, setElapsed] = useState(0)
@@ -157,6 +160,7 @@ export function RecorderPage() {
             language: me.entryLanguage,
             entryId,
             entryDate: entryId ? undefined : todayIn(me.timeZone, new Date()),
+            journalId: entryId ? undefined : newEntryJournalId,
           },
           { onProgress: setProgress },
         )
@@ -167,7 +171,7 @@ export function RecorderPage() {
         setPhase('failed')
       }
     },
-    [me, entryId, navigate, queryClient],
+    [me, entryId, newEntryJournalId, navigate, queryClient],
   )
 
   const stop = async () => {
@@ -244,6 +248,7 @@ export function RecorderPage() {
           {phase === 'paused' ? t('recorder.paused') : t('recorder.recording')}
         </span>
       </div>
+      {entryId ? null : <JournalDestination />}
       <div className="timer" role="timer" aria-label={t('recorder.elapsed')}>
         {formatTimer(elapsed)}
       </div>

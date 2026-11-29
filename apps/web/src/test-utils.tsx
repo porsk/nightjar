@@ -20,6 +20,7 @@ export const me = {
   entryLanguage: 'en',
   timeZone: 'Europe/Budapest',
   theme: 'system',
+  currentJournalId: null,
 }
 
 /** Answers fetch calls by "METHOD /path". Returns the calls made so tests can check bodies. */
@@ -40,9 +41,13 @@ export function stubApi(handlers: Record<string, Handler>) {
 
 /** Shows where the router is, so tests can read the path and the history state. */
 function LocationProbe() {
-  const { pathname, state } = useLocation() as { pathname: string; state: unknown }
+  const { pathname, search, state } = useLocation() as {
+    pathname: string
+    search: string
+    state: unknown
+  }
   return (
-    <span hidden data-testid="location" data-state={JSON.stringify(state)}>
+    <span hidden data-testid="location" data-state={JSON.stringify(state)} data-search={search}>
       {pathname}
     </span>
   )

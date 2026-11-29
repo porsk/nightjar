@@ -10,15 +10,21 @@ const item = (overrides: object = {}) => ({
   id: 'e1',
   entryDate: '2026-11-26',
   createdAt: '2026-11-26T19:42:00.000Z',
-  excerpt: 'A walk by the river',
   hasRecordings: false,
+  excerpt: 'A walk by the river',
   totalDurationMs: 0,
   badge: null,
   mood: null,
+  journalId: 'j1',
+  isFavourite: false,
   ...overrides,
 })
 
-const page = (items: object[], nextCursor: string | null = null) => ({ items, nextCursor })
+const page = (items: object[], nextCursor: string | null = null) => ({
+  items,
+  nextCursor,
+  total: null,
+})
 
 const signedIn = {
   'GET /api/v1/setup': () => json({ needed: false }),
@@ -230,6 +236,8 @@ describe('004-timeline: timeline screen', () => {
           entryDate: '2026-11-26',
           bodyMd: 'full text',
           mood: null,
+          journalId: 'j1',
+          isFavourite: false,
           createdAt: '2026-11-26T19:42:00.000Z',
           updatedAt: '2026-11-26T19:42:00.000Z',
         }),
@@ -257,6 +265,8 @@ describe('004-timeline: timeline screen', () => {
             entryDate: '2026-11-26',
             bodyMd: 'doomed entry',
             mood: null,
+            journalId: 'j1',
+            isFavourite: false,
             createdAt: '2026-11-26T19:42:00.000Z',
             updatedAt: '2026-11-26T19:42:00.000Z',
           }),
@@ -299,6 +309,8 @@ describe('004-timeline: timeline screen', () => {
           entryDate: '2026-11-26',
           bodyMd: 'the second entry',
           mood: null,
+          journalId: 'j1',
+          isFavourite: false,
           createdAt: '2026-11-26T19:42:00.000Z',
           updatedAt: '2026-11-26T19:42:00.000Z',
         }),

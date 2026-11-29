@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { Icon } from './icon.tsx'
 
 const focusable =
   'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -7,12 +8,14 @@ interface DialogProps {
   role: 'dialog' | 'alertdialog'
   title: string
   wide?: boolean
+  /** Puts a close button next to the title. */
+  closeLabel?: string
   onClose: () => void
   children: ReactNode
 }
 
 /** A modal sheet: it takes focus, keeps Tab inside, closes on Escape and gives focus back. */
-export function Dialog({ role, title, wide = false, onClose, children }: DialogProps) {
+export function Dialog({ role, title, wide = false, closeLabel, onClose, children }: DialogProps) {
   const titleId = useId()
   const dialog = useRef<HTMLDivElement>(null)
 
@@ -56,7 +59,16 @@ export function Dialog({ role, title, wide = false, onClose, children }: DialogP
         aria-labelledby={titleId}
         onKeyDown={onKeyDown}
       >
-        <h2 id={titleId}>{title}</h2>
+        {closeLabel ? (
+          <div className="sh-h">
+            <h2 id={titleId}>{title}</h2>
+            <button type="button" className="icbtn" aria-label={closeLabel} onClick={onClose}>
+              <Icon name="x" />
+            </button>
+          </div>
+        ) : (
+          <h2 id={titleId}>{title}</h2>
+        )}
         {children}
       </div>
     </div>

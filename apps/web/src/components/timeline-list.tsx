@@ -1,9 +1,11 @@
-import { todayIn } from '@nightjar/shared'
+import { todayIn, type EntryFilters } from '@nightjar/shared'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { meQuery, timelineQuery } from '../api.ts'
 import { dayHeading } from '../dates.ts'
+import { activeKinds, type UrlFilters } from '../filters.ts'
+import { useJournals } from '../journals.ts'
 import { rememberScroll, takeScroll } from '../timeline-scroll.ts'
 import { EntryCard } from './entry-card.tsx'
 import { Icon } from './icon.tsx'
@@ -14,16 +16,28 @@ interface TimelineListProps {
   variant: 'card' | 'row'
   currentId?: string | undefined
   restoreScroll?: boolean
+  /** The filters of the page, as the API takes them and as the URL holds them. */
+  filters?: { api: EntryFilters; url: UrlFilters; clear: () => void }
 }
 
-export function TimelineList({ variant, currentId, restoreScroll = false }: TimelineListProps) {
+export function TimelineList({
+  variant,
+  currentId,
+  restoreScroll = false,
+  filters,
+}: TimelineListProps) {
   const { t, i18n } = useTranslation()
   const timeZone = useQuery(meQuery).data?.timeZone ?? 'UTC'
   const today = todayIn(timeZone, new Date())
-  const timeline = useInfiniteQuery(timelineQuery)
+  const journals = useJournals()
+  const filtered = filters ? activeKinds(filters.url) > 0 : false
+  const timeline = useInfiniteQuery(
+    timelineQuery({ journal: journals.scope, ...(filters ? { filters: filters.api } : {}) }),
+  )
   const { hasNextPage, isFetchingNextPage, isPending, fetchNextPage } = timeline
   const items = timeline.data?.pages.flatMap((page) => page.items) ?? []
   const end = useRef<HTMLDivElement>(null)
+  const total = timeline.data?.pages[0]?.total
 
   useLayoutEffect(() => {
     if (!restoreScroll || isPending) return
@@ -45,8 +59,16 @@ export function TimelineList({ variant, currentId, restoreScroll = false }: Time
 
   if (timeline.isError) return <ErrorNotice />
 
+  const countLine =
+    filtered && typeof total === 'number' && items.length > 0 ? (
+      <p className="count" role="status">
+        {t('filters.count', { count: total })}
+      </p>
+    ) : null
+
   return (
     <section className={variant === 'row' ? 'list' : 'timeline'} aria-label={t('timeline.title')}>
+      {countLine}
       {items.map((item, index) => (
         <Fragment key={item.id}>
           {item.entryDate !== items[index - 1]?.entryDate ? (
@@ -61,10 +83,14 @@ export function TimelineList({ variant, currentId, restoreScroll = false }: Time
         </Fragment>
       ))}
       {!isPending && items.length === 0 ? (
-        <div className="empty">
-          <Icon name="list" />
-          <p>{t('timeline.empty')}</p>
-        </div>
+        filtered && filters ? (
+          <EmptyResults filters={filters} />
+        ) : (
+          <div className="empty">
+            <Icon name="list" />
+            <p>{t('timeline.empty')}</p>
+          </div>
+        )
       ) : null}
       {isPending || isFetchingNextPage ? (
         <>
@@ -77,5 +103,21 @@ export function TimelineList({ variant, currentId, restoreScroll = false }: Time
       </p>
       {hasNextPage ? <div ref={end} aria-hidden="true" /> : null}
     </section>
+  )
+}
+
+function EmptyResults({ filters }: { filters: { url: UrlFilters; clear: () => void } }) {
+  const { t } = useTranslation()
+  const onlyFavourites = activeKinds(filters.url) === 1 && filters.url.favourite === true
+  const key = onlyFavourites ? 'filters.noFavourites' : 'filters.empty'
+  return (
+    <div className="empty" role="status">
+      <Icon name={onlyFavourites ? 'star' : 'filter'} />
+      <h2>{t(`${key}.title`)}</h2>
+      <p>{t(`${key}.text`)}</p>
+      <button type="button" className="btn sm line" onClick={filters.clear}>
+        {t('filters.clear')}
+      </button>
+    </div>
   )
 }

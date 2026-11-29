@@ -9,8 +9,12 @@ const leaves = (tree: object, prefix = ''): [string, string][] =>
       : [[`${prefix}${key}`, String(value)] as [string, string]],
   )
 
+/** `article` is the Hungarian "a" or "az" before a name. English has no use for it. */
 const placeholders = (text: string) =>
-  [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((match) => match[1]).sort()
+  [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)]
+    .map((match) => match[1])
+    .filter((name) => name !== 'article')
+    .sort()
 
 describe('006-settings: i18n catalogues', () => {
   it('AC-5: has every key in both hu and en, with no empty text', () => {

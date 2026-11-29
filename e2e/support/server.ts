@@ -203,6 +203,34 @@ async function withDatabase<T>(run: (client: Client) => Promise<T>) {
   }
 }
 
+/** The id of a journal of the current account's user, the default one unless a journal is given. */
+async function journalIdOf(client: Client, userId: string, journalId?: string) {
+  if (journalId) return journalId
+  const result = await client.query<{ id: string }>(
+    'select id from journals where user_id = $1 and is_default',
+    [userId],
+  )
+  const id = result.rows[0]?.id
+  if (!id) throw new Error('the user has no default journal')
+  return id
+}
+
+/** Another journal for the current account's user. */
+export async function seedJournal(options: { name: string; emoji?: string }) {
+  return withDatabase(async (client) => {
+    const user = await client.query<{ id: string }>('select id from users where username = $1', [
+      account.username,
+    ])
+    const result = await client.query<{ id: string }>(
+      'insert into journals (user_id, name, emoji) values ($1, $2, $3) returning id',
+      [user.rows[0]?.id, options.name, options.emoji ?? null],
+    )
+    const id = result.rows[0]?.id
+    if (!id) throw new Error('journal was not created')
+    return id
+  })
+}
+
 /** An entry of the first user, with audio files on disk and rows for them, like a voice entry. */
 export async function seedEntry(options: {
   bodyMd: string
@@ -210,6 +238,9 @@ export async function seedEntry(options: {
   recordingNames?: string[]
   /** The owner, when it is not the admin. */
   username?: string
+  journalId?: string
+  isFavourite?: boolean
+  mood?: number
 }) {
   return withDatabase(async (client) => {
     const user = await client.query<{ id: string }>('select id from users where username = $1', [
@@ -218,8 +249,16 @@ export async function seedEntry(options: {
     const userId = user.rows[0]?.id
     if (!userId) throw new Error('no user to seed an entry for')
     const entry = await client.query<{ id: string }>(
-      'insert into entries (user_id, entry_date, body_md) values ($1, $2, $3) returning id',
-      [userId, options.entryDate, options.bodyMd],
+      `insert into entries (user_id, journal_id, entry_date, body_md, is_favourite, mood)
+       values ($1, $2, $3, $4, $5, $6) returning id`,
+      [
+        userId,
+        await journalIdOf(client, userId, options.journalId),
+        options.entryDate,
+        options.bodyMd,
+        options.isFavourite ?? false,
+        options.mood ?? null,
+      ],
     )
     const entryId = entry.rows[0]?.id
     if (!entryId) throw new Error('entry was not created')
@@ -252,6 +291,8 @@ export async function seedTimelineEntry(options: {
   createdAt: string
   recordings?: SeededRecording[]
   mood?: number
+  journalId?: string
+  isFavourite?: boolean
 }) {
   return withDatabase(async (client) => {
     const user = await client.query<{ id: string }>('select id from users where username = $1', [
@@ -260,8 +301,17 @@ export async function seedTimelineEntry(options: {
     const userId = user.rows[0]?.id
     if (!userId) throw new Error('no user to seed an entry for')
     const entry = await client.query<{ id: string }>(
-      'insert into entries (user_id, entry_date, body_md, created_at, mood) values ($1, $2, $3, $4, $5) returning id',
-      [userId, options.entryDate, options.bodyMd, options.createdAt, options.mood ?? null],
+      `insert into entries (user_id, journal_id, entry_date, body_md, created_at, mood, is_favourite)
+       values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+      [
+        userId,
+        await journalIdOf(client, userId, options.journalId),
+        options.entryDate,
+        options.bodyMd,
+        options.createdAt,
+        options.mood ?? null,
+        options.isFavourite ?? false,
+      ],
     )
     const entryId = entry.rows[0]?.id
     if (!entryId) throw new Error('entry was not created')
@@ -289,7 +339,11 @@ export async function seedTimelineEntry(options: {
 }
 
 /** Many text entries for the first user, one per minute counting back from `latest`, numbered from 1 (oldest). */
-export async function seedBulkEntries(count: number, latest: string) {
+export async function seedBulkEntries(
+  count: number,
+  latest: string,
+  options: { isFavourite?: boolean; mood?: number; journalId?: string } = {},
+) {
   return withDatabase(async (client) => {
     const user = await client.query<{ id: string }>('select id from users where username = $1', [
       account.username,
@@ -297,11 +351,18 @@ export async function seedBulkEntries(count: number, latest: string) {
     const userId = user.rows[0]?.id
     if (!userId) throw new Error('no user to seed entries for')
     await client.query(
-      `insert into entries (user_id, entry_date, body_md, created_at)
-       select $1, ($2::timestamptz - n * interval '1 hour')::date, 'Bulk entry ' || (${String(count)} - n),
-              $2::timestamptz - n * interval '1 hour'
+      `insert into entries (user_id, journal_id, entry_date, body_md, created_at, is_favourite, mood)
+       select $1, $4, ($2::timestamptz - n * interval '1 hour')::date, 'Bulk entry ' || (${String(count)} - n),
+              $2::timestamptz - n * interval '1 hour', $5, $6
        from generate_series(0, $3 - 1) as n`,
-      [userId, latest, count],
+      [
+        userId,
+        latest,
+        count,
+        await journalIdOf(client, userId, options.journalId),
+        options.isFavourite ?? false,
+        options.mood ?? null,
+      ],
     )
   })
 }

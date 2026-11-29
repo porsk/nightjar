@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation } from 'react-router'
 import { useLiveUpdates } from '../use-live-updates.ts'
+import { useMediaQuery } from '../use-media-query.ts'
+import { useJournals } from '../journals.ts'
 import { Brand, Icon, type IconName } from './icon.tsx'
+import { JournalPill } from './journal-pill.tsx'
 import { TodayDate } from './today-date.tsx'
 
 const items: {
@@ -27,6 +30,8 @@ export function Shell() {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   useLiveUpdates()
+  const { multiple } = useJournals()
+  const wide = useMediaQuery('(min-width: 900px)')
   const focused = focusedPaths.includes(pathname) || pathname.startsWith('/entries/')
   const links = (className?: string) =>
     items.map(({ to, icon, label }) => (
@@ -60,7 +65,7 @@ export function Shell() {
         <div className="col">
           <div className="page-head">
             <Brand />
-            {pathname === '/' ? <TodayDate /> : null}
+            {pathname === '/' ? multiple ? wide ? null : <JournalPill /> : <TodayDate /> : null}
           </div>
           <Outlet />
         </div>

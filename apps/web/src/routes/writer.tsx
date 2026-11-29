@@ -7,8 +7,12 @@ import { createEntry, deleteEntry, entryQuery, meQuery, updateEntry } from '../a
 import { DateDialog } from '../components/date-dialog.tsx'
 import { DeleteDialog } from '../components/delete-dialog.tsx'
 import { Icon } from '../components/icon.tsx'
+import { JournalMark } from '../components/journal-mark.tsx'
+import { JournalOptions } from '../components/journal-options.tsx'
+import { Panel } from '../components/panel.tsx'
 import { MoodPicker } from '../components/mood-picker.tsx'
 import { clockTime, dateLabel } from '../dates.ts'
+import { useJournals } from '../journals.ts'
 import { EntryError } from './entry.tsx'
 
 const autosaveDelayMs = 1000
@@ -35,9 +39,19 @@ function Writer({ initial }: { initial: Entry | undefined }) {
   const [mood, setMood] = useState<Mood | null>(initial?.mood ?? null)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [dialog, setDialog] = useState<'date' | 'delete' | null>(null)
+  const journals = useJournals()
+  const [pickedJournal, setPickedJournal] = useState<string>()
+  const [picking, setPicking] = useState(false)
+  const journalButton = useRef<HTMLButtonElement>(null)
+  const journalId = pickedJournal ?? journals.newEntryJournalId
+  const journal = journals.journals.find((candidate) => candidate.id === journalId)
 
   const entryId = useRef(initial?.id)
   const latest = useRef({ text, day, mood })
+  const journalRef = useRef(journalId)
+  useEffect(() => {
+    journalRef.current = journalId
+  }, [journalId])
   const saved = useRef({ text: initial?.bodyMd, day: initial?.entryDate, mood: initial?.mood })
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
@@ -56,6 +70,7 @@ function Writer({ initial }: { initial: Entry | undefined }) {
           bodyMd: draft.text,
           entryDate: draft.day,
           ...(draft.mood === null ? {} : { mood: draft.mood }),
+          ...(journalRef.current ? { journalId: journalRef.current } : {}),
         })
         entryId.current = created.id
         queryClient.setQueryData(entryQuery(created.id).queryKey, created)
@@ -135,16 +150,57 @@ function Writer({ initial }: { initial: Entry | undefined }) {
         </button>
       </div>
       <h1 className="title wr-title">{t(isNew ? 'writer.newTitle' : 'writer.editTitle')}</h1>
-      <button
-        type="button"
-        className="chip"
-        onClick={() => {
-          setDialog('date')
-        }}
-      >
-        <Icon name="cal" />
-        {dateLabel(day, today, i18n.language, t)}
-      </button>
+      <div className="chips">
+        <button
+          type="button"
+          className="chip"
+          onClick={() => {
+            setDialog('date')
+          }}
+        >
+          <Icon name="cal" />
+          {dateLabel(day, today, i18n.language, t)}
+        </button>
+        {isNew && journals.multiple && journal ? (
+          <span className="jwrap">
+            <button
+              ref={journalButton}
+              type="button"
+              className="chip jc"
+              aria-haspopup="dialog"
+              aria-expanded={picking}
+              aria-label={t('journal.pickerLabel', { name: journal.name })}
+              onClick={() => {
+                setPicking(!picking)
+              }}
+            >
+              <JournalMark journal={journal} />
+              <span className="cn">{journal.name}</span>
+              <Icon name="down" />
+            </button>
+            {picking ? (
+              <Panel
+                title={t('journal.label')}
+                trigger={journalButton}
+                onClose={() => {
+                  setPicking(false)
+                }}
+              >
+                <JournalOptions
+                  label={t('journal.label')}
+                  journals={journals.journals}
+                  value={journal.id}
+                  onPick={(id) => {
+                    setPickedJournal(id)
+                    journalRef.current = id
+                    setPicking(false)
+                  }}
+                />
+              </Panel>
+            ) : null}
+          </span>
+        ) : null}
+      </div>
       <textarea
         className="paper"
         aria-label={t('writer.textLabel')}

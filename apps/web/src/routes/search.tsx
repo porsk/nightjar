@@ -5,11 +5,15 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { meQuery, searchQuery } from '../api.ts'
+import { CardJournal, CardStar } from '../components/card-marks.tsx'
+import { ActiveFilters, FilterTools } from '../components/filter-bar.tsx'
 import { ErrorNotice } from '../components/error-notice.tsx'
 import { Icon } from '../components/icon.tsx'
 import { Snippet } from '../components/snippet.tsx'
 import { shortDate } from '../dates.ts'
+import { activeKinds, useFilters } from '../filters.ts'
 import { formatTime } from '../format.ts'
+import { useJournals } from '../journals.ts'
 
 function ResultCard({ result }: { result: SearchResult }) {
   const { t, i18n } = useTranslation()
@@ -24,7 +28,9 @@ function ResultCard({ result }: { result: SearchResult }) {
           {t(result.source === 'transcript' ? 'a11y.icon.voice' : 'a11y.icon.text')}
         </span>
         <span>{`${date}, ${time}`}</span>
+        <CardJournal journalId={result.journalId} />
         <span className="src">{t(`search.source.${result.source}`)}</span>
+        <CardStar isFavourite={result.isFavourite} />
       </span>
       <span className="ex">
         <Snippet html={result.snippet} />
@@ -50,8 +56,17 @@ export function SearchPage() {
     }
   }, [trimmed, searchable])
 
-  const results = useQuery({ ...searchQuery(terms), enabled: terms !== '' })
+  const filters = useFilters()
+  const journals = useJournals()
+  const narrowed = journals.scope !== undefined || activeKinds(filters.url) > 0
+  const results = useQuery({
+    ...searchQuery(terms, { journal: journals.scope, filters: filters.api }),
+    enabled: terms !== '',
+  })
   const showing = searchable && terms !== ''
+  const nothing = showing && results.data?.results.length === 0
+  const unfiltered = useQuery({ ...searchQuery(terms), enabled: nothing && narrowed })
+  const hiddenByFilters = unfiltered.data?.total ?? 0
 
   const clear = () => {
     setText('')
@@ -81,6 +96,10 @@ export function SearchPage() {
           ) : null}
         </div>
       </div>
+      <div className="stools">
+        <FilterTools filters={filters} terms={terms} />
+      </div>
+      <ActiveFilters filters={filters} />
       {showing && results.isError ? <ErrorNotice /> : null}
       {showing && results.data ? (
         results.data.results.length > 0 ? (
@@ -92,6 +111,22 @@ export function SearchPage() {
               <ResultCard key={result.entryId} result={result} />
             ))}
           </>
+        ) : narrowed && hiddenByFilters > 0 ? (
+          <div className="empty" role="status">
+            <Icon name="search" />
+            <h2>{t('filters.search.emptyTitle')}</h2>
+            <p>{t('filters.search.emptyText', { count: hiddenByFilters })}</p>
+            <button
+              type="button"
+              className="btn sm line"
+              onClick={() => {
+                filters.clear()
+                void journals.choose(null)
+              }}
+            >
+              {t('filters.search.withoutFilters')}
+            </button>
+          </div>
         ) : (
           <div className="empty" role="status">
             <Icon name="search" />
