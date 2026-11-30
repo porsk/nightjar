@@ -70,6 +70,7 @@ audio, and the entry page shows typed text and recordings together. Search and A
 | Offline transcription on the server, background job, live status in the UI | M1 |
 | Language per recording: Hungarian / English / auto-detect; default from user settings (follows the UI language) | M1 |
 | Editable transcript; user edits are never overwritten | M1 |
+| Playback with word highlighting: the spoken word is marked while a recording plays, tap a word to jump there (S-11, D-89) | 0.7 |
 | Transcription off by default; the admin turns it on and the model downloads then | M1 |
 | The admin chooses the model (Turbo, Large-v3, Turbo full precision for older CPUs): download, switch, delete | 0.2.1 |
 | "Transcribe again" per recording with the active model; confirm first when the transcript was edited by hand; the card shows which model wrote the text | 0.2.1 |

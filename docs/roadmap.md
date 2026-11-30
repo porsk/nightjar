@@ -1,7 +1,7 @@
 # Roadmap
 
-**Now:** 0.6.0 released (journals, favourites, filters; the admin picks a new user's language, which also names their default journal). Next milestone is 0.7 (photos, "has photos" filter): mockups first.
-**Next:** 0.7 mockups for the owner. Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Local dev machine has no ffmpeg right now, so the audio unit/API/e2e tests only run in CI until it is installed (`winget install Gyan.FFmpeg`). Local e2e runs in parallel (about 14 min); making the transcription tests parallel-safe is the next speed step. CI stays at one worker. Open: local-only flakes in model-manager.test.ts and /readyz db_down; a one-off CI Testcontainers port clash (rerun fixed it).
+**Now:** 0.6.0 released (journals, favourites, filters; the admin picks a new user's language, which also names their default journal). Next milestone is 0.7 (photos, "has photos" filter, word-highlight playback S-11, D-89). 0.7 research and mockups are ready for review (`docs/research/0.7-photos-and-word-timing.md`, `design/alkony/017-photos.html`, `018-playback.html`).
+**Next:** owner answers the 0.7 mockup questions (Q1 to Q8 in `decisions.md`), then specs. Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Local dev machine has no ffmpeg right now, so the audio unit/API/e2e tests only run in CI until it is installed (`winget install Gyan.FFmpeg`). Local e2e runs in parallel (about 14 min); making the transcription tests parallel-safe is the next speed step. CI stays at one worker. Open: local-only flakes in model-manager.test.ts and /readyz db_down; a one-off CI Testcontainers port clash (rerun fixed it).
 
 Legend: `[ ]` todo, `[~]` in progress, `[x]` done. Each milestone ends with something usable.
 
@@ -71,7 +71,9 @@ Mockups approved 2026-11-29 (`design/alkony/015-journals.html`, `016-filters.htm
 - [x] 017 Filters: journal, date range, mood, favourites, with a recording ("has photos" comes with 0.7)
 
 ### 0.7 Photos
+Mockups for review (`design/alkony/017-photos.html`, `018-playback.html`). Scope D-89.
 - [ ] Photos
+- [ ] Playback with word highlighting (S-11)
 - [ ] "Has photos" filter
 
 ### 0.8 Reflect
@@ -99,6 +101,6 @@ Done when: a recording made with no connection uploads and transcribes once the 
 Tests: e2e with the network switched off and on, queue survives a reload. Full `pnpm verify` and the release smoke test are green on the release build.
 
 ## Backlog (not planned)
-S-2, S-3, S-10 to S-13, S-15 to S-18 in `decisions.md`: export zip and backups, imports, share target and widgets, word-highlight playback,
+S-2, S-3, S-10, S-12, S-13, S-15 to S-18 in `decisions.md`: export zip and backups, imports, share target and widgets,
 ask your journal, monthly summaries, passkeys, AI photo captions, Capacitor, GHCR. (Family accounts, S-14, moved into 0.5.)
 Manual tags, tag filters and tag management (S-5) moved out of 0.6 (D-71).

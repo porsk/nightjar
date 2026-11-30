@@ -64,6 +64,17 @@ Round 2, after the owner's answers (D-71), approved as they are on 2026-11-29 (D
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/015/` and `016/`. Review page (git-ignored): `design/review/0.6-mockups.html`.
 
+## 0.7 mockups (for review)
+
+Scope D-89. Research: `docs/research/0.7-photos-and-word-timing.md` (owner questions Q1 to Q8 there).
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/017-photos.html` | Photos: add from the writer and the entry page (the phone's own picker), upload progress, errors (too big, not a photo, HEIC, dropped connection), the 20-photo limit, grid on the entry page (A) or a large first photo (B), full-screen viewer (swipe, download, delete), delete dialogs naming photos, cards with a side thumbnail (A), a strip (B) or a count (C), search results, "Csak fotóval" filter, chip and empty state | for review |
+| `design/alkony/018-playback.html` | Word-highlight playback (S-11): three highlight looks (A word, B karaoke, C sentence), tap a word to seek, paused mark, following a long transcript, no timings, edited transcript (A keep, B drop), two recordings, cloud transcript | for review |
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/017/` and `018/`. Review page (git-ignored): `design/review/0.7-mockups.html`.
+
 ## Direction feedback
 
 | Round | Feedback |

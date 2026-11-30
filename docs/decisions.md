@@ -8,6 +8,7 @@ Newest at the bottom. To change a decision, add a new entry that replaces the ol
 |---|---|---|
 | O-6 | Model folders of a model that a later release removes from `models.json` stay on disk with no Delete button | Leave, or list and delete unknown folders in Settings. Decide when a model is first dropped |
 | O-8 | After a timeout the cloud job gives up on a copy it could not delete, and cleanup retries stop after about 7 minutes. The copy stays at the vendor until the next restart (the start-up cleanup deletes it) | Leave (rare), or add a daily cleanup run. Decide if it ever shows up |
+| 0.7 Q1 to Q8 | 0.7 mockup questions: HEIC, what we keep of a photo, photos on cards, entry layout, local word timing, edited transcripts, highlight look, limits | Options and recommendations in `docs/research/0.7-photos-and-word-timing.md` (section "Owner questions") and on the review page (`design/review/0.7-mockups.html`, git-ignored). Recommended: A for all eight |
 | O-5 | Speech recognition approach | Round 2 done (150 FLEURS sentences/lang, fairer scoring, `eval/reports/public-round2-2026-11-26.md`): Whisper turbo HU 15.5% / EN 5.2% WER at RTF 0.39; large-v3 13.6% and BuzzASR 12.4% HU but ~6x slower (RTF 2.2, 5 GB RAM); Canary 16.3%; Parakeet 30.9%. Lean: turbo. Owner decides after own clips + Soniox yardstick |
 
 ## Requirements the owner asked for
@@ -37,7 +38,7 @@ Owner's answer (2026-11-26): **in scope** S-1, S-4, S-5, S-6, S-7, S-8, S-9. **B
 | S-8 | Upload an existing audio file | in scope |
 | S-9 | Offline recording queue | in scope |
 | S-10 | Share target, iOS Shortcut / Android widget | backlog |
-| S-11 | Playback with word highlighting | backlog |
+| S-11 | Playback with word highlighting | in scope, 0.7 (D-89) |
 | S-12 | Ask your journal (semantic search + answers) | backlog |
 | S-13 | Monthly summaries | backlog |
 | S-14 | More users per instance (family) | in scope, 0.5 (D-63, spec 012) |
@@ -138,6 +139,7 @@ Owner's answer (2026-11-26): **in scope** S-1, S-4, S-5, S-6, S-7, S-8, S-9. **B
 | D-86 | 11-29 | When a search with filters finds nothing, the page counts the same words without filters across all journals; "Keresés szűrők nélkül" clears the filters and sets the pill to "Minden napló". Spec 017 | Proposed by Claude |
 | D-87 | 11-29 | 0.6 round-2 mockups approved as they are (`design/alkony/015-journals.html`, `016-filters.html`), including: the date range filters on the entry date with the week Monday to Sunday, "has audio" means at least one recording, the journal filter is the header pill, the default journal is named "Napló" (D-73 names it "Journal" for an English UI). Specs 015, 016, 017 written and approved for build | Owner |
 | D-88 | 11-29 | Admin picks the new user's language when creating them (defaults to the admin's own); it sets their UI language and default journal name | Owner |
+| D-89 | 11-30 | S-11 word-highlight playback and 0.7/0.8 scope picked by the owner (2026-11-30): 0.7 is photos on entries, the "has photos" filter and playback with word highlighting (while a recording plays, the spoken word is marked in its transcript; tapping a word seeks there). 0.8 stays calendar and stats, look-backs, prompts. Mockups first: `design/alkony/017-photos.html`, `018-playback.html`, research `docs/research/0.7-photos-and-word-timing.md` | Owner |
 | D-45 | 11-27 | Faster CI: skip CI for docs-only changes, split verify into parallel jobs (checks + unit, API, e2e per browser), open a PR only when the branch is verified locally and review fixes are in, fix flaky tests at the root. Parallel e2e within one browser later | Owner |
 | D-44 | 11-27 | M1 round 2 screens approved as they are (small differences from the mockups accepted). Claude may open and merge the pre-0.2.0 PRs and the 0.2.0 release PR once smoke test and CI are green | Owner |
 | D-43 | 11-27 | Sign in with username + password instead of email (no email can be sent). Setup asks for a username, a name ("What should we call you?") and a password; the name is used in the greeting and can be changed in Settings. Email is not collected for now; it can be added later for OAuth or a hosted version. Breaking DB change is fine: nobody has installed 0.1.0 | Owner |
