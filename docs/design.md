@@ -64,6 +64,18 @@ Round 2, after the owner's answers (D-71), approved as they are on 2026-11-29 (D
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/015/` and `016/`. Review page (git-ignored): `design/review/0.6-mockups.html`.
 
+## 0.8 mockups (draft, waiting for the owner)
+
+Round 1 with options. Nothing approved yet; specs come after the owner's answers.
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/019-calendar.html` | Month calendar that follows the journal pill. Place A: "Lista / Naptár" switch on Idővonal, B: own "Naptár" tab. Days marked with the day's mood face (or B: mood colour). Tap a day for its entries. Stats A: month numbers and mood per face under the calendar, B: "Áttekintés" view with 12 weeks, C: a few sentences. "Longest run this year", no current streak. Empty, no mood, loading, error, month picker, English check | draft |
+| `design/alkony/020-lookbacks.html` | "Ezen a napon" (1 month, 1 year, 2 years… ago, exact days). Place A: card row on Ma, B: one card plus "more", C: only in the calendar. Several entries that day, one, none (section hidden), loading, error, on / off switch, English check | draft |
+| `design/alkony/021-prompts.html` | Daily question on Ma (A: card under the buttons, B: as the greeting), answering by voice or in writing, question saved with the entry, Settings "Kérdések" tab (A) or under Általános (B), own questions (add, edit, duplicate error, delete), built-in list, English check. Library draft: `docs/research/0.8-prompt-library.md` | draft |
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/019/` to `021/`. Review page with the owner questions (git-ignored): `design/review/0.8-mockups.html`.
+
 ## Direction feedback
 
 | Round | Feedback |
