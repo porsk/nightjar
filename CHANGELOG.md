@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.1](https://github.com/porsk/nightjar/compare/nightjar-v0.7.0...nightjar-v0.7.1) (2026-12-04)
+
+
+### Features
+
+* chunked, resumable audio uploads ([#73](https://github.com/porsk/nightjar/issues/73)) ([57bbfc8](https://github.com/porsk/nightjar/commit/57bbfc88ea21726c34c6bb9d9e4576e4ccb4465b))
+
+
+### Miscellaneous Chores
+
+* release 0.7.1 ([#75](https://github.com/porsk/nightjar/issues/75)) ([5bffc59](https://github.com/porsk/nightjar/commit/5bffc59c18888e867931de0212f4ab59d5bafb02))
+
 ## [0.7.0](https://github.com/porsk/nightjar/compare/nightjar-v0.6.0...nightjar-v0.7.0) (2026-12-04)
 
 
