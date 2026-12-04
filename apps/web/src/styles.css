@@ -3,6 +3,7 @@
 @import '@fontsource-variable/fraunces/wght-italic.css';
 
 :root {
+  --tabs-h: 79px;
   color-scheme: dark;
   --bg: #14122b;
   --bg2: #1c1940;
@@ -152,7 +153,7 @@ svg.icon {
 .app::before {
   content: '';
   position: fixed;
-  inset: 0 0 79px 0;
+  inset: 0 0 var(--tabs-h) 0;
   z-index: -1;
   pointer-events: none;
   opacity: 0.7;
@@ -518,6 +519,8 @@ svg.icon {
 }
 
 .tabs {
+  box-sizing: border-box;
+  height: var(--tabs-h);
   position: sticky;
   bottom: 0;
   display: flex;

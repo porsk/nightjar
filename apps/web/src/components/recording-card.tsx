@@ -19,6 +19,7 @@ import { formatDuration } from '../format.ts'
 import { Dialog } from './dialog.tsx'
 import { Icon } from './icon.tsx'
 import {
+  FollowPill,
   TimedWords,
   bubbleLabel,
   usePlaybackView,
@@ -619,10 +620,7 @@ export function RecordingCard({ recording }: { recording: Recording }) {
       ) : null}
       <Transcript recording={recording} again={again} markerRef={markerRef} seek={seek} />
       {view.showPill ? (
-        <button type="button" className="follow-pill" onClick={view.back}>
-          <Icon name="down" />
-          {t('playback.backToPlayback')}
-        </button>
+        <FollowPill label={t('playback.backToPlayback')} onClick={view.back} />
       ) : null}
       {again.confirming ? (
         <Dialog

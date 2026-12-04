@@ -50,29 +50,28 @@ export function createPhotoProcessor({ observe }: { observe: (seconds: number) =
   return (input: string, imageOut: string, thumbOut: string) =>
     limited(async (): Promise<ProcessedPhoto> => {
       const startedAt = performance.now()
-      try {
-        const upright = () =>
-          sharp(input, { limitInputPixels: maxPhotoPixels, failOn: 'warning' })
-            .autoOrient()
-            .flatten({ background: '#ffffff' })
-        const fit = (side: number) => ({
-          width: side,
-          height: side,
-          fit: 'inside' as const,
-          withoutEnlargement: true,
+      const fit = (side: number) => ({
+        width: side,
+        height: side,
+        fit: 'inside' as const,
+        withoutEnlargement: true,
+      })
+      const image = await sharp(input, { limitInputPixels: maxPhotoPixels, failOn: 'warning' })
+        .autoOrient()
+        .flatten({ background: '#ffffff' })
+        .resize(fit(maxLongSide))
+        .jpeg({ quality: 85 })
+        .toFile(imageOut)
+        .catch((error: unknown) => {
+          // a system error (disk full, no permission) is ours to report, not a problem with the picture
+          if (typeof (error as { code?: unknown }).code === 'string') throw error
+          const message = error instanceof Error ? error.message : ''
+          throw new PhotoDecodeError(/pixel limit/i.test(message))
         })
-        const [image, thumb] = await Promise.allSettled([
-          upright().resize(fit(maxLongSide)).jpeg({ quality: 85 }).toFile(imageOut),
-          upright().resize(fit(thumbLongSide)).webp({ quality: 75 }).toFile(thumbOut),
-        ])
-        if (image.status === 'rejected') throw image.reason
-        if (thumb.status === 'rejected') throw thumb.reason
-        observe((performance.now() - startedAt) / 1000)
-        return { width: image.value.width, height: image.value.height, sizeBytes: image.value.size }
-      } catch (error) {
-        const message = error instanceof Error ? error.message : ''
-        throw new PhotoDecodeError(/pixel limit/i.test(message))
-      }
+      // the thumbnail comes from the stored picture, so the upload is decoded only once
+      await sharp(imageOut).resize(fit(thumbLongSide)).webp({ quality: 75 }).toFile(thumbOut)
+      observe((performance.now() - startedAt) / 1000)
+      return { width: image.width, height: image.height, sizeBytes: image.size }
     })
 }
 

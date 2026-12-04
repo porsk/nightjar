@@ -68,8 +68,21 @@ export function usePhotoQueue({
   const [messages, setMessages] = useState<PhotoMessage[]>([])
   const [limitNote, setLimitNote] = useState(false)
   const [batch, setBatch] = useState({ total: 0, done: 0 })
+  const [removeFailed, setRemoveFailed] = useState(false)
+  const latest = useRef(queue)
+  const waiters = useRef<((ok: boolean) => void)[]>([])
   const nextKey = useRef(1)
   const urls = useRef(new Set<string>())
+
+  const settle = () => {
+    if (latest.current.some((item) => item.state !== 'failed')) return
+    const ok = !latest.current.some((item) => item.state === 'failed')
+    for (const resolve of waiters.current.splice(0)) resolve(ok)
+  }
+  useEffect(() => {
+    latest.current = queue
+    settle()
+  })
 
   useEffect(() => {
     const open = urls.current
@@ -189,8 +202,12 @@ export function usePhotoQueue({
       list?.filter((photo) => photo.id !== photoId),
     )
     setLimitNote(false)
+    setRemoveFailed(false)
     try {
       await deletePhoto(photoId)
+    } catch (error) {
+      setRemoveFailed(true)
+      throw error
     } finally {
       await refresh(entryId)
     }
@@ -205,6 +222,18 @@ export function usePhotoQueue({
       progress,
     })),
     messages,
+    removeFailed,
+    dismissRemoveFailed: () => {
+      setRemoveFailed(false)
+    },
+    /** Photos are waiting or uploading. A failed tile is not busy, it waits for "Try again". */
+    busy: queue.some((item) => item.state !== 'failed'),
+    /** Resolves when nothing waits or uploads any more: `true` when every photo went through, `false` when a tile failed. */
+    whenIdle: () =>
+      new Promise<boolean>((resolve) => {
+        waiters.current.push(resolve)
+        settle()
+      }),
     dismiss: (key: number) => {
       setMessages((current) => current.filter((message) => message.key !== key))
     },

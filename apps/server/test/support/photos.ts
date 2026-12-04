@@ -65,6 +65,26 @@ export function uploadPhoto(
   })
 }
 
+/** A multipart body with two file parts. */
+export function twoFileMultipart(first: Buffer, second: Buffer) {
+  const boundary = `----nightjar${randomUUID()}`
+  const part = (name: string, data: Buffer) => [
+    Buffer.from(
+      `--${boundary}\r\nContent-Disposition: form-data; name="${name}"; filename="${name}.jpg"\r\nContent-Type: image/jpeg\r\n\r\n`,
+    ),
+    data,
+    Buffer.from('\r\n'),
+  ]
+  return {
+    payload: Buffer.concat([
+      ...part('one', first),
+      ...part('two', second),
+      Buffer.from(`--${boundary}--\r\n`),
+    ]),
+    headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+  }
+}
+
 /** An HEIC or HEIF file as far as the sniffer looks: an `ftyp` box with the brand, then padding. */
 export const heicLike = (brand: string) =>
   Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from(`ftyp${brand}`), Buffer.alloc(200, 1)])

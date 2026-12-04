@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signInAs } from './support/accounts.ts'
-import { createAccount, seedEntry, seedRecording, uniqueIp } from './support/server.ts'
+import { createAccount, seedEntry, seedPhotos, seedRecording, uniqueIp } from './support/server.ts'
 
 test.use({ timezoneId: 'Europe/Budapest', serviceWorkers: 'block' })
 
@@ -129,7 +129,9 @@ test.describe('019-word-playback: word highlight', () => {
   }) => {
     test.skip(test.info().project.name.includes('mobile'), 'a mouse wheel needs a desktop browser')
     const long = Array.from({ length: 2000 }, (_, index) => `word${String(index)}`).join(' ')
-    await page.goto(`/entries/${await seeded(long, evenTimes(2000))}`)
+    const entryId = await seeded(long, evenTimes(2000))
+    await seedPhotos(entryId, 1)
+    await page.goto(`/entries/${entryId}`)
     await page.getByRole('button', { name: 'Play' }).click()
     await audioAt(page, 4.0)
     const spoken = page.locator('.w-now')
@@ -140,7 +142,33 @@ test.describe('019-word-playback: word highlight', () => {
     await page.waitForTimeout(1500)
     await page.mouse.move(900, 300)
     await page.mouse.wheel(0, -4000)
-    await expect(page.getByRole('button', { name: 'Back to playback' })).toBeVisible()
+    const pill = page.getByRole('button', { name: 'Back to playback' })
+    await expect(pill).toBeVisible()
+
+    // centred in the reading pane, not in the window
+    const [pillBox, paneBox] = await Promise.all([
+      pill.boundingBox(),
+      page.locator('.read').boundingBox(),
+    ])
+    expect((pillBox?.x ?? 0) + (pillBox?.width ?? 0) / 2).toBeCloseTo(
+      (paneBox?.x ?? 0) + (paneBox?.width ?? 0) / 2,
+      0,
+    )
+
+    // a modal covers it
+    await page.getByRole('button', { name: 'Open photo 1' }).evaluate((tile) => {
+      ;(tile as HTMLElement).click()
+    })
+    await expect(page.getByRole('dialog')).toBeVisible()
+    expect(
+      await pill.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        return top?.closest('.pviewer') !== null
+      }),
+    ).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.getByRole('button', { name: 'Back to playback' }).click()
     await expect(page.getByRole('button', { name: 'Back to playback' })).toHaveCount(0)
     await expect(page.locator('.w-now')).toBeInViewport()

@@ -20,6 +20,7 @@ import {
   jpeg,
   seedPhoto,
   seedRecordingFile,
+  twoFileMultipart,
   uploadPhoto,
   type PhotoJson,
 } from './support/photos.ts'
@@ -253,6 +254,15 @@ describe('018-photos: photos API against a real Postgres', () => {
         { field: 'note', value: 'x' },
       ])
       expect(noFile.statusCode).toBe(400)
+      const { payload, headers } = twoFileMultipart(await jpeg(20, 20), await jpeg(20, 20))
+      const two = await app.app.inject({
+        method: 'POST',
+        url: `/api/v1/entries/${entryId}/photos`,
+        headers: { cookie: app.alice.cookie, ...headers },
+        payload,
+      })
+      expect(two.statusCode).toBe(400)
+      expect(two.json<{ error: { code: string } }>().error.code).toBe('invalid_request')
       expect((await database.db.select().from(photos)).length).toBe(0)
       expect(mediaFiles(app)).toEqual([])
     })

@@ -134,16 +134,24 @@ export function registerPhotoRoutes(app: App, { database, storage, metrics }: De
       let received: Awaited<ReturnType<typeof writeUpload>> | undefined
       let truncated = false
       let invalid = false
-      for await (const part of request.parts({ limits: { fileSize: maxPhotoBytes } })) {
-        if (part.type === 'field') {
-          invalid = true
-        } else if (received) {
-          invalid = true
-          part.file.resume()
-        } else {
-          received = await writeUpload(part.file, upload.path)
-          truncated = part.file.truncated
+      try {
+        for await (const part of request.parts({ limits: { fileSize: maxPhotoBytes } })) {
+          if (part.type === 'field') {
+            invalid = true
+          } else if (received) {
+            invalid = true
+            part.file.resume()
+          } else {
+            received = await writeUpload(part.file, upload.path)
+            truncated = part.file.truncated
+          }
         }
+      } catch (error) {
+        const code = (error as { code?: unknown }).code
+        if (code === 'FST_FILES_LIMIT' || code === 'FST_FIELDS_LIMIT') {
+          throw new AppError(400, 'invalid_request')
+        }
+        throw error
       }
       if (truncated) throw new AppError(413, 'photo_too_large')
       if (invalid || !received) throw new AppError(400, 'invalid_request')
@@ -161,9 +169,9 @@ export function registerPhotoRoutes(app: App, { database, storage, metrics }: De
         },
       )
 
+      stored = true
       await storage.adopt(image.path, photoKey(user.id, photoId))
       await storage.adopt(thumb.path, photoThumbKey(user.id, photoId))
-      stored = true
       const row = await db.transaction(async (tx) => {
         const [entry] = await tx
           .select({ id: entries.id })

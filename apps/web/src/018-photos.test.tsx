@@ -163,7 +163,7 @@ describe('018-photos: the writer', () => {
       },
     })
     renderApp('/entries/e1/edit')
-    const remove = await screen.findAllByRole('button', { name: 'Remove photo' })
+    const remove = await screen.findAllByRole('button', { name: /^Remove photo / })
     await userEvent.click(remove[0] as HTMLElement)
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     await waitFor(() => {

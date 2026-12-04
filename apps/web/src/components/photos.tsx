@@ -253,27 +253,50 @@ function Viewer({
   )
 }
 
-function Thumb({ photo }: { photo: Photo }) {
+/** The tile that opens the viewer. A thumbnail that does not load shows a placeholder, its words sit outside the button. */
+function ThumbButton({
+  photo,
+  label,
+  onOpen,
+}: {
+  photo: Photo
+  label: string
+  onOpen: (opener: HTMLElement) => void
+}) {
   const { t } = useTranslation()
   const [broken, setBroken] = useState(false)
-  if (broken) {
-    return (
-      <span className="pbroken" role="img" aria-label={t('photos.brokenLabel')}>
-        <Icon name="imgx" />
-        <span aria-hidden="true">{t('photos.broken')}</span>
-      </span>
-    )
-  }
   return (
-    <img
-      src={thumbUrl(photo.id)}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      onError={() => {
-        setBroken(true)
-      }}
-    />
+    <>
+      <button
+        type="button"
+        className="pt-open"
+        aria-label={label}
+        onClick={(event) => {
+          onOpen(event.currentTarget)
+        }}
+      >
+        {broken ? (
+          <span className="pbroken" role="img" aria-label={t('photos.brokenLabel')}>
+            <Icon name="imgx" />
+          </span>
+        ) : (
+          <img
+            src={thumbUrl(photo.id)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => {
+              setBroken(true)
+            }}
+          />
+        )}
+      </button>
+      {broken ? (
+        <span className="pbroken-text" aria-hidden="true">
+          {t('photos.broken')}
+        </span>
+      ) : null}
+    </>
   )
 }
 
@@ -308,24 +331,32 @@ export function PhotoSection({
       </div>
       <div className="pgrid">
         {photos.map((photo, at) => (
-          <div className={variant === 'writer' ? 'ptile w' : 'ptile'} key={photo.id}>
-            <button
-              type="button"
-              className="pt-open"
-              aria-label={t('photos.open', { n: at + 1 })}
-              onClick={(event) => {
-                setViewing({ index: at, opener: event.currentTarget })
+          <div className="ptile" key={photo.id}>
+            <ThumbButton
+              photo={photo}
+              label={t('photos.open', { n: at + 1 })}
+              onOpen={(opener) => {
+                setViewing({ index: at, opener })
               }}
-            >
-              <Thumb photo={photo} />
-            </button>
+            />
             {variant === 'writer' ? (
               <button
                 type="button"
                 className="pt-x"
-                aria-label={t('photos.remove')}
-                onClick={() => {
-                  void queue.remove(photo.id)
+                data-overlay
+                aria-label={t('photos.remove', { n: at + 1 })}
+                onClick={(event) => {
+                  const next = event.currentTarget.closest('.ptile')?.nextElementSibling ?? null
+                  queue.remove(photo.id).catch(() => undefined)
+                  requestAnimationFrame(() => {
+                    const target =
+                      next?.isConnected === true
+                        ? next.matches('button')
+                          ? next
+                          : next.querySelector('button')
+                        : document.querySelector('[data-photo-add]')
+                    if (target instanceof HTMLElement) target.focus()
+                  })
                 }}
               >
                 <Icon name="x" />
@@ -382,6 +413,22 @@ export function PhotoSection({
           <Icon name="info" />
           {t('photos.limit')}
         </p>
+      ) : null}
+      {queue.removeFailed ? (
+        <div className="pmsgs">
+          <div className="alert" role="alert">
+            <Icon name="alert" />
+            <span>{t('photos.removeFailed')}</span>
+            <button
+              type="button"
+              className="icbtn"
+              aria-label={t('photos.errors.close')}
+              onClick={queue.dismissRemoveFailed}
+            >
+              <Icon name="x" />
+            </button>
+          </div>
+        </div>
       ) : null}
       {queue.messages.length > 0 ? (
         <div className="pmsgs">

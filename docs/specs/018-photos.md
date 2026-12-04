@@ -181,6 +181,7 @@ The vendor cleanup of spec 010 doesn't apply: photos never leave the server.
   runs the writer's save queue with an entry create that allows empty text, then uploads to that id (D-91); the URL
   becomes `/entries/:id/edit` as it does after the first text save, and the upload queue carries on through that
   change as the typed text does today. Text typed meanwhile is saved to the same entry. A done tile has × "Fotó eltávolítása", which deletes at once (no confirm). Tapping a done tile opens the viewer.
+- **Leaving while photos upload:** "Kész" waits for the queue to drain and shows "2 / 8 feltöltve" on the button; it goes to the entry when every photo is through, and stays on the writer when one failed (the tile shows "Nem sikerült" with "Újra"). Leaving any other way while photos wait or upload (Back, a tab, a link on the writer or the entry page) asks "Még töltődnek fel fotók. Kilépsz?" with "Maradok" (focused) and "Kilépek"; a reload or closing the tab gets the browser's own prompt. The browser's Back button is not intercepted (the app has no data router for that).
 - **Limit** (`wlimit`): with 20 photos the add tile goes away and a note shows: "Egy bejegyzésben legfeljebb 20
   fotó lehet. Ha újat tennél be, előbb törölj egyet." A 409 `photo_limit` from the server shows the same note.
 - **Entry page** (`eA`, `enone`, `ebroken`): with photos, a `section` named "Fotók" between the text and
@@ -326,7 +327,9 @@ New keys, in both `hu` and `en`.
 | `photos.uploaded` | {{done}} / {{total}} feltöltve | {{done}} of {{total}} uploaded |
 | `photos.add` / `.addShort` | Fotó hozzáadása / Fotó | Add photos / Photo |
 | `photos.open` | {{n}}. fotó megnyitása | Open photo {{n}} |
-| `photos.remove` | Fotó eltávolítása | Remove photo |
+| `photos.remove` | Fotó eltávolítása ({{n}}.) | Remove photo {{n}} |
+| `photos.removeFailed` | A fotót nem sikerült eltávolítani. | The photo couldn't be removed. |
+| `photos.leaveTitle` / `.leaveStay` / `.leaveGo` | Még töltődnek fel fotók. Kilépsz? / Maradok / Kilépek | Photos are still uploading. Leave anyway? / Stay / Leave |
 | `photos.waiting` / `.uploading` / `.failed` | Várakozik / Feltöltés / Nem sikerült | Waiting / Uploading / Failed |
 | `photos.broken` / `.brokenLabel` | Nem tölthető be / A fotó nem tölthető be | Can't be loaded / The photo can't be loaded |
 | `photos.limit` | Egy bejegyzésben legfeljebb 20 fotó lehet. Ha újat tennél be, előbb törölj egyet. | An entry can hold up to 20 photos. To add a new one, delete one first. |

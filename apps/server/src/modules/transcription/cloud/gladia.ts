@@ -31,6 +31,7 @@ export function piecesFromUtterances(utterances: unknown): TimedPiece[] {
       if (typeof text !== 'string') continue
       const timed = typeof start === 'number' && typeof end === 'number'
       pieces.push({
+        wordStart: true,
         text,
         startMs: timed ? Math.round(start * 1000) : null,
         endMs: timed ? Math.round(end * 1000) : null,

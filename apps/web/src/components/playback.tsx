@@ -1,6 +1,32 @@
 import { currentWordIndex, splitWords } from '@nightjar/shared/words'
-import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { formatDuration } from '../format.ts'
+import { Icon } from './icon.tsx'
+
+/** "Back to playback", centred in the reading pane (the whole screen on a phone). */
+export function FollowPill({ label, onClick }: { label: string; onClick: () => void }) {
+  const button = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    const place = () => {
+      const pane = button.current?.closest('.read') ?? document.querySelector('main')
+      const rect = pane?.getBoundingClientRect()
+      if (rect && button.current) {
+        button.current.style.left = `${String(Math.round(rect.left + rect.width / 2))}px`
+      }
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('resize', place)
+    }
+  }, [])
+  return (
+    <button ref={button} type="button" className="follow-pill" onClick={onClick}>
+      <Icon name="down" />
+      {label}
+    </button>
+  )
+}
 
 export type MarkMode = 'play' | 'pause' | 'off'
 
@@ -214,7 +240,8 @@ export function usePlaybackView({
 
   useEffect(() => {
     if (!playing) return undefined
-    const stopFollowing = () => {
+    const stopFollowing = (event?: Event) => {
+      if (event?.target instanceof HTMLInputElement) return
       follow(false)
       setWordOut(isOut())
     }

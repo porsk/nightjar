@@ -21,6 +21,7 @@ import { Panel } from '../components/panel.tsx'
 import { MoodPicker } from '../components/mood-picker.tsx'
 import { clockTime, dateLabel } from '../dates.ts'
 import { useJournals } from '../journals.ts'
+import { useLeaveGuard } from '../use-leave-guard.tsx'
 import { usePhotoQueue } from '../use-photo-queue.ts'
 import { EntryError } from './entry.tsx'
 
@@ -48,6 +49,7 @@ function Writer({ initial }: { initial: Entry | undefined }) {
   const [mood, setMood] = useState<Mood | null>(initial?.mood ?? null)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [dialog, setDialog] = useState<'date' | 'delete' | null>(null)
+  const [finishing, setFinishing] = useState(false)
   const journals = useJournals()
   const [pickedJournal, setPickedJournal] = useState<string>()
   const [picking, setPicking] = useState(false)
@@ -135,6 +137,8 @@ function Writer({ initial }: { initial: Entry | undefined }) {
     enabled: Boolean(currentId) && !isNew,
   }).data
 
+  const leave = useLeaveGuard(photoQueue.busy)
+
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -153,12 +157,19 @@ function Writer({ initial }: { initial: Entry | undefined }) {
     else if (entryId.current) void save()
   }
 
-  const finish = async () => {
+  /** Saves and goes to the entry. With `wait` it first lets the photos finish, and stays if one failed. */
+  const finish = async (wait: boolean) => {
     clearTimeout(timer.current)
     leaving.current = true
     const done = await save()
     leaving.current = false
     if (!done) return
+    if (wait) {
+      setFinishing(true)
+      const uploaded = await photoQueue.whenIdle()
+      setFinishing(false)
+      if (!uploaded) return
+    }
     await navigate(entryId.current ? `/entries/${entryId.current}` : '/', { replace: true })
   }
 
@@ -176,12 +187,25 @@ function Writer({ initial }: { initial: Entry | undefined }) {
   return (
     <>
       <div className="wr-top">
-        <button type="button" className="back" onClick={() => void finish()}>
+        <button
+          type="button"
+          className="back"
+          onClick={() => {
+            leave.ask(() => void finish(false))
+          }}
+        >
           <Icon name="back" />
           {t('common.back')}
         </button>
-        <button type="button" className="btn sm" onClick={() => void finish()}>
-          {t('writer.done')}
+        <button
+          type="button"
+          className="btn sm"
+          disabled={finishing}
+          onClick={() => void finish(true)}
+        >
+          {finishing && photoQueue.progress
+            ? t('photos.uploaded', photoQueue.progress)
+            : t('writer.done')}
         </button>
       </div>
       <h1 className="title wr-title">{t(isNew ? 'writer.newTitle' : 'writer.editTitle')}</h1>
@@ -268,6 +292,7 @@ function Writer({ initial }: { initial: Entry | undefined }) {
         <span className="saved">{t('writer.markdownHint')}</span>
       </div>
       <PhotoSection queue={photoQueue} variant="writer" />
+      {leave.dialog}
       <section className="moodbox" aria-labelledby="writer-mood-label">
         <div className="mlab" id="writer-mood-label">
           {t('mood.label')} <span>{t('mood.optional')}</span>

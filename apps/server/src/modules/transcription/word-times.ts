@@ -6,6 +6,8 @@ export interface TimedPiece {
   text: string
   startMs: number | null
   endMs: number | null
+  /** The vendor sends whole words, so each piece starts a word even without a leading space. */
+  wordStart?: boolean
 }
 
 /** A stretch of speech found by the voice activity detector, with the text decoded from it when there is one. */
@@ -17,6 +19,10 @@ export interface SpeechSpan {
 
 /** Most words one re-alignment diff handles before the times are dropped. */
 export const maxChangedWords = 2000
+
+/** Replacing a word is one removal and one addition, so this allows `maxChangedWords` replaced words. */
+const maxEdits = 2 * maxChangedWords
+const maxVendorEdits = 20_000
 
 type Span = [start: number, end: number]
 
@@ -68,11 +74,43 @@ export function evenWordTimes(text: string, durationMs: number): number[] | null
   ])
 }
 
+/** A word as the vendor heard it: its pieces joined, with the time of its first and last timed piece. */
+interface VendorWord {
+  text: string
+  span: Span | null
+}
+
+function vendorWords(pieces: readonly TimedPiece[]): VendorWord[] {
+  const grouped: { text: string; start: number | null; end: number | null }[] = []
+  let open = false
+  for (const piece of pieces) {
+    const starts = piece.wordStart === true || /^\s/u.test(piece.text) || !open
+    if (piece.text.trim() === '') {
+      open = false
+      continue
+    }
+    if (starts) grouped.push({ text: '', start: null, end: null })
+    const word = grouped.at(-1)
+    if (!word) continue
+    word.text += piece.text.trim()
+    if (piece.startMs !== null && word.start === null) word.start = piece.startMs
+    if (piece.endMs !== null) word.end = piece.endMs
+    open = !/\s$/u.test(piece.text)
+  }
+  return grouped.map(({ text, start, end }) => ({
+    text,
+    span: start !== null && end !== null ? [start, Math.max(start, end)] : null,
+  }))
+}
+
+/** Lower case, letters and digits only, so commas and dashes cannot keep two spellings of a word apart. */
+const normalized = (word: string) => word.toLowerCase().replaceAll(/[^\p{L}\p{N}]/gu, '')
+
 /**
- * Word times from timed pieces of text by character position: the words of `text` and the characters of the
- * pieces are lined up with all whitespace left out. A word starts where its first timed character starts and
- * ends where its last one ends. Words that got no time are spread between their placed neighbours. When no
- * word is placed the result is `null`.
+ * Word times from timed pieces of text. The vendor's words are matched to the words of `text` with a word diff
+ * (lower case, no punctuation), so extra or missing punctuation or a different word cannot shift what follows.
+ * A matched word gets the time of its vendor word. Words that got no time are spread between their placed
+ * neighbours. When no word is placed the result is `null`.
  */
 export function timesFromPieces(
   text: string,
@@ -81,34 +119,27 @@ export function timesFromPieces(
 ): number[] | null {
   const words = splitWords(text)
   if (words.length === 0) return null
-
-  const starts: (number | null)[] = []
-  const ends: (number | null)[] = []
-  for (const piece of pieces) {
-    for (const character of piece.text) {
-      if (/\s/u.test(character)) continue
-      for (let unit = 0; unit < character.length; unit++) {
-        starts.push(piece.startMs)
-        ends.push(piece.endMs)
-      }
-    }
-  }
+  const vendor = vendorWords(pieces)
+  const changes = diffArrays(
+    vendor.map((word) => normalized(word.text)),
+    words.map((word) => normalized(word.text)),
+    { maxEditLength: maxVendorEdits },
+  )
+  if (!changes) return null
 
   const placed: (Span | null)[] = []
-  let position = 0
-  for (const word of words) {
-    const first = position
-    const last = Math.min(position + word.text.length, starts.length)
-    position += word.text.length
-    let start: number | null = null
-    let end: number | null = null
-    for (let at = first; at < last; at++) {
-      const from = starts[at] ?? null
-      const to = ends[at] ?? null
-      if (from !== null && start === null) start = from
-      if (to !== null) end = to
+  let vendorAt = 0
+  for (const change of changes) {
+    if (change.added) {
+      for (let count = 0; count < change.value.length; count++) placed.push(null)
+    } else if (change.removed) {
+      vendorAt += change.value.length
+    } else {
+      for (let count = 0; count < change.value.length; count++) {
+        placed.push(vendor[vendorAt + count]?.span ?? null)
+      }
+      vendorAt += change.value.length
     }
-    placed.push(start !== null && end !== null ? [start, Math.max(start, end)] : null)
   }
   if (placed.every((span) => span === null)) return null
 
@@ -135,6 +166,37 @@ export function timesFromPieces(
     index = stop
   }
   return result.flatMap(([start, end]) => [start, end])
+}
+
+/** One part of a cloud transcript: its text, where it starts in the whole recording, and the pieces the vendor gave. */
+export interface TranscribedPart {
+  text: string
+  startMs: number
+  pieces: readonly TimedPiece[] | undefined
+}
+
+/**
+ * Joins the parts of a split recording into one text and its word times. Pieces are shifted by the start of their
+ * part. A part with text but no pieces cannot be timed, so the whole transcript gets `null`.
+ */
+export function joinParts(
+  parts: readonly TranscribedPart[],
+  durationMs: number,
+): { text: string; wordTimes: number[] | null } {
+  const filled = parts
+    .map((part) => ({ ...part, text: part.text.trim() }))
+    .filter((part) => part.text !== '')
+  const text = filled.map((part) => part.text).join(' ')
+  if (filled.some((part) => !part.pieces?.length)) return { text, wordTimes: null }
+  const pieces = filled.flatMap((part) =>
+    (part.pieces ?? []).map((piece, index): TimedPiece => ({
+      ...piece,
+      wordStart: piece.wordStart === true || index === 0,
+      startMs: piece.startMs === null ? null : piece.startMs + part.startMs,
+      endMs: piece.endMs === null ? null : piece.endMs + part.startMs,
+    })),
+  )
+  return { text, wordTimes: timesFromPieces(text, pieces, durationMs) }
 }
 
 /** Maps a moment of the speech laid end to end back to the real recording time. */
@@ -198,7 +260,7 @@ export function realignWordTimes(
   const oldWords = splitWords(oldText).map((word) => word.text)
   const newWords = splitWords(newText).map((word) => word.text)
   if (!oldTimes || oldTimes.length !== oldWords.length * 2 || newWords.length === 0) return null
-  const changes = diffArrays(oldWords, newWords, { maxEditLength: maxChangedWords })
+  const changes = diffArrays(oldWords, newWords, { maxEditLength: maxEdits })
   if (!changes) return null
 
   const result: Span[] = []

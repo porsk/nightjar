@@ -235,6 +235,35 @@ describe('019-word-playback: the entry page', () => {
     expect(screen.queryByRole('button', { name: 'Back to playback' })).not.toBeInTheDocument()
   })
 
+  it('AC-16: dragging the seek slider is not a user scroll, so following goes on', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const top = Number(this.dataset['w'] ?? -1) >= 3 ? 1500 : 100
+      return {
+        top,
+        bottom: top + 20,
+        left: 0,
+        right: 10,
+        width: 10,
+        height: 20,
+        x: 0,
+        y: top,
+        toJSON: () => ({}),
+      }
+    })
+    const [audio] = await open([timed()])
+    const player = drive(audio as HTMLAudioElement)
+    player.play()
+    player.at(0.65)
+    act(() => {
+      screen.getByRole('slider').dispatchEvent(new TouchEvent('touchmove', { bubbles: true }))
+    })
+    player.at(0.85)
+    expect(scrollBy).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('button', { name: 'Back to playback' })).not.toBeInTheDocument()
+  })
+
   it('AC-16: with reduced motion the scroll is instant', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('reduce'),

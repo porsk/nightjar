@@ -79,6 +79,41 @@ test.describe('018-photos: photos in entries', () => {
     expect(sent).toEqual([['photo=photo'], ['photo=photo']])
   })
 
+  test('AC-20: Done waits for the uploads and shows the progress, and leaving asks first', async ({
+    page,
+  }) => {
+    const { entryId } = await seedEntry({ bodyMd: 'Text', entryDate: today() })
+    await page.goto(`/entries/${entryId}/edit`)
+    let open = () => {}
+    const gate = new Promise<void>((resolve) => {
+      open = resolve
+    })
+    let started = 0
+    await page.route('**/api/v1/entries/*/photos', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue()
+      started++
+      await gate
+      return route.continue()
+    })
+    await photoInput(page).setInputFiles([picked('a.jpg'), picked('b.jpg')])
+    await expect.poll(() => started).toBe(1)
+
+    // the side navigation is only on a wide screen, a phone has Back
+    const side = page.getByRole('link', { name: 'Timeline' })
+    const leaving = (await side.count()) > 0 ? side : page.getByRole('button', { name: 'Back' })
+    await leaving.click()
+    const ask = page.getByRole('alertdialog', { name: 'Photos are still uploading. Leave anyway?' })
+    await expect(ask).toBeVisible()
+    await ask.getByRole('button', { name: 'Stay' }).click()
+    await expect(page).toHaveURL(/\/edit$/)
+
+    await page.getByRole('button', { name: 'Done' }).click()
+    await expect(page.getByRole('button', { name: /of 2 uploaded$/ })).toBeDisabled()
+    open()
+    await expect(page).toHaveURL(new RegExp(`/entries/${entryId}$`))
+    await expect.poll(() => readPhotoCount(entryId)).toBe(2)
+  })
+
   test('AC-23: a dropped connection leaves the tile failed and Try again uploads it', async ({
     page,
   }) => {

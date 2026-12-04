@@ -1007,7 +1007,7 @@ textarea.edit:focus-visible {
   color: var(--on-accent);
   font: 700 15px var(--sans);
   box-shadow: 0 6px 18px var(--shadow);
-  z-index: 20;
+  z-index: 5;
 }
 
 .follow-pill svg {
