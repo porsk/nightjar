@@ -1,5 +1,6 @@
 import { buildApp } from '../../src/app.ts'
 import { createDatabase, type Database } from '../../src/database.ts'
+import type { UploadExpireJobData } from '../../src/jobs.ts'
 import { createLogger } from '../../src/logger.ts'
 import { createMetrics } from '../../src/metrics.ts'
 import type { Auth } from '../../src/modules/auth/auth.ts'
@@ -62,6 +63,10 @@ export async function buildTestApp(
     transcription?: TranscriptionService
     providers?: CloudProvider[]
     maxUploadBytes?: number
+    uploadPartBytes?: number
+    uploadPartIdleTimeoutMs?: number
+    uploadPartsPerAddress?: number
+    queueUploadExpire?: (data: UploadExpireJobData, startAfter: Date) => Promise<void>
     capture?: LogCapture
     now?: () => Date
     auth?: Auth
@@ -85,6 +90,10 @@ export async function buildTestApp(
     transcription: options.transcription ?? inertTranscription,
     providers: options.providers ?? [],
     maxUploadBytes: options.maxUploadBytes,
+    uploadPartBytes: options.uploadPartBytes,
+    uploadPartIdleTimeoutMs: options.uploadPartIdleTimeoutMs,
+    uploadPartsPerAddress: options.uploadPartsPerAddress,
+    queueUploadExpire: options.queueUploadExpire,
     now: options.now,
     getAuth: () => {
       if (!options.auth) throw new Error('this test app has no auth')

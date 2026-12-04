@@ -6,6 +6,12 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 export const recordingKey = (userId: string, recordingId: string, extension: string) =>
   `media/${userId}/recordings/${recordingId}.${extension}`
 
+export const uploadFolderKey = (userId: string, uploadId: string) =>
+  `media/${userId}/uploads/${uploadId}`
+
+export const uploadPartKey = (userId: string, uploadId: string, n: number) =>
+  `${uploadFolderKey(userId, uploadId)}/${String(n)}`
+
 export const photoKey = (userId: string, photoId: string) => `media/${userId}/photos/${photoId}.jpg`
 
 export const photoThumbKey = (userId: string, photoId: string) =>
@@ -80,6 +86,17 @@ export function createStorage(dataDir: string) {
       try {
         const found = await readdir(locate(key), { withFileTypes: true })
         return found.filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+        throw error
+      }
+    },
+
+    /** Names of the files directly inside a folder. A folder that does not exist has none. */
+    files: async (key: string) => {
+      try {
+        const found = await readdir(locate(key), { withFileTypes: true })
+        return found.filter((entry) => entry.isFile()).map((entry) => entry.name)
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
         throw error

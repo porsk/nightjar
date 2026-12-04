@@ -127,14 +127,25 @@ describe('008-backup-guide: backup and restore', () => {
     const cookie = await signIn()
     const created = (await api('/api/v1/entries', { method: 'POST', body: entry, cookie }))
       .json as { id: string }
-    const form = new FormData()
-    form.set('language', 'en')
-    form.set('entryId', created.id)
-    form.set('file', new Blob([new Uint8Array(audio)], { type: 'audio/wav' }), 'sample.wav')
-    const upload = await fetch(`${origin}/api/v1/recordings`, {
+    const session = (
+      await api('/api/v1/uploads', {
+        method: 'POST',
+        body: { size: audio.length, language: 'en', entryId: created.id },
+        cookie,
+      })
+    ).json as { id: string; partSize: number; partCount: number }
+    const { id: uploadId, partSize, partCount } = session
+    for (let n = 0; n < partCount; n++) {
+      const part = await fetch(`${origin}/api/v1/uploads/${uploadId}/parts/${String(n)}`, {
+        method: 'PUT',
+        headers: { origin, cookie, 'content-type': 'application/octet-stream' },
+        body: new Uint8Array(audio.subarray(n * partSize, (n + 1) * partSize)),
+      })
+      expect(part.status).toBe(204)
+    }
+    const upload = await fetch(`${origin}/api/v1/uploads/${uploadId}/complete`, {
       method: 'POST',
       headers: { origin, cookie },
-      body: form,
     })
     expect(upload.status).toBe(201)
     const before = await readJournal(cookie)

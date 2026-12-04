@@ -157,7 +157,8 @@ scrape_configs:
 
 | Limit | Detail |
 |---|---|
-| Cloudflare free plan | Request bodies are capped at 100 MB. Larger uploads fail at Cloudflare before they reach Nightjar |
+| Request body size | Audio goes up in 8 MiB parts, so Cloudflare's 100 MB cap no longer matters for recordings. Photos are up to 25 MB in one request. Behind nginx set `client_max_body_size 30m;` (its default is 1 MB and refuses every part) |
+| Unfinished uploads | Parts of an upload that was never finished are deleted 24 hours after it started |
 
 ## 9. Upgrading
 

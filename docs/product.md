@@ -60,7 +60,7 @@ audio, and the entry page shows typed text and recordings together. Search and A
 | Record in browser/PWA: start, pause/resume, stop, timer, level meter, discard | M1 |
 | Text entry with Markdown editor | M1 |
 | Entry date picker (write about yesterday) | M1 |
-| Upload an existing audio file (voice memo from phone) | M1 |
+| Upload an existing audio file (voice memo from phone). Files up to 200 MB go up in 8 MiB parts with automatic retries and resume after a reload (pick the same file again), also behind proxies that cap request bodies; the day defaults to the recording time inside the file, then a date in the file name, then the last-modified time (0.7.1, spec 021) | M1, 0.7.1 |
 | Photos: attach from camera/gallery/files, several at once (JPEG, PNG, WebP; stored as a re-encoded JPEG without location or camera data, plus a thumbnail), full-screen viewer, download, delete (spec 018) | 0.7 |
 | Offline recording queue: record with no connection, queue persists across reloads (IndexedDB) | M4 |
 

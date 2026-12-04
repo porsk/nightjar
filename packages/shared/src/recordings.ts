@@ -1,7 +1,21 @@
 import { z } from 'zod'
-import { bodyMaxLength, entryLanguageSchema, languageSchema } from './index.ts'
+import { bodyMaxLength, entryDateSchema, entryLanguageSchema, languageSchema } from './index.ts'
 
 export const maxUploadBytes = 200 * 1024 * 1024
+
+/** The size of one upload part. The last part of a file may be shorter. */
+export const uploadPartBytes = 8 * 1024 * 1024
+
+/** An unfinished upload is deleted this long after it was created. */
+export const uploadExpiryMs = 24 * 60 * 60 * 1000
+
+export const uploadPartCount = (size: number, partSize: number) => Math.ceil(size / partSize)
+
+/** Where part `n` starts and ends (end excluded) in a file of `size` bytes. */
+export const uploadPartRange = (n: number, size: number, partSize: number) => ({
+  start: n * partSize,
+  end: Math.min((n + 1) * partSize, size),
+})
 
 /** The longest recording, in milliseconds. A longer one is too much to hold in memory while it is transcribed. */
 export const maxRecordingMs = 3 * 60 * 60 * 1000
@@ -161,3 +175,37 @@ export const liveEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('account.changed') }),
 ])
 export type LiveEvent = z.infer<typeof liveEventSchema>
+
+export const uploadStatusSchema = z.enum(['receiving', 'joining', 'done', 'failed'])
+export type UploadStatus = z.infer<typeof uploadStatusSchema>
+
+export const createUploadSchema = z
+  .object({
+    size: z.number().int().positive(),
+    language: entryLanguageSchema,
+    entryId: z.uuid().optional(),
+    entryDate: entryDateSchema.optional(),
+    journalId: z.uuid().optional(),
+  })
+  .refine(
+    (value) =>
+      (value.entryId === undefined) !== (value.entryDate === undefined) &&
+      (value.entryId === undefined || value.journalId === undefined),
+  )
+export type CreateUpload = z.infer<typeof createUploadSchema>
+
+export const uploadSchema = z.object({
+  id: z.string(),
+  size: z.number().int().positive(),
+  partSize: z.number().int().positive(),
+  partCount: z.number().int().positive(),
+  /** Indexes of the parts the server has, sorted. */
+  received: z.array(z.number().int().nonnegative()),
+  status: uploadStatusSchema,
+  recordingId: z.string().nullable(),
+  /** The entry of the recording, once the upload is done. */
+  entryId: z.string().nullable(),
+  error: z.string().nullable(),
+  expiresAt: z.string(),
+})
+export type Upload = z.infer<typeof uploadSchema>

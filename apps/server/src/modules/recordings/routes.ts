@@ -1,34 +1,21 @@
-import { randomUUID } from 'node:crypto'
-import { createWriteStream } from 'node:fs'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
-import { Transform, type Readable } from 'node:stream'
-import { pipeline } from 'node:stream/promises'
-import multipart from '@fastify/multipart'
-import { entryDateSchema, entryLanguageSchema, todayIn } from '@nightjar/shared'
 import {
-  maxRecordingMs,
-  maxUploadBytes as defaultMaxUploadBytes,
-  recordingSchema,
   recordingsResponseSchema,
   retranscribeSchema,
   updateTranscriptSchema,
-  type Recording,
   type RecordingStatus,
-  type Transcript,
 } from '@nightjar/shared/recordings'
 import { and, asc, eq, inArray } from 'drizzle-orm'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { UnreadableAudioError, measureDurationMs } from '../../audio/ffmpeg.ts'
-import { ffmpegFormatFor, sniffAudio, sniffLength } from '../../audio/sniff.ts'
 import type { Database } from '../../database.ts'
 import { entries, recordings, transcripts } from '../../db/schema.ts'
 import { AppError } from '../../errors.ts'
 import type { Events } from '../../events.ts'
 import type { Logger } from '../../logger.ts'
-import { recordingKey, type Storage } from '../../storage.ts'
-import { defaultJournalId, ownedJournal } from '../journals/owned.ts'
+import type { Storage } from '../../storage.ts'
 import { recordingFileName } from './file-name.ts'
+import { toRecording, toTranscript } from './to-recording.ts'
 import type { TranscriptionService } from '../transcription/service.ts'
 import { realignWordTimes } from '../transcription/word-times.ts'
 
@@ -39,65 +26,9 @@ interface Dependencies {
   storage: Storage
   events: Events
   transcription: Pick<TranscriptionService, 'initialStatus' | 'schedule' | 'availability'>
-  now: () => Date
-  maxUploadBytes?: number | undefined
 }
 
 const idSchema = z.uuid()
-
-const uploadFieldsSchema = z.object({
-  language: entryLanguageSchema,
-  entryId: z.uuid().optional(),
-  entryDate: entryDateSchema.optional(),
-  journalId: z.uuid().optional(),
-})
-
-type RecordingRow = typeof recordings.$inferSelect
-type TranscriptRow = typeof transcripts.$inferSelect
-
-const toTranscript = (row: TranscriptRow): Transcript => ({
-  text: row.text,
-  language: row.language,
-  model: row.model,
-  isUserEdited: row.isUserEdited,
-  wordTimes: row.wordTimes,
-  updatedAt: row.updatedAt.toISOString(),
-})
-
-const toRecording = (
-  row: RecordingRow,
-  transcript: TranscriptRow | null | undefined,
-  timeZone: string,
-): Recording =>
-  recordingSchema.parse({
-    id: row.id,
-    entryId: row.entryId,
-    status: row.status,
-    durationMs: row.durationMs,
-    mimeType: row.mimeType,
-    fileName: recordingFileName(row.createdAt, timeZone, row.filePath),
-    language: row.language,
-    failure: row.failure,
-    createdAt: row.createdAt.toISOString(),
-    transcript: transcript ? toTranscript(transcript) : null,
-  })
-
-/** Writes the upload to disk and remembers its size and first bytes, so the format can be checked by content. */
-async function writeUpload(source: Readable, path: string) {
-  let head = Buffer.alloc(0)
-  let size = 0
-  const watcher = new Transform({
-    transform(chunk: Buffer, _encoding, done) {
-      size += chunk.length
-      if (head.length < sniffLength) {
-        head = Buffer.concat([head, chunk.subarray(0, sniffLength - head.length)])
-      }
-      done(null, chunk)
-    },
-  })
-  await pipeline(source, watcher, createWriteStream(path))
-  return { size, kind: sniffAudio(head) }
-}
 
 /** Reads `bytes=a-b`, `bytes=a-` or `bytes=-n`. Anything else is ignored and the whole file is sent. */
 function parseRange(header: string | undefined, size: number) {
@@ -111,19 +42,9 @@ function parseRange(header: string | undefined, size: number) {
 
 export function registerRecordingRoutes(
   app: App,
-  { database, storage, events, transcription, now, maxUploadBytes }: Dependencies,
+  { database, storage, events, transcription }: Dependencies,
 ) {
   const { db } = database
-
-  void app.register(multipart, {
-    limits: {
-      fileSize: maxUploadBytes ?? defaultMaxUploadBytes,
-      files: 1,
-      fields: 8,
-      fieldSize: 256,
-    },
-    throwFileSizeLimit: false,
-  })
 
   const me = (request: FastifyRequest) => {
     if (!request.me) throw new AppError(401, 'unauthorized')
@@ -155,108 +76,6 @@ export function registerRecordingRoutes(
       recordingId: row.id,
       status,
     })
-
-  app.post('/api/v1/recordings', async (request, reply) => {
-    const user = me(request)
-    if (!request.isMultipart()) throw new AppError(400, 'invalid_request')
-    const upload = await storage.tempFile('upload')
-    const recordingId = randomUUID()
-    let storedKey: string | undefined
-    try {
-      const fields: Record<string, string> = {}
-      let received: Awaited<ReturnType<typeof writeUpload>> | undefined
-      let tooLarge = false
-      for await (const part of request.parts()) {
-        if (part.type === 'field') {
-          if (typeof part.value === 'string') fields[part.fieldname] = part.value
-        } else if (received) {
-          part.file.resume()
-        } else {
-          received = await writeUpload(part.file, upload.path)
-          tooLarge = part.file.truncated
-        }
-      }
-      if (tooLarge) throw new AppError(413, 'file_too_large')
-      if (!received?.kind) throw new AppError(415, 'unsupported_audio')
-
-      const parsed = uploadFieldsSchema.safeParse(fields)
-      if (
-        !parsed.success ||
-        (parsed.data.entryId === undefined) === (parsed.data.entryDate === undefined) ||
-        (parsed.data.entryId !== undefined && parsed.data.journalId !== undefined)
-      ) {
-        throw new AppError(400, 'invalid_request')
-      }
-      const { language, entryId, entryDate } = parsed.data
-      if (parsed.data.journalId !== undefined)
-        await ownedJournal(db, user.id, parsed.data.journalId)
-      if (entryDate !== undefined && entryDate > todayIn(user.timeZone, now())) {
-        throw new AppError(400, 'invalid_entry_date')
-      }
-      if (entryId !== undefined) {
-        const [entry] = await db
-          .select({ id: entries.id })
-          .from(entries)
-          .where(and(eq(entries.id, entryId), eq(entries.userId, user.id)))
-        if (!entry) throw new AppError(404, 'entry_not_found')
-      }
-
-      const durationMs = await measureDurationMs(
-        upload.path,
-        ffmpegFormatFor(received.kind.extension) ?? '',
-      ).catch((error: unknown) => {
-        if (error instanceof UnreadableAudioError) throw new AppError(415, 'unsupported_audio')
-        throw error
-      })
-
-      if (durationMs > maxRecordingMs) throw new AppError(413, 'recording_too_long')
-
-      const key = recordingKey(user.id, recordingId, received.kind.extension)
-      await storage.adopt(upload.path, key)
-      storedKey = key
-      const status = await transcription.initialStatus()
-      const row = await db.transaction(async (tx) => {
-        let targetEntry = entryId
-        if (targetEntry === undefined) {
-          const journalId = parsed.data.journalId ?? (await defaultJournalId(tx, user.id))
-          const [created] = await tx
-            .insert(entries)
-            .values({
-              userId: user.id,
-              journalId,
-              entryDate: entryDate ?? todayIn(user.timeZone, now()),
-            })
-            .returning({ id: entries.id })
-          if (!created) throw new Error('entry was not created')
-          targetEntry = created.id
-        }
-        const [saved] = await tx
-          .insert(recordings)
-          .values({
-            id: recordingId,
-            userId: user.id,
-            entryId: targetEntry,
-            filePath: key,
-            mimeType: received.kind?.mimeType ?? '',
-            sizeBytes: received.size,
-            durationMs,
-            language,
-            status,
-          })
-          .returning()
-        if (!saved) throw new Error('recording was not saved')
-        return saved
-      })
-      storedKey = undefined
-
-      await announce(row, status)
-      await transcription.schedule(row, request.id)
-      return await reply.code(201).send(toRecording(row, null, user.timeZone))
-    } finally {
-      await upload.remove()
-      if (storedKey) await storage.remove(storedKey)
-    }
-  })
 
   app.get('/api/v1/recordings/:id/audio', async (request, reply) => {
     const user = me(request)

@@ -11,6 +11,7 @@ turns it into text in the background, if the admin turned transcription on.
 In (screen names from `design/alkony/m1.html`):
 - **Recorder** (`recorder`): from the Home record button, the desktop sidebar button, or "Újabb felvétel" on an entry.
   Timer, level meter, pause / resume, stop, discard (with a confirm dialog), screen wake lock, privacy note. Uses the user's default entry language.
+- **Upload API:** since 0.7.1 the single-request `POST /api/v1/recordings` is replaced by the chunked upload of [spec 021](021-chunked-upload.md); AC-8 and AC-9 stay and are tested on the new path.
 - **Upload** (`upload`, `uploadready`, `uploadprog`): from Home "Hangfájl feltöltése" (new entry) or from an entry (adds to it).
   Pick or drop a file, language (Magyar / English / Automatikus), date (new entry only), progress, cancel.
 - **Limits**: a recording can be up to 3 hours. The recorder stops by itself at 3 hours and says so, an upload that is longer is refused with 413 `recording_too_long`.

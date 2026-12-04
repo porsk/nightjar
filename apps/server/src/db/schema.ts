@@ -263,6 +263,34 @@ export const photos = pgTable(
   (table) => [index('photos_entry_idx').on(table.entryId, table.createdAt, table.id)],
 )
 
+/** An audio upload in parts. The parts are files under `media/<user>/uploads/<id>/`, not rows. */
+export const uploads = pgTable(
+  'uploads',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sizeBytes: integer('size_bytes').notNull(),
+    partSize: integer('part_size').notNull(),
+    language: text('language', { enum: ['hu', 'en', 'auto'] }).notNull(),
+    /** Add to this entry. No foreign key: complete checks it again. */
+    entryId: uuid('entry_id'),
+    entryDate: date('entry_date', { mode: 'string' }),
+    journalId: uuid('journal_id'),
+    status: text('status', { enum: ['receiving', 'joining', 'done', 'failed'] })
+      .notNull()
+      .default('receiving'),
+    /** Set when done. No foreign key: the user may delete the recording later. */
+    recordingId: uuid('recording_id'),
+    error: text('error'),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check('uploads_one_target', sql`(${table.entryId} IS NULL) <> (${table.entryDate} IS NULL)`),
+  ],
+)
+
 /** One row per provider that has a saved key. Instance-wide, like `instance_settings`. */
 export const providerSecrets = pgTable('provider_secrets', {
   providerId: text('provider_id').primaryKey(),

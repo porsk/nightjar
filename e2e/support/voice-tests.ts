@@ -87,7 +87,7 @@ export function defineVoiceTests(language: 'hu' | 'en') {
     }) => {
       const uploads: string[] = []
       page.on('request', (request) => {
-        if (request.url().endsWith('/api/v1/recordings')) uploads.push(request.method())
+        if (request.url().endsWith('/api/v1/uploads')) uploads.push(request.method())
       })
       await page.getByRole('link', { name: 'Start recording' }).click()
       await expect(timer(page)).not.toHaveText('00:00', { timeout: 3000 })

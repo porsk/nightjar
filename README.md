@@ -41,7 +41,7 @@ Hungarian and English (recordings and UI) today, more languages possible later.
 |---|---|
 | Setup and sign-in with a username | ✅ |
 | Text entries with Markdown | ✅ |
-| Record in the browser, or upload an audio file (up to 3 hours) | ✅ |
+| Record in the browser, or upload an audio file (up to 3 hours, 200 MB), resumable and proxy-friendly | ✅ |
 | Offline transcription with Whisper, Hungarian and English, with live status | ✅ |
 | Editable transcripts and audio playback | ✅ |
 | Timeline and Home | ✅ |

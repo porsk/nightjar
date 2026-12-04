@@ -144,10 +144,11 @@ describe('018-photos: the writer', () => {
     }
     expect(await screen.findByText('4 photos')).toBeInTheDocument()
     for (const request of FakeXhr.instances) {
-      const part = request.body?.get('photo')
+      const form = request.body as FormData
+      const part = form.get('photo')
       expect(part).toBeInstanceOf(File)
       expect((part as File).name).toBe('photo')
-      expect([...(request.body?.keys() ?? [])]).toEqual(['photo'])
+      expect([...form.keys()]).toEqual(['photo'])
     }
   })
 

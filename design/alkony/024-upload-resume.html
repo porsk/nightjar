@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nightjar Alkony: 024 upload resume</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;1,9..144,400&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* page chrome (not part of the design) */
+*{box-sizing:border-box}
+body{margin:0;background:#08070f;color:#e9e6f5;font:16px/1.5 system-ui,sans-serif;padding:20px 24px 48px}
+.bar{max-width:1440px;margin:0 auto 20px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.bar h1{font:600 20px/1.2 system-ui;margin:0 12px 0 0}
+.bar label{display:flex;align-items:center;gap:8px;font-size:14px;color:#cfcbe4}
+.bar select{font:inherit;color:#e9e6f5;background:#1e1b3d;border:1px solid #6b6598;border-radius:8px;padding:6px 8px}
+.bar p{flex-basis:100%;margin:0;color:#b9b5d0;font-size:14px;max-width:100ch}
+.stage{max-width:1440px;margin:0 auto;overflow-x:auto;padding-bottom:12px}
+body.nochrome{padding:0}body.nochrome .bar{display:none}body.nochrome .stage{margin:0;max-width:none;overflow:visible;padding:0}
+
+/* ---------- design tokens (same as Alkony mobile + desktop): dark default ---------- */
+.frame{
+  --bg:#14122b; --bg2:#1c1940; --surface:#1e1b3d; --surface2:#2b2754; --line:#3a3568; --field:#8f89b8;
+  --text:#f0ecfa; --muted:#b4aed3; --accent:#f6b45c; --on-accent:#2a1a05; --accent-text:#f6b45c;
+  --glow:#4a3a8c; --danger:#ff8a8a; --on-danger:#2d0b0b; --mark:#6a5048; --scrim:#08070fb3;
+  position:relative;overflow:hidden;background:var(--bg);color:var(--text);
+  font:400 16px/1.5 'Figtree',system-ui,sans-serif;box-shadow:0 0 0 1px #ffffff1f,0 24px 60px #0008;
+}
+.frame.light{
+  --bg:#f7f2fb; --bg2:#ebe3f6; --surface:#ffffff; --surface2:#efe8f8; --line:#d6cbe8; --field:#7a72a3;
+  --text:#231f45; --muted:#585280; --accent:#f0a93f; --on-accent:#2a1a05; --accent-text:#8a4a00;
+  --glow:#ffd9a0; --danger:#b3261e; --on-danger:#ffffff; --mark:#ffd98a; --scrim:#231f4573;
+}
+.frame.m{width:390px;min-height:844px;border-radius:44px;display:flex;flex-direction:column}
+.frame.d{border-radius:20px;display:grid;grid-template-columns:232px minmax(0,1fr)}
+.frame.d.bare{display:flex;align-items:center;justify-content:center}
+.frame::before{content:"";position:absolute;inset:0 0 auto 0;height:380px;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 0%,var(--bg2) 0%,transparent 70%),radial-gradient(60% 40% at 50% 100%,var(--glow) 0%,transparent 100%);opacity:.7}
+.frame.d::before{inset:0;height:auto;background:radial-gradient(90% 60% at 60% 0%,var(--bg2) 0%,transparent 100%),radial-gradient(50% 45% at 60% 100%,var(--glow) 0%,transparent 100%);opacity:.6}
+.frame>*{position:relative;min-height:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+
+/* mobile chrome */
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:14px;font-weight:600;flex:none}
+.m .scroll{flex:1;padding:0 20px 28px}
+.tabs{flex:none;display:flex;justify-content:space-around;padding:8px 8px 22px;background:var(--surface);border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.tabs a{min-height:48px;min-width:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--muted);text-decoration:none;font-weight:500}
+.tabs a[aria-current]{color:var(--accent-text);font-weight:700}
+
+/* desktop chrome */
+.side{background:var(--surface);border-right:1px solid color-mix(in srgb,var(--line) 60%,transparent);padding:24px 16px;display:flex;flex-direction:column;gap:6px}
+.side .brand{padding:0 10px 22px;font-size:22px}
+.side .brand svg{width:30px;height:30px}
+.nav{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;border-radius:24px;color:var(--muted);text-decoration:none;font-weight:500}
+.nav[aria-current]{background:var(--surface2);color:var(--text);font-weight:700}
+.nav[aria-current] svg{color:var(--accent-text)}
+.side .grow{flex:1}
+.newrec{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:26px;border:0;background:var(--accent);color:var(--on-accent);font-weight:700;margin-bottom:10px}
+.privacy{font-size:13px;color:var(--muted);padding:0 10px}
+.main{display:flex;flex-direction:column;min-width:0}
+.d .page{padding:40px 56px 56px}
+.col{max-width:720px}
+
+/* shared type + parts */
+.brand{display:flex;align-items:center;gap:10px;font:600 20px 'Fraunces',serif;letter-spacing:.01em}
+.brand svg{width:28px;height:28px;color:var(--accent-text)}
+.hd{display:flex;justify-content:space-between;align-items:center;min-height:56px}
+.date{font:italic 400 17px 'Fraunces',serif;color:var(--muted)}
+.title{font:600 28px/1.2 'Fraunces',serif;margin:8px 0 16px}
+.d .title{font-size:34px;margin:0 0 24px}
+.lead{color:var(--muted);margin:-8px 0 22px;max-width:46ch}
+.d .lead{margin-top:-14px}
+.sec{font:600 18px 'Fraunces',serif;margin:12px 0 8px}
+.d .sec{font-size:20px;margin:0 0 14px}
+.lab{font-weight:700;font-size:15px;margin:12px 0 8px;color:var(--muted)}
+.hint{font-size:14px;color:var(--muted);margin-top:8px}
+.card{background:var(--surface);border-radius:22px;padding:14px 16px;margin-bottom:10px;border:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.card .meta,.row .meta{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;margin-bottom:4px;flex-wrap:wrap}
+.card .meta svg,.row .meta svg{width:16px;height:16px}
+.card p.ex,.row p.ex{font:400 16px/1.45 'Fraunces',serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ex.none{font-style:italic;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--accent-text);margin-left:auto}
+.badge svg{width:15px;height:15px}
+.badge.mute{color:var(--muted)}
+.badge.err{color:var(--danger)}
+.day{font:600 15px 'Figtree',sans-serif;color:var(--muted);margin:18px 0 8px}
+.day:first-child{margin-top:0}
+.sk{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--surface2),var(--line),var(--surface2));background-size:200% 100%;animation:sh 2s linear infinite;margin-bottom:8px}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* buttons + fields */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 28px;border-radius:26px;border:1.5px solid transparent;background:var(--accent);color:var(--on-accent);font-weight:700;text-decoration:none}
+.btn.ghost{background:var(--surface);border-color:var(--field);color:var(--text);font-weight:600}
+.btn.line{background:none;border-color:var(--line);color:var(--text);font-weight:600}
+.btn.danger{background:var(--danger);color:var(--on-danger)}
+.btn.dangerline{background:none;border-color:var(--danger);color:var(--danger);font-weight:600}
+.btn.sm{min-height:44px;padding:0 18px;font-size:15px}
+.btn.block{width:100%}
+.btn.text{background:none;border:0;color:var(--accent-text);padding:0 12px;font-weight:600;min-height:48px}
+.actions{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.actions .btn.block{flex:1}
+.m .actions{flex-direction:column-reverse}
+.d .page .actions .btn.block{flex:0 0 auto;min-width:200px}
+.field{margin-bottom:18px}
+.field>label,.field>.fl{display:block;font-weight:700;font-size:15px;margin-bottom:8px;color:var(--muted)}
+.inp{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 16px;border-radius:16px;border:1.5px solid var(--field);background:var(--surface);color:var(--text)}
+.inp input{all:unset;flex:1;min-width:0;height:50px;color:var(--text)}
+.inp input::placeholder{color:var(--muted)}
+.inp.sel{justify-content:space-between}
+.inp.focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
+.seg{display:flex;gap:4px;padding:4px;border-radius:28px;border:1.5px solid var(--field);background:var(--surface)}
+.seg button{flex:1;min-height:44px;border-radius:22px;border:0;background:none;font-weight:600;color:var(--text);padding:0 10px}
+.seg button[aria-checked="true"]{background:var(--accent);color:var(--on-accent);font-weight:700}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;border:1.5px solid var(--danger);background:var(--surface);color:var(--text);margin-bottom:18px;font-size:15px}
+.alert svg{color:var(--danger);margin-top:1px}
+.toggle{width:56px;height:34px;border-radius:17px;border:1.5px solid var(--field);background:var(--surface2);position:relative;flex:none;padding:0}
+.toggle::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--muted)}
+.toggle[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
+.toggle[aria-checked="true"]::after{left:26px;background:var(--on-accent)}
+.progress{height:10px;border-radius:5px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.steps{display:flex;gap:6px;margin:0 0 20px}
+.steps i{flex:1;height:5px;border-radius:3px;background:var(--surface2);border:1px solid var(--line)}
+.steps i.on{background:var(--accent);border-color:var(--accent)}
+.stepno{font-size:14px;color:var(--muted);font-weight:600;margin-bottom:6px}
+.opt{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:20px;border:1.5px solid var(--field);background:var(--surface);margin-bottom:12px}
+.opt[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.opt .r{width:22px;height:22px;border-radius:50%;border:2px solid var(--field);flex:none;margin-top:2px;display:grid;place-items:center}
+.opt[aria-checked="true"] .r{border-color:var(--accent-text)}
+.opt[aria-checked="true"] .r::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent-text)}
+.opt b{display:block;font-size:17px;margin-bottom:2px}
+.opt span.t{color:var(--muted);font-size:15px}
+
+/* bare screens (wizard, login) */
+.bare-in{width:100%}
+.d .bare-in{width:480px;max-width:100%;background:var(--surface);border-radius:32px;padding:40px;border:1px solid color-mix(in srgb,var(--line) 60%,transparent);margin:40px 0}
+.bare-brand{margin:0 0 24px}
+.m .bare-brand{padding-top:12px}
+.bare .privacy{padding:0;margin-top:22px;text-align:center}
+
+/* Home */
+.greet{font:400 30px/1.15 'Fraunces',serif;margin:12px 0 0;max-width:12ch}
+.rec-wrap{display:flex;flex-direction:column;align-items:center;margin:22px 0 20px}
+.rec{width:156px;height:156px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;
+  box-shadow:0 0 0 12px color-mix(in srgb,var(--accent) 22%,transparent),0 0 0 26px color-mix(in srgb,var(--accent) 10%,transparent),0 14px 40px color-mix(in srgb,var(--accent) 30%,transparent)}
+.rec svg{width:60px;height:60px;stroke-width:1.8}
+.rec-label{margin-top:34px;font-weight:600;font-size:17px}
+.write{width:100%;min-height:52px;border-radius:26px;border:1.5px solid var(--field);background:var(--surface);display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600}
+.upl{width:100%;justify-content:center}
+.home{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px);flex:1}
+.home .hero{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 40px;text-align:center}
+.d .greet{font-size:44px;margin:6px 0 0;max-width:16ch;text-wrap:balance}
+.d .rec{width:176px;height:176px;margin:48px 0 0;box-shadow:0 0 0 14px color-mix(in srgb,var(--accent) 22%,transparent),0 0 0 30px color-mix(in srgb,var(--accent) 10%,transparent),0 14px 40px color-mix(in srgb,var(--accent) 30%,transparent)}
+.d .rec svg{width:68px;height:68px}
+.d .rec-label{margin:44px 0 22px;font-size:18px}
+.hero .two{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.hero .write{width:auto;min-width:220px;padding:0 28px}
+.today{border-left:1px solid color-mix(in srgb,var(--line) 60%,transparent);padding:32px 28px}
+
+/* Recorder */
+.state{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;background:var(--surface);font-weight:600;font-size:14px}
+.state b{width:10px;height:10px;border-radius:50%;background:var(--danger);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.timer{font:300 84px/1 'Fraunces',serif;font-variant-numeric:tabular-nums;text-align:center;margin:90px 0 10px;letter-spacing:-.01em}
+.sub{text-align:center;color:var(--muted)}
+.meter{display:flex;align-items:center;justify-content:center;gap:4px;height:120px;margin:50px 0 0}
+.meter span{width:5px;border-radius:3px;background:var(--accent);flex:none}
+.meter span.old{opacity:.4}
+.ctrls{display:flex;justify-content:space-around;align-items:flex-start;margin-top:50px}
+.ctrl{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;font-weight:600;font-size:14px;min-width:84px;padding:0}
+.ctrl .c{width:64px;height:64px;border-radius:50%;background:var(--surface2);display:grid;place-items:center}
+.ctrl.stop .c{width:96px;height:96px;background:var(--accent);color:var(--on-accent);box-shadow:0 0 0 10px color-mix(in srgb,var(--accent) 20%,transparent)}
+.ctrl.stop svg{width:36px;height:36px;fill:currentColor}
+.ctrl.del{color:var(--danger)}
+.note{margin:44px 0 0;text-align:center;font-size:14px;color:var(--muted)}
+.d .rec-main{flex:1;align-items:center;justify-content:center;padding:32px 40px}
+.d .timer{font-size:128px;margin:36px 0 12px}
+.d .meter{gap:5px;margin-top:40px;width:min(640px,100%)}
+.d .meter span{width:6px}
+.d .ctrls{gap:56px;margin-top:40px;justify-content:center}
+
+/* Entry */
+.back{display:inline-flex;align-items:center;gap:6px;min-height:48px;background:none;border:0;padding:0;font-weight:600;color:var(--accent-text)}
+.topbar{display:flex;justify-content:space-between;align-items:center}
+.topbar>div{display:flex}
+.icbtn{width:48px;height:48px;border-radius:50%;border:0;background:none;display:grid;place-items:center;color:var(--text)}
+.icbtn.del{color:var(--danger)}
+.entry-date{font:600 26px/1.2 'Fraunces',serif;margin:2px 0 8px}
+.d .entry-date{font-size:32px;margin:0 0 12px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:22px;background:var(--surface);border:1px solid var(--field);font-size:14px;font-weight:600}
+.body-text{font:400 18px/1.6 'Fraunces',serif;margin:16px 0 0}
+.d .body-text{font-size:19px;line-height:1.65;margin-top:18px}
+.rcard{background:var(--surface);border-radius:22px;padding:14px 16px;margin-bottom:12px}
+.d .rcard{padding:16px 20px}
+.player{display:flex;align-items:center;gap:12px}
+.pl{width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
+.pl svg{width:20px;height:20px;fill:currentColor;stroke:none}
+.track{flex:1;height:6px;border-radius:3px;background:var(--surface2);position:relative}
+.track i{position:absolute;inset:0 auto 0 0;width:42%;background:var(--accent);border-radius:3px}
+.time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tr{font:400 16px/1.6 'Fraunces',serif;margin:12px 0 0}
+.d .tr{font-size:17px}
+.tag{font-size:13px;color:var(--muted);display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.tag .btn.text{min-height:44px;font-size:14px;margin-left:auto;padding:0 8px}
+.working{display:flex;align-items:center;gap:8px;margin:12px 0 8px;font-weight:600;font-size:15px;color:var(--accent-text)}
+.failed{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:16px;border:1.5px solid var(--danger)}
+.failed svg{color:var(--danger);margin-top:2px}
+.failed b{display:block;margin-bottom:2px}
+.failed p{color:var(--muted);font-size:15px}
+.failed .btn{margin-top:12px}
+.offnote{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--surface2)}
+.offnote svg{margin-top:2px;color:var(--muted)}
+.offnote b{display:block;margin-bottom:2px}
+.offnote p{color:var(--muted);font-size:15px}
+.add{min-height:48px;padding:0 24px;border-radius:24px;border:1.5px dashed var(--field);background:none;font-weight:600;color:var(--text);display:inline-flex;gap:8px;align-items:center}
+.m .add{width:100%;justify-content:center}
+.addrow{display:flex;gap:12px;flex-wrap:wrap}
+.m .addrow{flex-direction:column}
+textarea.edit{width:100%;min-height:150px;margin-top:12px;padding:12px 14px;border-radius:16px;border:1.5px solid var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent);background:var(--bg);color:var(--text);font:400 16px/1.6 'Fraunces',serif;resize:none}
+.d textarea.edit{font-size:17px}
+.editbtns{display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.editnote{font-size:14px;color:var(--muted);margin-top:10px}
+.split{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);flex:1}
+.list{border-right:1px solid color-mix(in srgb,var(--line) 60%,transparent);padding:24px 16px}
+.list .day{margin:14px 10px 8px}
+.list .day:first-child{margin-top:0}
+.row{display:block;border-radius:18px;padding:10px 14px;margin-bottom:6px;color:inherit;text-decoration:none}
+.row[aria-current]{background:var(--surface);box-shadow:inset 3px 0 0 var(--accent)}
+.row p.ex{font-size:15px}
+.read{padding:28px 56px 48px}
+.read-in{max-width:720px}
+.read .topbar{margin:-8px 0 4px;justify-content:flex-end}
+
+/* Writer */
+.wr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.m .wr-top{min-height:56px}
+.saved{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.saved svg{width:16px;height:16px}
+.paper{display:block;width:100%;min-height:340px;margin-top:16px;padding:18px 18px;border-radius:22px;border:1.5px solid var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent);background:var(--surface);color:var(--text);font:400 18px/1.65 'Fraunces',serif;resize:none}
+.d .paper{min-height:420px;font-size:19px;padding:24px 28px}
+
+/* Upload */
+.drop{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:40px 24px;border-radius:26px;border:2px dashed var(--field);background:var(--surface)}
+.drop svg.big{width:44px;height:44px;color:var(--accent-text)}
+.drop p{color:var(--muted);max-width:34ch}
+.file{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 60%,transparent);margin-bottom:20px}
+.file .fi{width:44px;height:44px;border-radius:14px;background:var(--surface2);display:grid;place-items:center;flex:none}
+.file .fn{min-width:0;flex:1}
+.file b{display:block;overflow-wrap:anywhere}
+.file small{color:var(--muted);font-size:14px}
+.file .progress{margin-top:10px}
+
+/* Search */
+.sbox{margin-bottom:6px}
+.sbox .inp{border-radius:26px}
+.sbox .x{width:36px;height:36px;border-radius:50%;border:0;background:var(--surface2);display:grid;place-items:center;flex:none}
+.count{font-size:14px;color:var(--muted);margin:12px 4px 12px}
+mark{background:var(--mark);color:var(--text);border-radius:4px;padding:0 2px}
+.hit .src{font-size:13px;color:var(--muted);font-weight:600}
+.hit p.ex{-webkit-line-clamp:3}
+.empty{text-align:center;padding:48px 16px;color:var(--muted)}
+.empty h2{font:600 20px 'Fraunces',serif;color:var(--text);margin-bottom:8px}
+.empty svg{width:40px;height:40px;margin-bottom:12px}
+
+/* Settings */
+.group{background:var(--surface);border-radius:22px;padding:6px 18px;margin-bottom:22px;border:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.srow{padding:14px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.srow:last-child{border-bottom:0}
+.srow>.fl,.srow>label{display:block;font-weight:700;margin-bottom:8px}
+.srow .hint{margin:8px 0 0}
+.trow{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.trow b{display:block;font-size:17px}
+.trow p{color:var(--muted);font-size:15px;margin-top:2px}
+.dl{margin-top:14px}
+.dl .line1{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:600;margin-bottom:8px;flex-wrap:wrap}
+.dl .num{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:500}
+.ask{margin-top:14px;padding:14px 16px;border-radius:18px;background:var(--surface2)}
+.ask b{display:block;font-size:16px;margin-bottom:12px;font-weight:600}
+.ask .acts{display:flex;gap:10px;flex-wrap:wrap}
+.okline{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:15px;color:var(--muted)}
+.okline svg{width:20px;height:20px;color:var(--accent-text)}
+.acct{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.acct span{color:var(--muted);overflow-wrap:anywhere}
+
+/* Dialogs */
+.frame>.scrim{position:absolute;inset:0;background:var(--scrim);display:flex;z-index:5}
+.m>.scrim{align-items:flex-end}
+.d>.scrim{align-items:center;justify-content:center}
+.dialog{background:var(--surface);color:var(--text);padding:26px 24px 24px;border:1px solid var(--line)}
+.m .dialog{width:100%;border-radius:28px 28px 0 0;padding-bottom:36px}
+.d .dialog{width:420px;border-radius:28px}
+.dialog h2{font:600 22px/1.25 'Fraunces',serif;margin-bottom:8px}
+.dialog p{color:var(--muted)}
+.dialog .actions{margin-top:22px}
+.cal{margin-top:14px}
+.cal .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:700}
+.cal .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;justify-items:center}
+.cal .dow{font-size:13px;color:var(--muted);font-weight:600;padding:6px 0}
+.cal .dd{width:44px;height:44px;border-radius:22px;border:0;background:none;font-weight:500;font-variant-numeric:tabular-nums}
+.cal .dd.sel{background:var(--accent);color:var(--on-accent);font-weight:700}
+.cal .dd.tdy{box-shadow:inset 0 0 0 1.5px var(--field)}
+@media (prefers-reduced-motion:reduce){.state b,.sk{animation:none}}
+
+
+/* ---------- 024: chunked upload, resume ---------- */
+.file small{font-variant-numeric:tabular-nums}
+.progress.paused i{background:var(--field)}
+.upstate{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;font-weight:600;color:var(--accent-text)}
+.upstate svg{width:18px;height:18px}
+.upstate.spin svg{animation:rot 1.4s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.tip{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--muted);margin:-8px 0 20px}
+.tip svg{width:18px;height:18px;margin-top:2px}
+.cut{padding:16px;border-radius:20px;border:1.5px solid var(--accent);background:var(--surface);margin-bottom:20px}
+.cut .top{display:flex;gap:14px;align-items:flex-start}
+.cut .fi{width:44px;height:44px;border-radius:14px;background:var(--surface2);display:grid;place-items:center;flex:none;color:var(--accent-text)}
+.cut .tx{min-width:0;flex:1}
+.cut h2{font:600 18px/1.3 'Fraunces',serif;margin:0 0 2px}
+.cut .nm{display:block;font-weight:700;overflow-wrap:anywhere}
+.cut small{display:block;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.cut .progress{margin:12px 0 0}
+.cut p{color:var(--muted);font-size:15px;margin-top:12px}
+.info{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--surface2);color:var(--text);margin-bottom:18px;font-size:15px}
+.info svg{color:var(--accent-text);margin-top:1px}
+.chip[disabled]{opacity:.6}
+.ctrl[disabled]{opacity:.45}
+@media (prefers-reduced-motion:reduce){.upstate.spin svg{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+    <symbol id="bird" viewBox="0 0 24 24"><path d="M3 15c4 1 8-1 10-5 1-2 3-3 6-2-1 1-1 2-1 3 0 5-4 9-9 9-3 0-5-2-6-5z" fill="currentColor" stroke="none"/><circle cx="17" cy="10" r="1" fill="#14122b" stroke="none"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></symbol>
+    <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="retry" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></symbol>
+    <symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.4 9.2 4.7 4.7 0 0 0 7 18.5z"/></symbol>
+    <symbol id="chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></symbol>
+    <symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 8.5 4 9.5 6-.4.8-1.2 2-2.4 3.2M6.3 7.6C4.5 8.9 3.2 10.7 2.5 12c1 2 4.5 6 9.5 6 1.6 0 3-.4 4.3-1"/></symbol>
+    <symbol id="dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5zM5 20.5A2.5 2.5 0 0 0 7.5 23H19M9 7h6"/></symbol>
+    <symbol id="stack" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 3.4l2.7 5.4 6 .9-4.35 4.2 1 5.95L12 17.05 6.65 19.85l1-5.95L3.3 9.7l6-.9z"/></symbol>
+    <symbol id="starf" viewBox="0 0 24 24"><path d="M12 3.4l2.7 5.4 6 .9-4.35 4.2 1 5.95L12 17.05 6.65 19.85l1-5.95L3.3 9.7l6-.9z" fill="currentColor"/></symbol>
+    <symbol id="filter" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="hash" viewBox="0 0 24 24"><path d="M10 4L8 20M16 4l-2 16M5 9h15M4 15h15"/></symbol>
+    <symbol id="move" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5zM9 14h7M13 11l3 3-3 3"/></symbol>
+    <symbol id="merge" viewBox="0 0 24 24"><path d="M6 4v5a5 5 0 0 0 5 5h7M18 4v5M15 11l3 3-3 3"/></symbol>
+    <symbol id="img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+    <symbol id="imgplus" viewBox="0 0 24 24"><path d="M13 4H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-5"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8M19 2v6M16 5h6"/></symbol>
+    <symbol id="camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="imgoff" viewBox="0 0 24 24"><path d="M3 3l18 18M21 16V7a3 3 0 0 0-3-3H8M3 7v10a3 3 0 0 0 3 3h12"/><path d="M14 14l-7 6"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></symbol>
+  </defs>
+</svg>
+<div class="bar">
+  <h1>Alkony: 024 upload resume</h1>
+  <label>Screen <select id="s"></select></label>
+  <label>Size <select id="d"><option value="m">390 mobile</option><option value="1280">1280 desktop</option><option value="1440">1440 desktop</option></select></label>
+  <label>Theme <select id="t"><option value="dark">dark</option><option value="light">light</option></select></label>
+  <p>0.7.1, for review. Big audio uploads (up to 200 MB and 3 hours) go up in 8 MB parts, so proxy limits (Cloudflare's 100 MB) no longer matter and a dropped connection only costs the part in flight. The upload screen stays as it is; new are the MB progress, the automatic retry line, the cut-off state with "Folytatás", picking the file again after a reload, and the size / length errors said before anything is sent. The recorder uses the same parts.</p>
+</div>
+<div class="stage"><div id="frame"></div></div>
+
+<script>
+const ic=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''} aria-hidden="true"><use href="#${n}"/></svg>`;
+const play=`<button class="pl" aria-label="Lejátszás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button>`;
+let M=true, EN=false; const L=(h,e)=>EN?e:h;
+const S={};
+const seg=(l,opts,sel)=>`<div class="seg" role="radiogroup" aria-label="${l}">${opts.map((o,i)=>`<button role="radio" aria-checked="${i===sel}">${o}</button>`).join('')}</div>`;
+const bars=n=>Array.from({length:n},(_,i)=>`<span class="old" style="height:${14+Math.abs(Math.sin(i*.55)*Math.cos(i*.21))*92}px"></span>`).join('');
+
+const NAME='Hangjegyzet 2026-12-03 07.42.m4a';
+const DAY=()=>L('2026. december 3., csütörtök','Thursday, 3 December 2026');
+
+const head=()=>`<div class="wr-top"><button class="back">${ic('back')}${L('Vissza','Back')}</button></div>
+  <h1 class="title" style="margin-top:0">${L('Hangfájl feltöltése','Upload an audio file')}</h1>
+  <p class="lead">${L('Például egy telefonos hangjegyzet. Új bejegyzés lesz belőle.','A voice memo from your phone, for example. It becomes a new entry.')}</p>`;
+
+const bar=(pct,o={})=>`<div class="progress${o.paused?' paused':''}" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${L('Feltöltés','Upload')}"><i style="width:${pct}%"></i></div>`;
+
+/* the file card of the upload screen, as today, with MB in the progress line */
+const fileCard=(o)=>`<div class="file"><span class="fi">${ic('file')}</span><div class="fn"><b>${o.name||NAME}</b><small>${o.sub}</small>${o.pct==null?'':bar(o.pct,o)}${o.state||''}</div>${o.replace?`<button class="btn text" style="padding:0 4px">${L('Csere','Replace')}</button>`:''}</div>`;
+
+const fields=(dis)=>`<div class="field"><div class="fl">${L('Nyelv','Language')}</div>${seg(L('Nyelv','Language'),['Magyar','English',L('Automatikus','Automatic')],0)}</div>
+  <div class="field"><div class="fl">${L('Melyik napról szól?','Which day is it about?')}</div><button class="chip"${dis?' disabled':''}>${ic('cal',18)}${DAY()}</button></div>`;
+
+const up=(pct,done)=>L(`Feltöltés: ${done} / 148,3 MB · ${pct}%`,`Uploading: ${done} / 148.3 MB · ${pct}%`);
+const retryLine=n=>`<p class="upstate spin" role="status">${ic('retry')}${L(`Megszakadt a kapcsolat. Újrapróbáljuk… (${n}. próba)`,`Connection lost. Trying again… (attempt ${n})`)}</p>`;
+const tip=()=>`<p class="tip">${ic('info')}${L('Ha megszakad a kapcsolat, onnan folytatjuk, ahol abbamaradt.','If the connection drops, we carry on where it stopped.')}</p>`;
+const page=(label,inner)=>({label,nav:'ma',tabs:0,side:1,rec:1,body:()=>head()+inner()});
+
+S.big=page('A big file picked (148 MB, 1.5 hours): the same screen as today',
+  ()=>fileCard({sub:'148,3 MB · 1:31:12',replace:1})+fields()+`<div class="actions"><button class="btn block">Feltöltés</button><button class="btn line block">Mégse</button></div>`);
+
+S.uploading=page('Uploading: one 8 MB part at a time, progress in MB. "Mégse" stops it and nothing is kept',
+  ()=>fileCard({sub:up(43,'64,2 MB'),pct:43})+tip()+fields(1)+`<div class="actions"><button class="btn line block">Mégse</button></div>`);
+
+S.retrying=page('Connection dropped: the part is tried again by itself (about 2 minutes of tries), the bar waits, nothing to press',
+  ()=>fileCard({sub:up(43,'64,2 MB'),pct:43,paused:1,state:retryLine(2)})+fields(1)+`<div class="actions"><button class="btn line block">Mégse</button></div>`);
+
+S.cutoff=page('The tries ran out: what reached the server stays; "Folytatás" sends only the rest (the file is still in the page)',
+  ()=>`<div class="alert" role="alert">${ic('alert')}<span><b>A feltöltés megszakadt.</b> Ami már felért (64,2 MB), megmarad. Ha újra van internet, folytasd.</span></div>`
+   +fileCard({sub:'Megszakadt: 64,2 MB / 148,3 MB',pct:43,paused:1})+fields(1)
+   +`<div class="actions"><button class="btn block">${ic('retry',20)}Folytatás</button><button class="btn line block">Mégse</button></div>`);
+
+const resumeCard=()=>`<section class="cut" aria-labelledby="rh"><div class="top"><span class="fi">${ic('upload')}</span><div class="tx">
+  <h2 id="rh">${L('Félbemaradt feltöltés','Unfinished upload')}</h2><span class="nm">${NAME}</span>
+  <small>${L('64,2 MB / 148,3 MB a szerveren','64.2 MB / 148.3 MB on the server')} · Magyar · ${DAY()}</small></div></div>
+  ${bar(43,{paused:1})}
+  <p>${L('A böngésző nem emlékszik a fájlra, ezért válaszd ki újra. Csak a hiányzó részt küldjük el. 24 órán belül folytathatod.','Your browser doesn\'t remember the file, so pick it again. We only send the missing part. You can continue within 24 hours.')}</p>
+  <div class="actions"><button class="btn block">${ic('file',20)}${L('Fájl kiválasztása és folytatás','Pick the file and continue')}</button><button class="btn line block">${L('Elvetés','Discard')}</button></div></section>`;
+
+S.resume=page('After a reload or reopening the app: the browser forgets the file, so it is picked again; then only the missing parts go up',
+  ()=>resumeCard());
+
+S.wrongfile=page('A different file was picked: nothing is sent, the card stays',
+  ()=>`<div class="alert" role="alert">${ic('alert')}<span>Ez nem ugyanaz a fájl. Ezt válaszd: ${NAME} (148,3 MB).</span></div>`+resumeCard());
+
+S.finishing=page('Every part is up: the server joins the parts, checks the format and measures the length (a few seconds for a long recording)',
+  ()=>fileCard({sub:up(100,'148,3 MB'),pct:100,state:`<p class="upstate spin" role="status">${ic('retry')}Ellenőrzés a szerveren…</p>`})+fields(1));
+
+/* success: the entry page, as today */
+const workingCard=`<div class="rcard"><div class="player">${play}<div class="track"><i style="width:0"></i></div><span class="time">0:00 / 1:31:12</span></div>
+  <div class="working" role="status">${ic('bird',18)}Átírás folyamatban…</div>
+  <div class="sk" style="width:100%"></div><div class="sk" style="width:82%"></div><div class="sk" style="width:55%"></div></div>`;
+const addRow=`<div class="addrow"><button class="add">${ic('mic')}Újabb felvétel</button><button class="add">${ic('upload')}Hangfájl feltöltése</button></div>`;
+const acts=`<button class="icbtn" aria-label="Szerkesztés">${ic('pen')}</button><button class="icbtn del" aria-label="Törlés">${ic('trash')}</button>`;
+const entryInner=()=>`<h1 class="entry-date">${DAY()}</h1><button class="chip">${ic('cal',18)}Dátum módosítása</button>
+  <div class="lab">Hangfelvételek</div>${workingCard}${addRow}`;
+S.done={label:'Done: the entry page opens with the new recording, as today',nav:'ido',tabs:0,side:1,rec:1,
+  body:()=>`<div class="topbar"><button class="back">${ic('back')}Vissza</button><div>${acts}</div></div>${entryInner()}`,
+  d:()=>`<div class="split"><section class="list" aria-label="Idővonal"><h2 class="day">Csütörtök, december 3.</h2>
+   <a class="row" href="#" aria-current="true"><div class="meta">${ic('mic')}07:42 · 1:31:12</div><p class="ex none">Hangfelvétel, szöveg nélkül</p></a>
+   <h2 class="day">Szerda, december 2.</h2><a class="row" href="#"><div class="meta">${ic('pen')}21:05</div><p class="ex">Holnap korán indulunk a szigetre, remélem, nem esik.</p></a></section>
+   <article class="read"><div class="read-in"><div class="topbar">${acts}</div>${entryInner()}</div></article></div>`};
+
+S.toolarge=page('Over 200 MB: said right after picking, before anything is sent ("Feltöltés" is gone, "Csere" stays)',
+  ()=>`<div class="alert" role="alert">${ic('alert')}<span>A fájl túl nagy (legfeljebb 200 MB).</span></div>`
+   +fileCard({name:'Konferencia 2026-11-28.wav',sub:'212,6 MB · 2:03:10',replace:1})+fields()+`<div class="actions"><button class="btn line block">Mégse</button></div>`);
+
+S.toolong=page('Longer than 3 hours: said right after picking when the browser can read the length; otherwise the server says the same after the upload',
+  ()=>`<div class="alert" role="alert">${ic('alert')}<span>A felvétel hosszabb 3 óránál.</span></div>`
+   +fileCard({name:'Egész napos felvétel.m4a',sub:'96,4 MB · 3:12:40',replace:1})+fields()+`<div class="actions"><button class="btn line block">Mégse</button></div>`);
+
+S.expired=page('An unfinished upload older than 24 hours is gone from the server: start again',
+  ()=>`<div class="info" role="status">${ic('info')}<span>A félbemaradt feltöltés lejárt (24 óra után töröljük). Válaszd ki újra a fájlt.</span></div>
+   <div class="drop">${ic('upload').replace('class="i"','class="i big"')}<p>Húzd ide a fájlt, vagy válaszd ki az eszközödről.</p><button class="btn">Fájl kiválasztása</button></div>`);
+
+const stopIcon=`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>`;
+const recBody=n=>`<div class="timer" role="timer" aria-label="Eltelt idő">47:12</div>
+  <p class="sub" role="status">Feltöltés: 12,6 MB / 45,3 MB · 28%</p>
+  <div style="display:flex;justify-content:center">${retryLine(1)}</div>
+  <div class="meter" aria-hidden="true">${bars(n)}</div>
+  <div class="ctrls"><button class="ctrl del" disabled><span class="c">${ic('trash')}</span>Elvetés</button>
+   <button class="ctrl stop" disabled><span class="c">${stopIcon}</span>Leállítás</button>
+   <button class="ctrl" disabled><span class="c">${ic('pause')}</span>Szünet</button></div>`;
+S.recorder={label:'Recorder after "Leállítás": the same parts and automatic tries; after they run out, today\'s "Újrapróbálás" carries on from the last part',nav:'',tabs:0,side:1,rec:0,
+  body:()=>`<div class="hd"></div>${recBody(36)}`,
+  d:()=>`<div class="main rec-main" style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1">${recBody(56)}</div>`};
+
+S.resumeen={...page('English: the unfinished upload card (text length check)',()=>{EN=true;const h=head()+resumeCard();EN=false;return h;}),
+  navItems:[['ma','home','Today'],['ido','list','Timeline'],['kereses','search','Search'],['beall','gear','Settings']]};
+
+const NAV=[['ma','home','Ma'],['ido','list','Idővonal'],['kereses','search','Keresés'],['beall','gear','Beállítások']];
+function render(id,dev,theme){
+  const sc=S[id];const m=dev==='m';const w=m?390:+dev;M=m;JV=sc.jv||'emoji';
+  const nav=sc.navItems||NAV;
+  const f=document.getElementById('frame');
+  const cls=`frame ${m?'m':'d'} ${theme==='light'?'light':''}`;
+  let h='';
+  if(m){
+    h+=`<div class="status"><span>21:14</span><span>5G ▮▮▮</span></div><div class="scroll">${sc.body()}</div>`;
+    if(sc.tabs)h+=`<nav class="tabs" aria-label="Fő navigáció">${nav.map(([k,i,l])=>`<a href="#" ${sc.nav===k?'aria-current="page"':''}>${ic(i)}${l}</a>`).join('')}</nav>`;
+  }else{
+    h+=`<nav class="side" aria-label="Fő navigáció"><div class="brand">${ic('bird')}Nightjar</div>${nav.map(([k,i,l])=>`<a class="nav" href="#" ${sc.nav===k?'aria-current="page"':''}>${ic(i)}${l}</a>`).join('')}${sc.sideExtra?sc.sideExtra():''}<div class="grow"></div>${sc.rec?`<button class="newrec">${ic('mic')}Felvétel indítása</button>`:''}</nav>`;
+    h+=`<main class="main">${sc.d?sc.d():`<div class="page"><div class="col">${sc.body()}</div></div>`}</main>`;
+  }
+  const over=sc.over||(m?sc.overM:sc.overD);
+  if(over)h+=typeof over==='function'?over():over;
+  f.className=cls;f.style.width=m?'':w+'px';f.style.minHeight=m?'':(w>=1440?900:800)+'px';
+  f.innerHTML=h;document.title='Nightjar Alkony: '+sc.label;
+}
+const sel=document.getElementById('s');
+sel.innerHTML=Object.entries(S).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
+const q=new URLSearchParams(location.hash.slice(1));
+if(q.get('chrome')==='0')document.body.classList.add('nochrome');
+sel.value=q.get('s')||Object.keys(S)[0];document.getElementById('d').value=q.get('d')||'m';document.getElementById('t').value=q.get('t')||'dark';
+const go=()=>render(sel.value,document.getElementById('d').value,document.getElementById('t').value);
+['s','d','t'].forEach(i=>document.getElementById(i).addEventListener('change',go));
+go();
+window.SCREENS=Object.keys(S);
+</script>
+</body>
+</html>

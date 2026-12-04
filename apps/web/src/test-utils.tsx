@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render } from '@testing-library/react'
+import { act, render, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
 import { MemoryRouter, useLocation } from 'react-router'
 import { App } from './app.tsx'
+import { FakeXhr, recording, uploadState } from './test-browser.ts'
 
 type Handler = () => Response | Promise<Response>
 
@@ -67,4 +68,26 @@ export function renderApp(path: Place | Place[]) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
+}
+
+/** The upload routes of a one-part upload that works. Tests replace single routes to break them. */
+export const uploadRoutes = (state: object = uploadState()): Record<string, Handler> => ({
+  'POST /api/v1/uploads': () => json(state, 201),
+  'GET /api/v1/uploads/u1': () => json(state),
+  'POST /api/v1/uploads/u1/complete': () => json(recording(), 201),
+  'DELETE /api/v1/uploads/u1': () => new Response(null, { status: 204 }),
+})
+
+/** Waits for the `index`th part request and answers it. */
+export async function answerPart(index = 0, status = 204) {
+  await waitFor(() => {
+    if (FakeXhr.instances.length <= index) throw new Error(`no part request ${String(index)} yet`)
+  })
+  await act(async () => {
+    FakeXhr.instances[index]?.respond(
+      status,
+      status < 300 ? undefined : { error: { code: 'internal_error', message: 'x' } },
+    )
+    await Promise.resolve()
+  })
 }

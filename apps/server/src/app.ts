@@ -7,6 +7,7 @@ import { healthResponseSchema, readyResponseSchema } from '@nightjar/shared'
 import type { Database } from './database.ts'
 import type { Events } from './events.ts'
 import { AppError } from './errors.ts'
+import type { UploadExpireJobData } from './jobs.ts'
 import type { Logger } from './logger.ts'
 import type { Metrics } from './metrics.ts'
 import type { Auth } from './modules/auth/auth.ts'
@@ -15,6 +16,7 @@ import { registerSettingsRoutes } from './modules/settings/routes.ts'
 import { registerEntryRoutes } from './modules/entries/routes.ts'
 import { registerEventRoutes } from './modules/events/routes.ts'
 import { registerRecordingRoutes } from './modules/recordings/routes.ts'
+import { registerUploadRoutes } from './modules/uploads/routes.ts'
 import { registerPhotoRoutes } from './modules/photos/routes.ts'
 import { registerJournalRoutes } from './modules/journals/routes.ts'
 import { registerSearchRoutes } from './modules/search/routes.ts'
@@ -36,6 +38,11 @@ export interface AppDependencies {
   providers: readonly CloudProvider[]
   /** Largest accepted audio upload in bytes. */
   maxUploadBytes?: number | undefined
+  /** Size of one upload part in bytes. */
+  uploadPartBytes?: number | undefined
+  /** How long a part sender may go quiet before the connection is dropped. */
+  uploadPartIdleTimeoutMs?: number | undefined
+  uploadPartsPerAddress?: number | undefined
   /** The current time. Tests pass a fixed clock. */
   now?: (() => Date) | undefined
   /** Returns the auth instance, which exists once migrations are done. */
@@ -45,6 +52,8 @@ export interface AppDependencies {
   rateLimitMax?: number | undefined
   /** Asks the worker to delete copies left at cloud providers. */
   queueCloudCleanup?: (() => Promise<void>) | undefined
+  /** Queues the job that deletes an unfinished upload. */
+  queueUploadExpire?: ((data: UploadExpireJobData, startAfter: Date) => Promise<void>) | undefined
   webDir?: string | undefined
 }
 
@@ -67,11 +76,15 @@ export async function buildApp({
   transcription,
   providers,
   maxUploadBytes,
+  uploadPartBytes,
+  uploadPartIdleTimeoutMs,
+  uploadPartsPerAddress,
   now,
   getAuth,
   trustProxy,
   rateLimitMax,
   queueCloudCleanup,
+  queueUploadExpire,
   webDir,
 }: AppDependencies) {
   const app = Fastify({
@@ -135,8 +148,18 @@ export async function buildApp({
     storage,
     events,
     transcription,
+  })
+  registerUploadRoutes(app, {
+    database,
+    storage,
+    events,
+    transcription,
     now: clock,
     maxUploadBytes,
+    partBytes: uploadPartBytes,
+    partIdleTimeoutMs: uploadPartIdleTimeoutMs,
+    partsPerAddress: uploadPartsPerAddress,
+    queueUploadExpire,
   })
   registerPhotoRoutes(app, { database, storage, metrics })
   registerJournalRoutes(app, { database, storage, queueCloudCleanup })

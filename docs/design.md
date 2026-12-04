@@ -76,6 +76,16 @@ Scope D-89. Research: `docs/research/0.7-photos-and-word-timing.md`. The owner p
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/017/` and `018/`. Review page (git-ignored): `design/review/0.7-mockups.html`.
 
+## 0.7.1 mockups (waiting for the owner)
+
+Chunked, resumable audio upload (D-102). Spec 021 (draft).
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/024-upload-resume.html` | Upload screen with a big file: MB progress, automatic retry line, cut off with "Folytatás", "Félbemaradt feltöltés" card after a reload (pick the file again), wrong file, server check, done, too big / too long before sending, expired, recorder retrying, English card | waiting for the owner |
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/024/`. Review page (git-ignored): `design/review/0.7.1-upload.html`.
+
 ## Direction feedback
 
 | Round | Feedback |

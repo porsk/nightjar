@@ -22,7 +22,7 @@ import {
   timelineItem,
   wideScreen,
 } from './test-journals.ts'
-import { apiError, json, me, renderApp, stubApi } from './test-utils.tsx'
+import { apiError, json, me, renderApp, stubApi, uploadRoutes } from './test-utils.tsx'
 
 const timelineUrl = 'GET /api/v1/entries?limit=30'
 const scopedTimeline = 'GET /api/v1/entries?limit=30&journal=j2'
@@ -384,7 +384,12 @@ describe('015-journals: the switcher and cards', () => {
     it('AC-19: the recorder says where the entry goes, in English and Hungarian, and the upload carries the journal', async () => {
       installRecorderFakes()
       installXhrFake()
-      stubApi({ ...signedInIn('j2'), ...journalsRoute(), ...entryRoutes })
+      const calls = stubApi({
+        ...signedInIn('j2'),
+        ...journalsRoute(),
+        ...entryRoutes,
+        ...uploadRoutes(),
+      })
       const user = userEvent.setup()
       renderApp('/record')
       expect(await screen.findByText('Goes into Dreams')).toBeInTheDocument()
@@ -395,7 +400,9 @@ describe('015-journals: the switcher and cards', () => {
       await waitFor(() => {
         expect(FakeXhr.instances).toHaveLength(1)
       })
-      expect(FakeXhr.instances[0]?.body?.get('journalId')).toBe('j2')
+      expect(calls.find((call) => call.key === 'POST /api/v1/uploads')?.body).toMatchObject({
+        journalId: 'j2',
+      })
     })
 
     for (const [name, line] of [
@@ -417,7 +424,12 @@ describe('015-journals: the switcher and cards', () => {
     it('AC-19: a recording added to an existing entry says nothing about a journal and sends none', async () => {
       installRecorderFakes()
       installXhrFake()
-      stubApi({ ...signedInIn('j2'), ...journalsRoute(), ...entryRoutes })
+      const calls = stubApi({
+        ...signedInIn('j2'),
+        ...journalsRoute(),
+        ...entryRoutes,
+        ...uploadRoutes(),
+      })
       const user = userEvent.setup()
       renderApp('/record?entry=e1')
       await screen.findByText('Recording')
@@ -429,7 +441,9 @@ describe('015-journals: the switcher and cards', () => {
       await waitFor(() => {
         expect(FakeXhr.instances).toHaveLength(1)
       })
-      expect(FakeXhr.instances[0]?.body?.get('journalId')).toBeNull()
+      expect(calls.find((call) => call.key === 'POST /api/v1/uploads')?.body).not.toHaveProperty(
+        'journalId',
+      )
     })
   })
 

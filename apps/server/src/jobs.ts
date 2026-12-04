@@ -5,6 +5,15 @@ export const transcribeQueue = 'transcribe'
 
 export const cleanupQueue = 'cloud-cleanup'
 
+export const uploadExpireQueue = 'upload-expire'
+
+export interface UploadExpireJobData {
+  userId: string
+  uploadId: string
+}
+
+export type UploadExpireJob = JobWithMetadata<UploadExpireJobData>
+
 /** A job that runs longer than this many seconds per second of audio, or this floor, counts as stuck. */
 const expiryPerAudioSecond = 5
 export const minExpirySeconds = 1800
@@ -61,6 +70,11 @@ export function createJobs(databaseUrl: string, logger: Logger, options: JobsOpt
         retryBackoff: true,
         expireInSeconds: 15 * 60,
       })
+      await boss.createQueue(uploadExpireQueue, {
+        policy: 'short',
+        retryLimit: 3,
+        retryDelay: 600,
+      })
     },
 
     stop: () => boss.stop({ graceful: true, timeout: 10_000 }),
@@ -76,6 +90,14 @@ export function createJobs(databaseUrl: string, logger: Logger, options: JobsOpt
     /** Deletes copies left at cloud providers. The queue holds at most one waiting job. */
     enqueueCloudCleanup: async () => {
       await boss.send(cleanupQueue, {})
+    },
+
+    /** Deletes an unfinished upload at `startAfter`. The delayed job lives in Postgres, so it survives restarts. */
+    enqueueUploadExpire: async (data: UploadExpireJobData, startAfter: Date) => {
+      await boss.send(uploadExpireQueue, data, {
+        startAfter,
+        singletonKey: data.uploadId,
+      })
     },
 
     /** Jobs that are waiting to run, per queue. Read from the job table, so it is never behind. */

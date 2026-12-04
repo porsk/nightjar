@@ -125,7 +125,7 @@ serial.describe('003-voice-entries: screens are accessible and look right', () =
             const gate = new Promise<void>((resolve) => {
               release = resolve
             })
-            await page.route('**/api/v1/recordings', async (route) => {
+            await page.route('**/api/v1/uploads/*/parts/*', async (route) => {
               await gate
               await route.continue()
             })
@@ -134,7 +134,7 @@ serial.describe('003-voice-entries: screens are accessible and look right', () =
             await checkScreen(page, testInfo, `upload-progress-${tag}`)
             release()
             await expect(page.getByTestId('recording-card')).toBeVisible()
-            await page.unroute('**/api/v1/recordings')
+            await page.unroute('**/api/v1/uploads/*/parts/*')
 
             const { entryId } = await seedEntry({
               bodyMd: 'A long day, in a good way.',
