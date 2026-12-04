@@ -1,7 +1,7 @@
 # Roadmap
 
-**Now:** 0.7.1 (big uploads, spec 021) is built and verified on branch `feat/0.7.1`, waiting for review and merge. 0.6.0 released (journals, favourites, filters; the admin picks a new user's language, which also names their default journal). Next milestone is 0.7 (photos, "has photos" filter, word-highlight playback S-11, D-89). 0.7 mockups approved (D-90) and specs 018 (photos, with the "has photos" filter) and 019 (word-highlight playback) written and approved on 2026-12-04.
-**Next:** merge 0.7.1 and release it; then 0.8 Reflect. Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Local dev machine has no ffmpeg right now, so the audio unit/API/e2e tests only run in CI until it is installed (`winget install Gyan.FFmpeg`). Local e2e runs in parallel (about 14 min); making the transcription tests parallel-safe is the next speed step. CI stays at one worker. Open: local-only flakes in model-manager.test.ts and /readyz db_down; a one-off CI Testcontainers port clash (rerun fixed it).
+**Now:** 0.7.1 released (chunked, resumable audio uploads; default upload date from the file). 0.7.0 released (photos, "has photos" filter, word-highlight playback, calmer phone glow). 0.8 is designed: calendar and stats, look-backs, prompts (mockups 019 to 021, branch `design/0.8`) and what's new after an update (mockup 023, branch `design/whats-new`, owner answers in `docs/research/whats-new.md`).
+**Next:** owner answers the 10 questions for calendar, look-backs and prompts, then 0.8 specs and build. Dependabot PR #70 (7 npm updates) to look at. Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and /readyz db_down.
 
 Legend: `[ ]` todo, `[~]` in progress, `[x]` done. Each milestone ends with something usable.
 
