@@ -40,6 +40,9 @@ export interface AppDependencies {
   maxUploadBytes?: number | undefined
   /** Size of one upload part in bytes. */
   uploadPartBytes?: number | undefined
+  /** How long a part sender may go quiet before the connection is dropped. */
+  uploadPartIdleTimeoutMs?: number | undefined
+  uploadPartsPerAddress?: number | undefined
   /** The current time. Tests pass a fixed clock. */
   now?: (() => Date) | undefined
   /** Returns the auth instance, which exists once migrations are done. */
@@ -74,6 +77,8 @@ export async function buildApp({
   providers,
   maxUploadBytes,
   uploadPartBytes,
+  uploadPartIdleTimeoutMs,
+  uploadPartsPerAddress,
   now,
   getAuth,
   trustProxy,
@@ -152,6 +157,8 @@ export async function buildApp({
     now: clock,
     maxUploadBytes,
     partBytes: uploadPartBytes,
+    partIdleTimeoutMs: uploadPartIdleTimeoutMs,
+    partsPerAddress: uploadPartsPerAddress,
     queueUploadExpire,
   })
   registerPhotoRoutes(app, { database, storage, metrics })

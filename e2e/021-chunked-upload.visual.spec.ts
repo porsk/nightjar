@@ -1,13 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import { signInAs } from './support/accounts.ts'
+import { fakeMic } from './support/fake-mic.ts'
 import { createAccount, uniqueIp } from './support/server.ts'
 import { partIndex, partUrl, writeSilentWav } from './support/uploads.ts'
 import { checkScreen, combos, viewports } from './support/visual.ts'
 
+test.use(fakeMic('en-sample.wav'))
+
 const words = {
   hu: {
     upload: 'Feltöltés',
+    stop: 'Leállítás',
     unfinished: 'Félbemaradt feltöltés',
     cont: 'Folytatás',
     checking: 'Ellenőrzés a szerveren…',
@@ -15,6 +19,7 @@ const words = {
   },
   en: {
     upload: 'Upload',
+    stop: 'Stop',
     unfinished: 'Unfinished upload',
     cont: 'Continue',
     checking: 'Checking on the server…',
@@ -194,6 +199,16 @@ test.describe('021-chunked-upload: the upload screen states are accessible and f
         await page.reload()
         await expect(page.getByRole('alert')).toBeVisible()
         await shot('upload-expired')
+
+        // the recorder, when its upload keeps failing
+        await page.route(partUrl, (route) => route.abort('failed'))
+        await page.goto('/record')
+        await expect(page.getByRole('timer')).not.toHaveText('00:00', { timeout: 15_000 })
+        await page.getByRole('button', { name: word.stop }).click()
+        await expect(page.getByRole('status').filter({ hasText: word.retry })).toBeVisible({
+          timeout: 30_000,
+        })
+        await shot('recorder-retrying')
       })
     })
   }

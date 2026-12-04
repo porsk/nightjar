@@ -7,7 +7,9 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs'
+import { connect } from 'node:net'
 import { tmpdir } from 'node:os'
+import { PassThrough } from 'node:stream'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql'
@@ -616,6 +618,141 @@ describe('021-chunked-upload: chunked uploads API against a real Postgres', () =
         sql`select string_agg(to_jsonb(u)::text, ' ') as text from uploads u`,
       )
       expect(JSON.stringify(everything.rows)).not.toContain(marker)
+    })
+
+    it('AC-10: a write that fails during the join answers 500 and the server stays up', async () => {
+      const app = await launch()
+      const up = await create(app, enWav.length)
+      await sendAll(app, app.alice, up.id, enWav)
+      vi.spyOn(app.storage, 'tempFile').mockResolvedValueOnce({
+        path: join(app.dataDir, 'missing-folder', 'joined.bin'),
+        remove: () => Promise.resolve(),
+      })
+      const broken = await complete(app, app.alice, up.id)
+      expect(broken.statusCode).toBe(500)
+      expect((await state(app, up.id)).status).toBe('receiving')
+      expect((await complete(app, app.alice, up.id)).statusCode).toBe(201)
+    })
+
+    it('AC-15: only the upload routes accept an octet-stream body', async () => {
+      const app = await launch()
+      for (const url of ['/api/v1/entries', '/api/v1/auth/sign-out']) {
+        const response = await app.app.inject({
+          method: 'POST',
+          url,
+          headers: { cookie: app.alice.cookie, 'content-type': 'application/octet-stream' },
+          payload: Buffer.from('x'),
+        })
+        expect(response.statusCode, url).toBe(415)
+      }
+    })
+
+    it('AC-14: parts are also limited per address, for everyone behind it', async () => {
+      const app = await launch({ uploadPartsPerAddress: 3 })
+      const mine = await create(app, 100)
+      const theirs = await create(app, 100, app.bob)
+      const body = enWav.subarray(0, 100)
+      for (let i = 0; i < 3; i++) {
+        expect((await app.putPart(app.alice, mine.id, 0, body)).statusCode).toBe(204)
+      }
+      const limited = await app.putPart(app.bob, theirs.id, 0, body)
+      expect(limited.statusCode).toBe(429)
+      expect(limited.json()).toMatchObject({ error: { code: 'too_many_attempts' } })
+    })
+
+    it('AC-12: the expiry job leaves the parts of a row that started joining after it looked', async () => {
+      const app = await launch()
+      const up = await create(app, 100)
+      await app.putPart(app.alice, up.id, 0, enWav.subarray(0, 100))
+      const racing = {
+        db: {
+          select: database.db.select.bind(database.db),
+          delete: () => ({ where: () => ({ returning: () => Promise.resolve([]) }) }),
+        },
+      } as unknown as Database
+      const expire = createUploadExpireHandler({ database: racing, storage: app.storage })
+      await expect(expire({ data: { userId: app.alice.id, uploadId: up.id } })).rejects.toThrow()
+      expect(existsSync(folderOf(app, up.id))).toBe(true)
+
+      await database.db.update(uploads).set({ status: 'joining' }).where(eq(uploads.id, up.id))
+      const real = createUploadExpireHandler({ database, storage: app.storage })
+      await expect(real({ data: { userId: app.alice.id, uploadId: up.id } })).rejects.toThrow()
+      expect(existsSync(folderOf(app, up.id))).toBe(true)
+    })
+
+    it('AC-6: a refused first part does not fail an upload that started joining meanwhile', async () => {
+      const app = await launch()
+      const up = await create(app, 150 * kib)
+      const body = new PassThrough()
+      const pending = app.app.inject({
+        method: 'PUT',
+        url: `/api/v1/uploads/${up.id}/parts/0`,
+        headers: {
+          cookie: app.alice.cookie,
+          'content-type': 'application/octet-stream',
+          'content-length': String(64 * kib),
+        },
+        payload: body,
+      })
+      await new Promise((resolve) => setTimeout(resolve, 150))
+      await database.db.update(uploads).set({ status: 'joining' }).where(eq(uploads.id, up.id))
+      body.end(Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(64 * kib - 9)]))
+      expect((await pending).statusCode).toBe(415)
+      const [row] = await database.db.select().from(uploads).where(eq(uploads.id, up.id))
+      expect(row?.status).toBe('joining')
+      expect(existsSync(folderOf(app, up.id))).toBe(true)
+    })
+
+    const sendShort = async (app: App, up: UploadJson, keepOpen: boolean) => {
+      const address = await app.app.listen({ port: 0, host: '127.0.0.1' })
+      const port = Number(new URL(address).port)
+      const socket = connect(port, '127.0.0.1')
+      const closed = new Promise<void>((resolve) => socket.once('close', resolve))
+      socket.on('error', () => undefined)
+      socket.write(
+        [
+          `PUT /api/v1/uploads/${up.id}/parts/0 HTTP/1.1`,
+          'host: localhost',
+          `cookie: ${app.alice.cookie}`,
+          'content-type: application/octet-stream',
+          `content-length: ${String(64 * kib)}`,
+          '',
+          '',
+        ].join('\r\n'),
+      )
+      socket.write(Buffer.alloc(100, 1))
+      if (!keepOpen) socket.end()
+      return closed
+    }
+
+    it('AC-4: a body that stops early is answered as a bad part, not as a server error, and leaves no temp file', async () => {
+      const app = await launch()
+      const up = await create(app, 150 * kib)
+      void sendShort(app, up, false)
+      await waitFor(
+        () =>
+          app.capture
+            .lines()
+            .some((line) => line['msg'] === 'request failed' && line['statusCode'] === 400),
+        'the bad part to be logged',
+      )
+      expect(app.capture.lines().filter((line) => line['level'] === 'error')).toEqual([])
+      expect(readdirSync(folderOf(app, up.id))).toEqual([])
+    })
+
+    it('AC-4: a sender that goes quiet is dropped after the idle time', async () => {
+      const app = await launch({ uploadPartIdleTimeoutMs: 300 })
+      const up = await create(app, 150 * kib)
+      const outcome = await Promise.race([
+        sendShort(app, up, true).then(() => 'dropped'),
+        new Promise((resolve) => {
+          setTimeout(() => {
+            resolve('held')
+          }, 5000)
+        }),
+      ])
+      expect(outcome).toBe('dropped')
+      await waitFor(() => readdirSync(folderOf(app, up.id)).length === 0, 'no temp file')
     })
   })
 })

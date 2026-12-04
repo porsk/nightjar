@@ -42,6 +42,7 @@ Upload screen
                     8 tries fail ──► cut off: [Folytatás] ──► GET /uploads/:id ──► send the missing parts
              ──► POST /uploads/:id/complete ──► "Ellenőrzés a szerveren…" ──► 201 recording ──► entry page
                     response lost / 5xx / 409 upload_busy ──► GET /uploads/:id every 2 s until done or failed
+                    back to receiving after a 5xx, 3 times ──► cut off ("Folytatás")
   [Mégse] ──► abort, DELETE /uploads/:id, forget the record
 
 Reload / reopen, then the upload screen
@@ -170,6 +171,8 @@ Upload state (`uploadSchema` in `packages/shared/recordings`):
 - Create: 30 per minute per user (keyed by user id), like photo uploads.
 - Parts: 120 per minute per user, and left out of the general 300-per-minute API limit, so a 200 MB file (25 parts)
   plus retries never runs into it, and two people behind one address don't share it.
+- A part also counts against 600 per minute per address (everyone behind it), next to the per-user limit.
+- A part sender that goes quiet for 60 s is dropped; a body that ends early answers 400 `part_size_mismatch` (a warning in the log, not an error).
 - Get, complete and delete stay under the general limit.
 - 429 answers `too_many_attempts` with `retry-after`.
 
@@ -189,7 +192,9 @@ Upload state (`uploadSchema` in `packages/shared/recordings`):
      `application/octet-stream`; no file name is ever sent.
   3. Complete. 409 `parts_missing`: `GET` and send what's missing, then complete again. A lost answer, a 5xx (a proxy
      timeout too) or 409 `upload_busy`: `GET` every 2 s, for up to 10 minutes, until `done` (resolve), `failed`
-     (reject with its error) or `receiving` (complete again, after a server restart).
+     (reject with its error) or `receiving` (complete again, after a server restart). After 3 rounds of a failed complete
+     followed by `receiving` it rejects with `UploadInterrupted`, so the user gets "Folytatás" instead of a loop.
+     `finishUpload(uploadId)` does the same without the file, for a page reloaded while every part was already up.
 - **Retries** (D-108): a network error, a 5xx, a 429 or a part with no upload progress for 30 s counts as a failed
   try. Waits between tries: 1, 2, 4, 8, 15, 30, 30, 30 s (8 tries, about 2 minutes); a part that gets through
   resets the count. `onRetrying(attempt)` drives the retry line. After the last try it rejects with
@@ -220,6 +225,7 @@ Upload state (`uploadSchema` in `packages/shared/recordings`):
   - **Mégse** while uploading, retrying or cut off: abort the request, `DELETE` the upload (errors ignored), clear
     the record, back to the ready state with the file still picked.
 - **After a reload** (opening `/upload` with a record of this user): `GET` the upload first.
+  - `joining`, or `receiving` with every part: no card. The screen shows the file name with a full bar and "Ellenőrzés a szerveren…", finishes the upload by itself and opens the entry (cut off: the card below).
   - `receiving`: instead of the drop zone, a card (`section` named "Félbemaradt feltöltés") with the file name,
     "64,2 MB / 148,3 MB a szerveren", the language and the date, a muted bar, the text "A böngésző nem emlékszik a
     fájlra, ezért válaszd ki újra. Csak a hiányzó részt küldjük el. 24 órán belül folytathatod.", and the buttons
@@ -270,6 +276,7 @@ Upload screen (web)
 - **AC-24** Given an upload in progress, when the user presses "Mégse", then the part request is aborted, `DELETE` runs for the upload, the record is gone, the screen is back in the ready state, and no recording or entry was made.
 - **AC-25** Given a picked file over 200 MB, then the alert "A fájl túl nagy (legfeljebb 200 MB)." shows, there is no "Feltöltés" and no request is sent; given a file whose length the browser reads as over 3 hours, then "A felvétel hosszabb 3 óránál." the same way; given the server refuses after the upload (415 or 413 `recording_too_long`), then today's alert shows and the record is gone.
 - **AC-26** Given the last part is up, then "Ellenőrzés a szerveren…" shows with a full bar and no "Mégse"; given the complete answer is lost (the route aborts it once), then the page asks `GET /uploads/:id` until `done` and opens the entry, and only one recording exists.
+- **AC-32** Given a reload while the server holds every part (`joining`, or `receiving` with all parts), then the upload screen finishes it by itself, with no card to pick the file, and opens the entry; given a complete that keeps failing with a 5xx and a `receiving` upload, then after 3 rounds the upload is cut off.
 - **AC-27** Given a stored record, when the user signs out, then no `nightjar.upload.*` key is left in `localStorage`; given `localStorage` that throws, an upload still works.
 
 Recorder (web)
@@ -318,7 +325,8 @@ API tests build the app with `uploadPartBytes` 64 KiB unless the AC needs the re
 | AC-26 | | finishing state | | route aborts complete once | entry count checked through the API |
 | AC-27 | | sign-out clears; throwing storage | | | `localStorage` stubbed to throw |
 | AC-28 | | recorder retry, resume with the same id, 404 starts over | | fake mic → entry page (existing spec 003 tests) | |
-| AC-29 | | | | axe + `expectLayout` per state | states reached with `page.route` holds and `page.clock`; parallel-safe. The recorder retry state is covered by the component test of AC-28 only |
+| AC-29 | | | | axe + `expectLayout` per state | states reached with `page.route` holds and `page.clock`; parallel-safe. The recorder retry state is part of the same test |
+| AC-32 | `maxCompleteRounds` with fake timers, `finishUpload` | finishing view, cut-off card | | | `src/021-upload-client.test.ts`, `src/021-upload-screen.test.tsx` |
 | AC-30 | m4a fixtures built in the test (moov first and last, versions 0 and 1), implausible values, file name patterns, time zone edge | | | | `src/021-upload-date.test.ts` |
 | AC-31 | | name wins over last-modified, user can change it | | | `src/021-upload-screen.test.tsx` |
 

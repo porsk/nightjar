@@ -713,6 +713,7 @@ describe('018-photos: photos API against a real Postgres', () => {
           return typeof first === 'string' ? first : first.text
         })
         spy.mockRestore()
+        // pg-boss polls its queues with `array_agg` too, so only queries that touch photos count
         return texts.filter((text) => text.includes('array_agg') && text.includes('photos')).length
       }
       expect(await summaryQueries('limit=30')).toBe(1)

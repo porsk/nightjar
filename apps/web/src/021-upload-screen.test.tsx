@@ -19,12 +19,14 @@ vi.mock('./upload-client.ts', async (original) => ({
   ...(await original<typeof import('./upload-client.ts')>()),
   uploadAudio: vi.fn(),
   fetchUpload: vi.fn(),
+  finishUpload: vi.fn(),
   discardUpload: vi.fn(() => Promise.resolve()),
 }))
 
 const uploadAudio = vi.mocked(client.uploadAudio)
 const fetchUpload = vi.mocked(client.fetchUpload)
 const discardUpload = vi.mocked(client.discardUpload)
+const finishUpload = vi.mocked(client.finishUpload)
 
 const signedIn = {
   'GET /api/v1/setup': () => json({ needed: false }),
@@ -96,6 +98,7 @@ describe('021-chunked-upload: upload screen', () => {
     vi.setSystemTime(new Date('2026-11-26T20:30:00Z'))
     uploadAudio.mockReset()
     fetchUpload.mockReset()
+    finishUpload.mockReset()
     discardUpload.mockClear()
     FakeAudio.seconds = 124
     vi.stubGlobal('Audio', FakeAudio)
@@ -214,6 +217,39 @@ describe('021-chunked-upload: upload screen', () => {
       expect.objectContaining({ uploadId: 'u1' }),
     )
     expect(await screen.findByTestId('recording-card')).toBeInTheDocument()
+  })
+
+  it('AC-32: a reload while the server is joining the parts finishes the upload without asking for the file', async () => {
+    writePendingUpload('u1', record)
+    fetchUpload.mockResolvedValue(
+      uploadState({ ...unfinished, status: 'joining', received: [0, 1, 2] }) as never,
+    )
+    let finish: (value: { recordingId: string; entryId: string }) => void = () => undefined
+    finishUpload.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+    )
+    stubApi(signedIn)
+    renderApp('/upload')
+    expect(await screen.findByText('Checking on the server…')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Unfinished upload' })).not.toBeInTheDocument()
+    expect(screen.getByText('hangjegyzet.m4a')).toBeInTheDocument()
+    await act(async () => {
+      finish({ recordingId: 'r1', entryId: 'e1' })
+      await Promise.resolve()
+    })
+    expect(await screen.findByTestId('recording-card')).toBeInTheDocument()
+    expect(readPendingUpload('u1')).toBeUndefined()
+  })
+
+  it('AC-32: when finishing is cut off the card for picking the file again shows', async () => {
+    writePendingUpload('u1', record)
+    fetchUpload.mockResolvedValue(uploadState({ ...unfinished, received: [0, 1, 2] }) as never)
+    finishUpload.mockRejectedValueOnce(new client.UploadInterrupted('u1'))
+    stubApi(signedIn)
+    renderApp('/upload')
+    expect(await screen.findByRole('region', { name: 'Unfinished upload' })).toBeInTheDocument()
   })
 
   it('AC-22: another file is not accepted and nothing is sent; Discard deletes the upload and shows the drop zone', async () => {

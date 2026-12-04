@@ -186,10 +186,29 @@ const canTryAgain = (error: unknown) =>
  * Uploads audio in parts and makes it a recording. Failed parts are tried again by themselves, then
  * the upload is cut off (`UploadInterrupted`) and can be carried on with the same `uploadId`.
  */
-export async function uploadAudio(
+export function uploadAudio(
   blob: Blob,
   target: UploadTarget,
   options: UploadAudioOptions = {},
+): Promise<{ recordingId: string; entryId: string }> {
+  return transfer(blob, target, options)
+}
+
+/** Finishes an upload whose parts are all on the server, for a page that was reloaded while it was joining. */
+export function finishUpload(
+  uploadId: string,
+  options: Omit<UploadAudioOptions, 'uploadId' | 'onCreated'> = {},
+): Promise<{ recordingId: string; entryId: string }> {
+  return transfer(undefined, { language: 'en' }, { ...options, uploadId })
+}
+
+/** How many times complete may end in a server error and a `receiving` upload before the upload is cut off. */
+export const maxCompleteRounds = 3
+
+async function transfer(
+  blob: Blob | undefined,
+  target: UploadTarget,
+  options: UploadAudioOptions,
 ): Promise<{ recordingId: string; entryId: string }> {
   const { signal, onProgress, onRetrying, onFinishing } = options
   let upload: Upload
@@ -200,7 +219,7 @@ export async function uploadAudio(
       if (canTryAgain(error)) throw new UploadInterrupted(options.uploadId)
       throw error
     }
-  } else {
+  } else if (blob) {
     upload = parse(
       uploadSchema,
       await call(
@@ -216,7 +235,13 @@ export async function uploadAudio(
         signal,
       ),
     )
+    if (signal?.aborted) {
+      void discardUpload(upload.id)
+      throw abortError()
+    }
     options.onCreated?.(upload)
+  } else {
+    throw new Error('nothing to upload')
   }
   const id = upload.id
 
@@ -245,6 +270,7 @@ export async function uploadAudio(
     onProgress?.(done, upload.size)
     for (let n = 0; n < upload.partCount; n++) {
       if (have.has(n)) continue
+      if (!blob) throw new UploadInterrupted(id)
       const range = uploadPartRange(n, upload.size, upload.partSize)
       for (let attempt = 0; ; attempt++) {
         try {
@@ -289,6 +315,7 @@ export async function uploadAudio(
   }
 
   let current = upload
+  let failedRounds = 0
   for (;;) {
     await sendMissing(current)
     onFinishing?.()
@@ -312,6 +339,7 @@ export async function uploadAudio(
     }
     const result = await waitForServer()
     if (!('received' in result)) return result
+    if (++failedRounds >= maxCompleteRounds) throw new UploadInterrupted(id)
     current = result
   }
 }

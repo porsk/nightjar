@@ -105,7 +105,7 @@ async function api(path: string, init: { method?: string; body?: unknown; cookie
     .getSetCookie()
     .map((value) => value.split(';')[0])
     .join('; ')
-  return { cookie, json: (await response.json()) as unknown }
+  return { cookie, json: (response.status === 204 ? undefined : await response.json()) as unknown }
 }
 
 const signIn = async () =>

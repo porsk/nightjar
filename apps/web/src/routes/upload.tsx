@@ -23,7 +23,13 @@ import {
   type PendingUpload,
 } from '../pending-upload.ts'
 import { defaultUploadDay } from '../upload-date.ts'
-import { discardUpload, fetchUpload, uploadAudio, UploadInterrupted } from '../upload-client.ts'
+import {
+  discardUpload,
+  fetchUpload,
+  finishUpload,
+  uploadAudio,
+  UploadInterrupted,
+} from '../upload-client.ts'
 
 const accepted = 'audio/*,.m4a,.aac,.mp3,.wav,.flac,.ogg,.opus,.webm'
 
@@ -80,6 +86,7 @@ export function UploadPage() {
   const [expired, setExpired] = useState(false)
   const [wrongFile, setWrongFile] = useState(false)
   const [resume, setResume] = useState<Resumable>()
+  const [finishing, setFinishing] = useState<PendingUpload>()
   const [pickingDay, setPickingDay] = useState(false)
   const seconds = useDuration(file)
   const timeZone = me?.timeZone ?? 'UTC'
@@ -100,6 +107,29 @@ export function UploadPage() {
         } else if (upload.status === 'failed') {
           clearPendingUpload(userId)
           setFailure(upload.error ?? '')
+        } else if (upload.status === 'joining' || upload.received.length === upload.partCount) {
+          // the server has every part and is (or soon will be) finishing: no need to pick the file again
+          setFinishing(record)
+          finishUpload(record.uploadId).then(
+            (result) => {
+              if (cancelled) return
+              clearPendingUpload(userId)
+              void queryClient.invalidateQueries({ queryKey: ['entries', result.entryId] })
+              void navigate(`/entries/${result.entryId}`, { replace: true })
+            },
+            (error: unknown) => {
+              if (cancelled) return
+              setFinishing(undefined)
+              if (error instanceof UploadInterrupted) {
+                setResume({ record, upload })
+                return
+              }
+              clearPendingUpload(userId)
+              setFailure(
+                error instanceof ApiError && i18n.exists(`error.${error.code}`) ? error.code : '',
+              )
+            },
+          )
         } else {
           setResume({ record, upload })
         }
@@ -113,7 +143,7 @@ export function UploadPage() {
     return () => {
       cancelled = true
     }
-  }, [userId, navigate])
+  }, [userId, navigate, queryClient, i18n])
 
   const blocked =
     file && file.size > maxUploadBytes
@@ -305,7 +335,31 @@ export function UploadPage() {
           <span>{t('upload.expired')}</span>
         </div>
       ) : null}
-      {resume && !file ? (
+      {finishing && !file ? (
+        <div className="file">
+          <span className="fi">
+            <Icon name="file" />
+          </span>
+          <div className="fn">
+            <b>{finishing.name}</b>
+            <small>{size(finishing.size)}</small>
+            <div
+              className="progress"
+              role="progressbar"
+              aria-valuenow={100}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={t('upload.submit')}
+            >
+              <i style={{ width: '100%' }} />
+            </div>
+            <p className="upstate spin" role="status">
+              <Icon name="retry" />
+              {t('upload.finishing')}
+            </p>
+          </div>
+        </div>
+      ) : resume && !file ? (
         <section className="cut" aria-labelledby="unfinished-title">
           <div className="top">
             <span className="fi">

@@ -32,6 +32,15 @@ const box = (type: string, ...content: Uint8Array[]) => {
   return concat(u32(body.length + 8), text(type), body)
 }
 
+const instantOf = (found: Awaited<ReturnType<typeof mp4RecordingTime>>) =>
+  found && 'instant' in found ? found.instant.toISOString() : undefined
+
+/** A box whose size is in the 64-bit field after the type, as large boxes are written. */
+const largeBox = (type: string, ...content: Uint8Array[]) => {
+  const body = concat(...content)
+  return concat(u32(1), text(type), u64(body.length + 16), body)
+}
+
 const mvhd = (unix: number, version: 0 | 1 = 0) =>
   version === 0
     ? box('mvhd', Uint8Array.of(0, 0, 0, 0), u32(unix + mp4Epoch), new Uint8Array(92))
@@ -69,7 +78,7 @@ describe('021-chunked-upload: upload date from the file', () => {
       const file = m4a(box('moov', mvhd(unix('2026-11-20T10:15:00Z'), version)))
       const { read } = reader(file)
       const found = await mp4RecordingTime(read, file.length, now)
-      expect(found?.toISOString(), `version ${String(version)}`).toBe('2026-11-20T10:15:00.000Z')
+      expect(instantOf(found), `version ${String(version)}`).toBe('2026-11-20T10:15:00.000Z')
     }
   })
 
@@ -82,23 +91,42 @@ describe('021-chunked-upload: upload date from the file', () => {
       )
       const { read, reads } = reader(file)
       const found = await mp4RecordingTime(read, file.length, now)
-      expect(found?.toISOString()).toBe('2026-11-20T10:15:00.000Z')
+      expect(instantOf(found)).toBe('2026-11-20T10:15:00.000Z')
       expect(Math.max(...reads.map(([, length]) => length))).toBeLessThan(1000)
     }
   })
 
-  it('AC-30: falls back to the day tag when the creation time is not plausible', async () => {
-    const day = box(
+  const dayTagOf = (value: string) =>
+    box(
       'udta',
-      box(
-        'meta',
-        u32(0),
-        box('ilst', box('©day', box('data', u32(1), u32(0), text('2026-11-19T08:00:00Z')))),
-      ),
+      box('meta', u32(0), box('ilst', box('©day', box('data', u32(1), u32(0), text(value))))),
     )
-    const file = m4a(box('moov', mvhd(-mp4Epoch), day))
+
+  it('AC-30: falls back to the day tag when the creation time is not plausible', async () => {
+    const file = m4a(box('moov', mvhd(-mp4Epoch), dayTagOf('2026-11-19T08:00:00Z')))
     const found = await mp4RecordingTime(reader(file).read, file.length, now)
-    expect(found?.toISOString()).toBe('2026-11-19T08:00:00.000Z')
+    expect(instantOf(found)).toBe('2026-11-19T08:00:00.000Z')
+  })
+
+  it('AC-30: a day tag with only a date is kept as that day in every time zone', async () => {
+    const bytes = m4a(box('moov', mvhd(-mp4Epoch), dayTagOf('2026-11-19')))
+    expect(await mp4RecordingTime(reader(bytes).read, bytes.length, now)).toEqual({
+      day: '2026-11-19',
+    })
+    const file = new File([bytes], 'a.m4a')
+    for (const zone of ['Europe/Budapest', 'UTC', 'America/Los_Angeles', 'Pacific/Auckland']) {
+      expect(await defaultUploadDay(file, zone, now), zone).toBe('2026-11-19')
+    }
+  })
+
+  it('AC-30: an index in a box with a 64-bit size is read from after its 16-byte header', async () => {
+    const file = m4a(largeBox('moov', mvhd(unix('2026-11-20T10:15:00Z'))))
+    const found = await mp4RecordingTime(reader(file).read, file.length, now)
+    expect(instantOf(found)).toBe('2026-11-20T10:15:00.000Z')
+    const last = m4a(largeBox('moov', mvhd(unix('2026-11-20T10:15:00Z'), 1)), 'moov-last')
+    expect(instantOf(await mp4RecordingTime(reader(last).read, last.length, now))).toBe(
+      '2026-11-20T10:15:00.000Z',
+    )
   })
 
   it('AC-30: ignores zero, a time before 2000 and a time in the future', async () => {

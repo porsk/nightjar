@@ -52,7 +52,10 @@ const childOf = (bytes: Uint8Array, parent: Box, type: string, skip = 0) => {
   return undefined
 }
 
-function creationTime(moov: Uint8Array, now: Date) {
+/** What a file says about when it was recorded: a moment, or just a calendar day that is kept as written. */
+export type RecordingTime = { instant: Date } | { day: string }
+
+function creationTime(moov: Uint8Array, now: Date): RecordingTime | undefined {
   const root: Box = { type: 'moov', start: 0, end: moov.length }
   const mvhd = childOf(moov, root, 'mvhd')
   if (!mvhd) return undefined
@@ -64,10 +67,10 @@ function creationTime(moov: Uint8Array, now: Date) {
     version === 1 ? Number(data.getBigUint64(mvhd.start + 4)) : data.getUint32(mvhd.start + 4)
   if (seconds === 0) return undefined
   const milliseconds = (seconds - mp4EpochOffsetSeconds) * 1000
-  return plausible(milliseconds, now) ? new Date(milliseconds) : undefined
+  return plausible(milliseconds, now) ? { instant: new Date(milliseconds) } : undefined
 }
 
-function dayTag(moov: Uint8Array, now: Date) {
+function dayTag(moov: Uint8Array, now: Date): RecordingTime | undefined {
   const root: Box = { type: 'moov', start: 0, end: moov.length }
   const udta = childOf(moov, root, 'udta')
   const meta = udta && childOf(moov, udta, 'meta', 0)
@@ -76,9 +79,15 @@ function dayTag(moov: Uint8Array, now: Date) {
   const tag = ilst && childOf(moov, ilst, '©day')
   const content = tag && childOf(moov, tag, 'data')
   if (!content) return undefined
-  const text = new TextDecoder().decode(moov.subarray(content.start + 8, content.end))
-  const parsed = Date.parse(text.trim())
-  return plausible(parsed, now) ? new Date(parsed) : undefined
+  const text = new TextDecoder().decode(moov.subarray(content.start + 8, content.end)).trim()
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    const parsed = Date.parse(`${text}T00:00:00Z`)
+    return entryDateSchema.safeParse(text).success && plausible(parsed, now)
+      ? { day: text }
+      : undefined
+  }
+  const parsed = Date.parse(text)
+  return plausible(parsed, now) ? { instant: new Date(parsed) } : undefined
 }
 
 /** The recording time stored in an mp4 or m4a file, read without loading the whole file. */
@@ -86,7 +95,7 @@ export async function mp4RecordingTime(
   read: ReadRange,
   size: number,
   now: Date,
-): Promise<Date | undefined> {
+): Promise<RecordingTime | undefined> {
   const head = await read(0, 12)
   if (fourcc(head, 4) !== 'ftyp') return undefined
   let at = 0
@@ -95,16 +104,18 @@ export async function mp4RecordingTime(
     if (header.length < 8) return undefined
     const data = view(header)
     let boxSize = data.getUint32(0)
+    let headerLength = 8
     if (boxSize === 1) {
       if (header.length < 16) return undefined
       boxSize = Number(data.getBigUint64(8))
+      headerLength = 16
     } else if (boxSize === 0) {
       boxSize = size - at
     }
-    if (boxSize < 8) return undefined
+    if (boxSize < headerLength) return undefined
     if (fourcc(header, 4) === 'moov') {
       if (boxSize > maxMoovBytes) return undefined
-      const moov = await read(at + 8, boxSize - 8)
+      const moov = await read(at + headerLength, boxSize - headerLength)
       return creationTime(moov, now) ?? dayTag(moov, now)
     }
     at += boxSize
@@ -146,7 +157,7 @@ export async function defaultUploadDay(file: File, timeZone: string, now: Date):
     file.size,
     now,
   ).catch(() => undefined)
-  if (recorded) return todayIn(timeZone, recorded)
+  if (recorded) return 'day' in recorded ? recorded.day : todayIn(timeZone, recorded.instant)
   const named = dateInFileName(file.name, today)
   if (named) return named
   const modified = todayIn(timeZone, new Date(file.lastModified))

@@ -64,6 +64,8 @@ export async function buildTestApp(
     providers?: CloudProvider[]
     maxUploadBytes?: number
     uploadPartBytes?: number
+    uploadPartIdleTimeoutMs?: number
+    uploadPartsPerAddress?: number
     queueUploadExpire?: (data: UploadExpireJobData, startAfter: Date) => Promise<void>
     capture?: LogCapture
     now?: () => Date
@@ -89,6 +91,8 @@ export async function buildTestApp(
     providers: options.providers ?? [],
     maxUploadBytes: options.maxUploadBytes,
     uploadPartBytes: options.uploadPartBytes,
+    uploadPartIdleTimeoutMs: options.uploadPartIdleTimeoutMs,
+    uploadPartsPerAddress: options.uploadPartsPerAddress,
     queueUploadExpire: options.queueUploadExpire,
     now: options.now,
     getAuth: () => {

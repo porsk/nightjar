@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { once } from 'node:events'
 import { createReadStream, createWriteStream } from 'node:fs'
-import { rename, rm } from 'node:fs/promises'
+import { open, rename, rm } from 'node:fs/promises'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
+import type { Socket } from 'node:net'
 import { Transform, type Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { todayIn } from '@nightjar/shared'
@@ -57,6 +57,10 @@ interface Dependencies {
   now: () => Date
   maxUploadBytes?: number | undefined
   partBytes?: number | undefined
+  /** A part whose sender goes quiet for this long is dropped. */
+  partIdleTimeoutMs?: number | undefined
+  /** Parts per minute from one address, whoever sends them. */
+  partsPerAddress?: number | undefined
   queueUploadExpire?: ((data: UploadExpireJobData, startAfter: Date) => Promise<void>) | undefined
 }
 
@@ -80,9 +84,14 @@ export function createUploadExpireHandler({
     const { userId, uploadId } = job.data
     const [row] = await database.db.select().from(uploads).where(eq(uploads.id, uploadId))
     if (row?.status === 'joining') throw new Error('upload is still being joined')
-    await database.db
-      .delete(uploads)
-      .where(and(eq(uploads.id, uploadId), ne(uploads.status, 'joining')))
+    if (row) {
+      const [deleted] = await database.db
+        .delete(uploads)
+        .where(and(eq(uploads.id, uploadId), ne(uploads.status, 'joining')))
+        .returning({ id: uploads.id })
+      // the row started joining between the read and the delete: leave its parts alone
+      if (!deleted) throw new Error('upload is still being joined')
+    }
     await storage.removeFolder(uploadFolderKey(userId, uploadId))
   }
 }
@@ -116,7 +125,15 @@ async function readHead(path: string) {
   return Buffer.concat(chunks)
 }
 
-export function registerUploadRoutes(
+/** The upload routes live in their own scope, so only they accept `application/octet-stream`. */
+export function registerUploadRoutes(app: App, dependencies: Dependencies) {
+  void app.register((scope, _options, done) => {
+    addUploadRoutes(scope as unknown as App, dependencies)
+    done()
+  })
+}
+
+function addUploadRoutes(
   app: App,
   {
     database,
@@ -126,6 +143,8 @@ export function registerUploadRoutes(
     now,
     maxUploadBytes,
     partBytes,
+    partIdleTimeoutMs,
+    partsPerAddress,
     queueUploadExpire,
   }: Dependencies,
 ) {
@@ -142,6 +161,11 @@ export function registerUploadRoutes(
     max: 30,
     timeWindow: '1 minute',
     keyGenerator: (request) => request.me?.id ?? request.ip,
+  })
+  // generous: people behind one address share it, and each user also has the lower limit below
+  const partAddressLimit = app.createRateLimit({
+    max: partsPerAddress ?? 600,
+    timeWindow: '1 minute',
   })
   const partLimit = app.createRateLimit({
     max: 120,
@@ -211,9 +235,14 @@ export function registerUploadRoutes(
     })
   }
 
-  const fail = async (row: UploadRow, code: string) => {
-    await db.update(uploads).set({ status: 'failed', error: code }).where(eq(uploads.id, row.id))
-    await storage.removeFolder(uploadFolderKey(row.userId, row.id))
+  /** Fails an upload that is still in the `from` state. A row that changed in the meantime is left alone. */
+  const fail = async (row: UploadRow, code: string, from: 'receiving' | 'joining') => {
+    const [changed] = await db
+      .update(uploads)
+      .set({ status: 'failed', error: code })
+      .where(and(eq(uploads.id, row.id), eq(uploads.status, from)))
+      .returning({ id: uploads.id })
+    if (changed) await storage.removeFolder(uploadFolderKey(row.userId, row.id))
   }
 
   app.post('/api/v1/uploads', async (request, reply) => {
@@ -271,6 +300,7 @@ export function registerUploadRoutes(
     '/api/v1/uploads/:id/parts/:n',
     { config: { rateLimit: false } },
     async (request, reply) => {
+      await limited(partAddressLimit, request, reply)
       const user = me(request)
       await limited(partLimit, request, reply)
       const row = await findOwned(user.id, idParam(request))
@@ -291,17 +321,25 @@ export function registerUploadRoutes(
       const tempKey = `${finalKey}.${randomUUID()}.tmp`
       const tempPath = storage.localPath(tempKey)
       try {
+        // a stand-in socket (injected requests in tests) has no timeout
+        const socket: Partial<Socket> = request.raw.socket
+        socket.setTimeout?.(partIdleTimeoutMs ?? 60_000)
+        socket.once?.('timeout', () => {
+          request.raw.destroy()
+        })
         const received = await writePart(request.body as Readable, tempPath, expected).catch(
           (error: unknown) => {
-            if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-              throw new AppError(404, 'upload_not_found')
+            const code = (error as NodeJS.ErrnoException).code
+            if (code === 'ENOENT') throw new AppError(404, 'upload_not_found')
+            if (code === 'ERR_STREAM_PREMATURE_CLOSE' || (error as Error).message === 'aborted') {
+              throw new AppError(400, 'part_size_mismatch')
             }
             throw error
           },
         )
         if (received.size !== expected) throw new AppError(400, 'part_size_mismatch')
         if (index === 0 && !sniffAudio(received.head)) {
-          await fail(row, 'unsupported_audio')
+          await fail(row, 'unsupported_audio', 'receiving')
           throw new AppError(415, 'unsupported_audio')
         }
         await rename(tempPath, storage.localPath(finalKey))
@@ -314,7 +352,7 @@ export function registerUploadRoutes(
 
   const joinParts = async (row: UploadRow, outPath: string) => {
     const count = uploadPartCount(row.sizeBytes, row.partSize)
-    const out = createWriteStream(outPath)
+    const out = await open(outPath, 'w')
     try {
       for (let index = 0; index < count; index++) {
         const range = uploadPartRange(index, row.sizeBytes, row.partSize)
@@ -322,17 +360,10 @@ export function registerUploadRoutes(
         if ((await storage.size(key)) !== range.end - range.start) {
           throw new Error('a part has the wrong length')
         }
-        for await (const chunk of storage.read(key)) {
-          if (!out.write(chunk)) await once(out, 'drain')
-        }
+        for await (const chunk of storage.read(key)) await out.write(chunk as Buffer)
       }
-      await new Promise<void>((resolve, reject) => {
-        out.once('error', reject)
-        out.end(resolve)
-      })
-    } catch (error) {
-      out.destroy()
-      throw error
+    } finally {
+      await out.close()
     }
   }
 
@@ -418,7 +449,7 @@ export function registerUploadRoutes(
         },
       )
     } catch (error) {
-      if (error instanceof AppError) await fail(row, error.code)
+      if (error instanceof AppError) await fail(row, error.code, 'joining')
       else {
         await db
           .update(uploads)

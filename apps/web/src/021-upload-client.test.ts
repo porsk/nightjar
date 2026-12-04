@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './api.ts'
 import { FakeXhr, installXhrFake, recording, uploadState } from './test-browser.ts'
-import { retryWaitsSeconds, stallMs, UploadInterrupted, uploadAudio } from './upload-client.ts'
+import {
+  finishUpload,
+  maxCompleteRounds,
+  retryWaitsSeconds,
+  stallMs,
+  UploadInterrupted,
+  uploadAudio,
+} from './upload-client.ts'
 
 type Reply = Response | Error
 
@@ -312,6 +319,63 @@ describe('021-chunked-upload: upload client', () => {
     await settle()
     await answer(0)
     expect(await result).toMatchObject({ status: 415, code: 'unsupported_audio' })
+  })
+
+  it('AC-32: a complete that keeps failing with a server error is given up after three rounds', async () => {
+    expect(maxCompleteRounds).toBe(3)
+    const calls = scriptedFetch({
+      'POST /api/v1/uploads': [ok(uploadState({ size: 100, partSize: 1000, partCount: 1 }), 201)],
+      'POST /api/v1/uploads/u1/complete': [refused(502, 'x')],
+      'GET /api/v1/uploads/u1': [ok({ ...threeParts, size: 100, partCount: 1, received: [0] })],
+    })
+    const result = uploadAudio(new Blob([new Uint8Array(100)]), target, {}).catch(
+      (error: unknown) => error,
+    )
+    await settle()
+    await answer(0)
+    await vi.advanceTimersByTimeAsync(2000)
+    await vi.advanceTimersByTimeAsync(2000)
+    await vi.advanceTimersByTimeAsync(2000)
+    const error = await result
+    expect(error).toBeInstanceOf(UploadInterrupted)
+    expect(calls.filter((call) => call.endsWith('/complete'))).toHaveLength(3)
+    expect(FakeXhr.instances).toHaveLength(1)
+  })
+
+  it('AC-24: cancelling while the upload is being created deletes it and sends nothing', async () => {
+    const calls = scriptedFetch({
+      'POST /api/v1/uploads': [ok(threeParts, 201)],
+      'DELETE /api/v1/uploads/u1': [ok({})],
+    })
+    const controller = new AbortController()
+    const created = vi.fn()
+    const result = uploadAudio(file(), target, {
+      signal: controller.signal,
+      onCreated: created,
+    }).catch((error: unknown) => error)
+    controller.abort()
+    expect(await result).toBeInstanceOf(DOMException)
+    await settle()
+    expect(created).not.toHaveBeenCalled()
+    expect(calls).toContain('DELETE /api/v1/uploads/u1')
+    expect(FakeXhr.instances).toHaveLength(0)
+  })
+
+  it('AC-21: finishing an upload that has every part completes it without sending parts', async () => {
+    const calls = scriptedFetch({
+      'GET /api/v1/uploads/u1': [ok({ ...threeParts, received: [0, 1, 2], status: 'joining' })],
+      'POST /api/v1/uploads/u1/complete': [refused(409, 'upload_busy'), ok(recording(), 201)],
+    })
+    void finishUpload('u1')
+    await settle()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(calls.filter((call) => call.endsWith('/complete'))).toHaveLength(1)
+    expect(FakeXhr.instances).toHaveLength(0)
+
+    scriptedFetch({ 'GET /api/v1/uploads/u1': [ok({ ...threeParts, received: [0] })] })
+    const partial = finishUpload('u1').catch((error: unknown) => error)
+    await settle()
+    expect(await partial).toBeInstanceOf(UploadInterrupted)
   })
 
   it('AC-16: the create call sends sizes, language and day, and never a file name', async () => {

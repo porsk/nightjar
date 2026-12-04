@@ -105,6 +105,8 @@ export function createVoiceHarness(context: {
     /** Size of one upload part. Small by default so tests do not need big files. */
     uploadPartBytes?: number
     rateLimitMax?: number
+    uploadPartIdleTimeoutMs?: number
+    uploadPartsPerAddress?: number
     dataDir?: string
     modelServer?: ModelServer
     now?: Date
@@ -181,6 +183,8 @@ export function createVoiceHarness(context: {
       maxUploadBytes: options.maxUploadBytes,
       uploadPartBytes: options.uploadPartBytes ?? 64 * 1024,
       rateLimitMax: options.rateLimitMax,
+      uploadPartIdleTimeoutMs: options.uploadPartIdleTimeoutMs,
+      uploadPartsPerAddress: options.uploadPartsPerAddress,
       queueCloudCleanup: jobs.enqueueCloudCleanup,
       queueUploadExpire: jobs.enqueueUploadExpire,
       now: () => options.now ?? new Date('2026-11-26T20:30:00Z'),
