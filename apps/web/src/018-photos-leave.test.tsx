@@ -50,15 +50,21 @@ const pick = async (names: string[]) => {
   })
 }
 
-describe('018-photos: leaving while photos upload', () => {
-  it('AC-20: Done waits for the queue, shows the progress, and goes to the entry when it is done', async () => {
+describe('018-photos: uploads go on when the user leaves', () => {
+  it('AC-34: Done goes to the entry at once, where the tiles still uploading show their progress and then their photos', async () => {
     const server: ReturnType<typeof photo>[] = []
     stubApi(base(server))
     renderApp('/entries/e1/edit')
     await pick(['a.jpg', 'b.jpg'])
     await userEvent.click(screen.getByRole('button', { name: 'Done' }))
-    expect(await screen.findByRole('button', { name: '0 of 2 uploaded' })).toBeDisabled()
-    expect(screen.getByTestId('location')).toHaveTextContent('/entries/e1/edit')
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/entries\/e1$/)
+    })
+    expect(await screen.findByText('Waiting')).toBeInTheDocument()
+    act(() => {
+      FakeXhr.instances[0]?.progress(40, 100)
+    })
+    expect(await screen.findByText('40%')).toBeInTheDocument()
     for (let at = 0; at < 2; at++) {
       await waitFor(() => {
         expect(FakeXhr.instances).toHaveLength(at + 1)
@@ -68,71 +74,58 @@ describe('018-photos: leaving while photos upload', () => {
         FakeXhr.instances[at]?.respond(201, photo(at + 1))
       })
     }
-    await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent(/^\/entries\/e1$/)
-    })
+    expect(await screen.findByText('2 photos')).toBeInTheDocument()
   })
 
-  it('AC-20: when an upload fails Done stays on the writer and the failed tile offers another try', async () => {
-    stubApi(base())
-    renderApp('/entries/e1/edit')
+  it('AC-34: a failure while the user is on another page shows on return with Try again', async () => {
+    const server: ReturnType<typeof photo>[] = []
+    stubApi(base(server))
+    renderApp('/entries/e1')
     await pick(['a.jpg'])
-    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Edit' }))
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent('/entries/e1/edit')
+    })
     act(() => {
       FakeXhr.instances[0]?.fail()
     })
     expect(await screen.findByText('Failed')).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: 'Done' })).toBeEnabled()
-    expect(screen.getByTestId('location')).toHaveTextContent('/entries/e1/edit')
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => {
+      expect(FakeXhr.instances).toHaveLength(2)
+    })
   })
 
-  it('AC-20: Back asks first while photos upload, "Stay" keeps the page and "Leave" goes', async () => {
-    stubApi(base())
-    renderApp('/entries/e1/edit')
-    await pick(['a.jpg'])
-    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
-    const ask = await screen.findByRole('alertdialog', {
-      name: 'Photos are still uploading. Leave anyway?',
+  it('AC-34: a new entry with photos and no text is made when the user presses Done, and the photos go to it', async () => {
+    const calls = stubApi({
+      ...base(),
+      'POST /api/v1/entries': () => json({ ...entryBody, bodyMd: '' }, 201),
     })
-    expect(within(ask).getByRole('button', { name: 'Stay' })).toHaveFocus()
-    await userEvent.click(within(ask).getByRole('button', { name: 'Stay' }))
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('/entries/e1/edit')
-    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
-    await userEvent.click(
-      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Leave' }),
-    )
+    renderApp('/write')
+    await pick(['a.jpg'])
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(/^\/entries\/e1$/)
     })
+    expect(FakeXhr.instances[0]?.url).toBe('/api/v1/entries/e1/photos')
+    expect(calls.filter((call) => call.key === 'POST /api/v1/entries')).toHaveLength(1)
   })
 
-  it('AC-20: on the entry page a link asks first while photos upload', async () => {
+  it('AC-34: the browser asks before a reload or closing the tab only while photos wait', async () => {
     stubApi(base())
     renderApp('/entries/e1')
     await pick(['a.jpg'])
-    await userEvent.click(screen.getByRole('link', { name: 'Edit' }))
-    await screen.findByRole('alertdialog', { name: 'Photos are still uploading. Leave anyway?' })
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/entries\/e1$/)
-    await userEvent.click(screen.getByRole('button', { name: 'Leave' }))
-    await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent('/entries/e1/edit')
+    const asked = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(asked)
+    expect(asked.defaultPrevented).toBe(true)
+    act(() => {
+      FakeXhr.instances[0]?.respond(201, photo(1))
     })
-  })
-
-  it('AC-20: with nothing uploading a link just goes, and in Hungarian the question is in Hungarian', async () => {
-    await i18n.changeLanguage('hu')
-    stubApi({ ...base(), 'GET /api/v1/me': () => json({ ...me, uiLanguage: 'hu' }) })
-    renderApp('/entries/e1')
-    await userEvent.click(await screen.findByRole('link', { name: 'Szerkesztés' }))
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    await pick(['a.jpg'])
-    await userEvent.click(screen.getByRole('button', { name: 'Vissza' }))
-    expect(
-      await screen.findByRole('alertdialog', { name: 'Még töltődnek fel fotók. Kilépsz?' }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Maradok' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Kilépek' })).toBeInTheDocument()
+    await waitFor(() => {
+      const again = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(again)
+      expect(again.defaultPrevented).toBe(false)
+    })
   })
 })
 

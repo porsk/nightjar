@@ -15,6 +15,7 @@ import { TimelinePage } from './routes/timeline.tsx'
 import { UploadPage } from './routes/upload.tsx'
 import { WriterPage } from './routes/writer.tsx'
 import { ErrorNotice } from './components/error-notice.tsx'
+import { PhotoUploadsProvider } from './photo-uploads.tsx'
 import { useTheme } from './theme.ts'
 
 function RequireAuth() {
@@ -32,7 +33,11 @@ function RequireAuth() {
     return <Navigate to="/login" replace state={{ next: location.pathname + location.search }} />
   }
   if (me.isError && !me.data) return <ErrorNotice bare />
-  return <Shell />
+  return (
+    <PhotoUploadsProvider>
+      <Shell />
+    </PhotoUploadsProvider>
+  )
 }
 
 export function App() {

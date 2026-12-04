@@ -79,11 +79,8 @@ test.describe('018-photos: photos in entries', () => {
     expect(sent).toEqual([['photo=photo'], ['photo=photo']])
   })
 
-  test('AC-20: Done waits for the uploads and shows the progress, and leaving asks first', async ({
-    page,
-  }) => {
-    const { entryId } = await seedEntry({ bodyMd: 'Text', entryDate: today() })
-    // holds uploads in the page (a held route loses the file body in WebKit)
+  /** Holds uploads in the page until `release` runs (a held route loses the file body in WebKit). */
+  const holdUploads = async (page: Page) => {
     await page.addInitScript(() => {
       Object.assign(window, { holdUploads: true })
       // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -96,26 +93,43 @@ test.describe('018-photos: photos in entries', () => {
         go()
       }
     })
+    return () =>
+      page.evaluate(() => {
+        Object.assign(window, { holdUploads: false })
+      })
+  }
+
+  test('AC-34: Done goes to the entry at once and the photos keep uploading there', async ({
+    page,
+  }) => {
+    const { entryId } = await seedEntry({ bodyMd: 'Text', entryDate: today() })
+    const release = await holdUploads(page)
     await page.goto(`/entries/${entryId}/edit`)
     await photoInput(page).setInputFiles([picked('a.jpg'), picked('b.jpg')])
     await expect(page.getByRole('progressbar')).toBeVisible()
-
-    // the side navigation is only on a wide screen, a phone has Back
-    const side = page.getByRole('link', { name: 'Timeline' })
-    const leaving = (await side.count()) > 0 ? side : page.getByRole('button', { name: 'Back' })
-    await leaving.click()
-    const ask = page.getByRole('alertdialog', { name: 'Photos are still uploading. Leave anyway?' })
-    await expect(ask).toBeVisible()
-    await ask.getByRole('button', { name: 'Stay' }).click()
-    await expect(page).toHaveURL(/\/edit$/)
-
     await page.getByRole('button', { name: 'Done' }).click()
-    await expect(page.getByRole('button', { name: /of 2 uploaded$/ })).toBeDisabled()
-    await page.evaluate(() => {
-      Object.assign(window, { holdUploads: false })
-    })
     await expect(page).toHaveURL(new RegExp(`/entries/${entryId}$`))
+    await expect(page.getByRole('progressbar')).toBeVisible()
+    await release()
+    await expect(page.getByRole('region', { name: 'Photos' })).toContainText('2 photos')
     await expect.poll(() => readPhotoCount(entryId)).toBe(2)
+  })
+
+  test('AC-34: leaving with the browser back button mid-upload loses nothing', async ({ page }) => {
+    const { entryId } = await seedEntry({ bodyMd: 'Back and forth', entryDate: today() })
+    const release = await holdUploads(page)
+    await page.goto('/timeline')
+    await page.getByRole('link', { name: /Back and forth/ }).click()
+    await expect(page).toHaveURL(new RegExp(`/entries/${entryId}$`))
+    await photoInput(page).setInputFiles([picked('a.jpg'), picked('b.jpg')])
+    await expect(page.getByRole('progressbar')).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL(/\/timeline$/)
+    await release()
+    await expect.poll(() => readPhotoCount(entryId)).toBe(2)
+    await page.goForward()
+    await expect(page.getByRole('region', { name: 'Photos' })).toContainText('2 photos')
+    await expect(page.getByRole('button', { name: 'Open photo 2' })).toBeVisible()
   })
 
   test('AC-23: a dropped connection leaves the tile failed and Try again uploads it', async ({

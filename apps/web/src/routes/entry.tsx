@@ -25,7 +25,6 @@ import { longDate } from '../dates.ts'
 import { useJournals } from '../journals.ts'
 import { renderMarkdown } from '../markdown.ts'
 import { useMediaQuery } from '../use-media-query.ts'
-import { useLeaveGuard } from '../use-leave-guard.tsx'
 import { usePhotoQueue } from '../use-photo-queue.ts'
 import { ErrorNotice } from '../components/error-notice.tsx'
 
@@ -48,7 +47,6 @@ function EntryView({ id }: { id: string }) {
   const journals = useJournals()
   const ensureEntry = useCallback(() => Promise.resolve(id), [id])
   const photoQueue = usePhotoQueue({ entryId: id, ensureEntry })
-  const leave = useLeaveGuard(photoQueue.busy)
   const [dialog, setDialog] = useState<'date' | 'delete' | 'move' | null>(null)
   const [starFailed, setStarFailed] = useState(false)
   const [dateFailed, setDateFailed] = useState(false)
@@ -238,7 +236,6 @@ function EntryView({ id }: { id: string }) {
         dangerouslySetInnerHTML={{ __html: html }}
       />
       <PhotoSection queue={photoQueue} variant="entry" />
-      {leave.dialog}
       {recordings.length > 0 ? (
         <>
           <div className="lab">{t('entry.recordings')}</div>

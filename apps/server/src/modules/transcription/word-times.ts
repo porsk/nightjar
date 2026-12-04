@@ -24,6 +24,10 @@ export const maxChangedWords = 2000
 const maxEdits = 2 * maxChangedWords
 const maxVendorEdits = 20_000
 
+/** A diff runs on the event loop, so it gives up after this long and the times become `null`. */
+export const realignTimeoutMs = 300
+const vendorTimeoutMs = 1000
+
 type Span = [start: number, end: number]
 
 /** Shares `lo` to `hi` among words by their length. Every word has at least one character's share. */
@@ -123,7 +127,7 @@ export function timesFromPieces(
   const changes = diffArrays(
     vendor.map((word) => normalized(word.text)),
     words.map((word) => normalized(word.text)),
-    { maxEditLength: maxVendorEdits },
+    { maxEditLength: maxVendorEdits, timeout: vendorTimeoutMs },
   )
   if (!changes) return null
 
@@ -249,18 +253,19 @@ export function estimateWordTimes(options: {
 /**
  * The word times of an edited text. Unchanged words keep their times, changed words share the time of the
  * words they replace, and new words fill the gap they were put in. `null` when the old text had no times or
- * the edit changed too much.
+ * the edit changed too much or the diff took longer than `timeoutMs`.
  */
 export function realignWordTimes(
   oldText: string,
   oldTimes: readonly number[] | null,
   newText: string,
   durationMs: number,
+  timeoutMs = realignTimeoutMs,
 ): number[] | null {
   const oldWords = splitWords(oldText).map((word) => word.text)
   const newWords = splitWords(newText).map((word) => word.text)
   if (!oldTimes || oldTimes.length !== oldWords.length * 2 || newWords.length === 0) return null
-  const changes = diffArrays(oldWords, newWords, { maxEditLength: maxEdits })
+  const changes = diffArrays(oldWords, newWords, { maxEditLength: maxEdits, timeout: timeoutMs })
   if (!changes) return null
 
   const result: Span[] = []

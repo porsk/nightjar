@@ -73,8 +73,8 @@ describe('019-word-playback: re-alignment cutoff', () => {
       const times = evenWordTimes(before, 300_000)
       const replace = (count: number) =>
         `${words('b', count)} ${before.split(' ').slice(count).join(' ')}`
-      expect(realignWordTimes(before, times, replace(1900), 300_000)).not.toBeNull()
-      expect(realignWordTimes(before, times, replace(2100), 300_000)).toBeNull()
+      expect(realignWordTimes(before, times, replace(1900), 300_000, 60_000)).not.toBeNull()
+      expect(realignWordTimes(before, times, replace(2100), 300_000, 60_000)).toBeNull()
     },
   )
 })

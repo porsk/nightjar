@@ -113,7 +113,7 @@ update (D-99):
   share the removed run's span (first start to last end) by character length. Pure insertions share the gap
   between the end of the word before and the start of the word after (0 and the recording's duration at the
   edges). Removed words drop out with their times.
-- If the old `word_times` is `null`, the new one stays `null`. If the edit changes more than 2,000 words (the diff
+- If the old `word_times` is `null`, the new one stays `null`. The diff also gets 300 ms (jsdiff 9.0.0 has a `timeout` option next to `maxEditLength` for `diffArrays`; it returns `undefined` when it runs out): the diff runs on the server's event loop, so a PATCH must never hold it up for seconds, and the times become `null` as for the cutoff. If the edit changes more than 2,000 words (the diff
   gives up), the times become `null`: the transcript keeps no highlight until it is transcribed again.
 - The answer (`transcriptSchema`) includes the new `wordTimes`.
 

@@ -181,7 +181,7 @@ The vendor cleanup of spec 010 doesn't apply: photos never leave the server.
   runs the writer's save queue with an entry create that allows empty text, then uploads to that id (D-91); the URL
   becomes `/entries/:id/edit` as it does after the first text save, and the upload queue carries on through that
   change as the typed text does today. Text typed meanwhile is saved to the same entry. A done tile has × "Fotó eltávolítása", which deletes at once (no confirm). Tapping a done tile opens the viewer.
-- **Leaving while photos upload:** "Kész" waits for the queue to drain and shows "2 / 8 feltöltve" on the button; it goes to the entry when every photo is through, and stays on the writer when one failed (the tile shows "Nem sikerült" with "Újra"). Leaving any other way while photos wait or upload (Back, a tab, a link on the writer or the entry page) asks "Még töltődnek fel fotók. Kilépsz?" with "Maradok" (focused) and "Kilépek"; a reload or closing the tab gets the browser's own prompt. The browser's Back button is not intercepted (the app has no data router for that).
+- **Uploads outlive the page:** the upload queue is app-wide (a provider above the routes), so uploads go on whatever the user does: "Kész" and Back go to the entry at once, a tab or the browser or Android back gesture leaves the page, and the photos keep uploading. Back on the entry (writer or entry page) the tiles still uploading show their progress, and a failed one shows "Nem sikerült" with "Újra". A new entry with photos and no text is made when the user presses "Kész", so the photos have an entry to go to. A reload or closing the tab (which would lose the queue) gets the browser's own prompt while photos wait. Nothing else asks.
 - **Limit** (`wlimit`): with 20 photos the add tile goes away and a note shows: "Egy bejegyzésben legfeljebb 20
   fotó lehet. Ha újat tennél be, előbb törölj egyet." A 409 `photo_limit` from the server shows the same note.
 - **Entry page** (`eA`, `enone`, `ebroken`): with photos, a `section` named "Fotók" between the text and
@@ -274,6 +274,7 @@ Cards and filter
 
 Look and access
 - **AC-33** Given the screens `wempty`, `wupload`, `werrors`, `wlimit`, `eA`, `enone`, `ebroken`, `viewer`, `vdelete`, `edelete`, `cA`, `search`, `fsheet`, `factive`, `fempty` in `hu` and `fsheeten` in `en`, at 390 and 1280, light and dark, then axe reports no violations and the layout checks pass ("Fotó hozzáadása" and "Csak fotóval" fit at 390).
+- **AC-34** Given photos that are still uploading, when the user presses "Kész", the browser Back button or a tab (the writer or the entry page), then the app goes there at once, every photo still ends up on the entry, and coming back shows the tiles still uploading with their progress; a failed upload shows "Nem sikerült" with "Újra" there; given a new entry with photos and no text, "Kész" makes the entry and the photos go to it; the browser asks before a reload or closing the tab only while photos wait.
 
 ## Test plan
 
@@ -312,6 +313,7 @@ Look and access
 | AC-31 | URL ↔ filters with `photo` | switch, chip, badge | | apply, reload, remove chip | |
 | AC-32 | | photo-only empty state vs generic | | | |
 | AC-33 | | | | axe + `expectLayout` per state | parallel-safe |
+| AC-34 | | uploads go on when the user leaves, failures and retry on return, `beforeunload` | leave with `page.goBack()` and with "Kész" mid-upload, every photo is on the entry afterwards | uploads held in the page with an init script |
 
 Also covered: both languages for every string (i18n completeness test), a thumbnail 404 on the cards keeps the card
 usable, the viewer's preload doesn't block opening, deleting a photo while the viewer is open on another device
@@ -329,7 +331,6 @@ New keys, in both `hu` and `en`.
 | `photos.open` | {{n}}. fotó megnyitása | Open photo {{n}} |
 | `photos.remove` | Fotó eltávolítása ({{n}}.) | Remove photo {{n}} |
 | `photos.removeFailed` | A fotót nem sikerült eltávolítani. | The photo couldn't be removed. |
-| `photos.leaveTitle` / `.leaveStay` / `.leaveGo` | Még töltődnek fel fotók. Kilépsz? / Maradok / Kilépek | Photos are still uploading. Leave anyway? / Stay / Leave |
 | `photos.waiting` / `.uploading` / `.failed` | Várakozik / Feltöltés / Nem sikerült | Waiting / Uploading / Failed |
 | `photos.broken` / `.brokenLabel` | Nem tölthető be / A fotó nem tölthető be | Can't be loaded / The photo can't be loaded |
 | `photos.limit` | Egy bejegyzésben legfeljebb 20 fotó lehet. Ha újat tennél be, előbb törölj egyet. | An entry can hold up to 20 photos. To add a new one, delete one first. |
