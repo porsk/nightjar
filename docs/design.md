@@ -72,6 +72,7 @@ Scope D-89. Research: `docs/research/0.7-photos-and-word-timing.md`. The owner p
 |---|---|---|
 | `design/alkony/017-photos.html` | Photos: add from the writer and the entry page (the phone's own picker), upload progress, errors (too big, not a photo, HEIC, dropped connection), the 20-photo limit, grid on the entry page (A) or a large first photo (B), full-screen viewer (swipe, download, delete), delete dialogs naming photos, cards with a side thumbnail (A), a strip (B) or a count (C), search results, "Csak fotóval" filter, chip and empty state | approved 2026-12-04: grid A, cards A (D-90; spec 018) |
 | `design/alkony/018-playback.html` | Word-highlight playback (S-11): three highlight looks (A word, B karaoke, C sentence), tap a word to seek, paused mark, following a long transcript, no timings, edited transcript (A keep, B drop), two recordings, cloud transcript | approved 2026-12-04: highlight A, edit A (D-90; spec 019) |
+| `design/alkony/022-horizon.html` | Calmer background glow on the phone (today it ends in a hard line): today next to A horizon (fixed on the tab bar, like desktop), B soft and free, C dusk haze; Ma, Ma scrolled, Ma empty, Idővonal empty with a filter, recorder | approved 2026-12-04: variant A, horizon (D-101; spec 020) |
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/017/` and `018/`. Review page (git-ignored): `design/review/0.7-mockups.html`.
 
