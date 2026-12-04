@@ -85,3 +85,14 @@ build it now.**
 Variant **B** (a card on Ma, × or "Mind") plus the Újdonságok page in Settings › Általános and the reload bar.
 A modal (A) is what "popup" literally means, but it stands between the user and the record button right when they
 open the app to say something, which goes against "seconds to capture" and "calm". C is calm but easy to miss.
+
+## Owner answers (2026-12-04)
+
+1. A: a sheet after the update (B felt too packed).
+2. B: a proper "Névjegy" settings tab, with the version, the Újdonságok history and the other details from the mockup.
+3. A: the "Új verzió érhető el" bar with "Frissítés"; the app never reloads by itself.
+4. A: Claude drafts the hu and en notes in the release PR, the owner reads them; a test fails a minor release with no notes.
+5. A: write short notes for 0.5 to 0.7 too.
+6. No admin update check. Skipped.
+
+The mockup screens for these choices are approved; the rest of the variants are dropped. Target: 0.8.

@@ -53,7 +53,7 @@ Owner's answer (2026-11-26): **in scope** S-1, S-4, S-5, S-6, S-7, S-8, S-9. **B
 | S-24 | Transcribe all recordings again in bulk (for example after switching to Large-v3) | suggested (not in spec 009) |
 | S-25 | Check the host's free RAM and warn before switching to a heavy model like Large-v3 | suggested (not in spec 009) |
 | S-26 | Cloud providers for the AI features (M3), reusing the provider registry and the encrypted key store | suggested (not in spec 010) |
-| S-27 | What's new after an update: each user sees short hu / en notes once after the instance updates (skipped versions combined, new users skip the history), an "Újdonságok" page in Settings, and an "Új verzió érhető el" bar for a tab still on the old version. Optional extra for the owner to decide: an admin-only, opt-in, off-by-default check for new releases on GitHub. Research `docs/research/whats-new.md`, mockups `design/alkony/023-whats-new.html` | suggested, owner asked 2026-12-04, target 0.8 |
+| S-27 | What's new after an update: each user sees short hu / en notes once after the instance updates (skipped versions combined, new users skip the history), an "Újdonságok" page in Settings, and an "Új verzió érhető el" bar for a tab still on the old version. Optional extra for the owner to decide: an admin-only, opt-in, off-by-default check for new releases on GitHub. Research `docs/research/whats-new.md`, mockups `design/alkony/023-whats-new.html` | in scope, 0.8 (owner answers in docs/research/whats-new.md) |
 
 ## Decided
 
