@@ -64,6 +64,12 @@ Round 2, after the owner's answers (D-71), approved as they are on 2026-11-29 (D
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/015/` and `016/`. Review page (git-ignored): `design/review/0.6-mockups.html`.
 
+## 0.7 mockups (for review)
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/022-horizon.html` | Calmer background glow on the phone (today it ends in a hard line): today next to A horizon (fixed on the tab bar, like desktop), B soft and free (same spot, fades on every side), C dusk haze (even band at the bottom); Ma, Ma scrolled, Ma empty, Idővonal empty with a filter, recorder. Review page (git-ignored): `design/review/0.7-horizon.html` | for review |
+
 ## Direction feedback
 
 | Round | Feedback |
