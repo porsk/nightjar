@@ -64,6 +64,16 @@ Round 2, after the owner's answers (D-71), approved as they are on 2026-11-29 (D
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/015/` and `016/`. Review page (git-ignored): `design/review/0.6-mockups.html`.
 
+## What's new mockups (draft, waiting for the owner)
+
+Suggested feature S-27, target 0.8. Background: `docs/research/whats-new.md`.
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/023-whats-new.html` | What's new after an update. A: a sheet after the update ("Rendben"), B: a card on Ma under the greeting (× or "Mind"), C: quiet, a dot on Beállítások only. Notes of skipped versions combined, the "Újdonságok" page in Settings › Általános (every variant), a sixth "Névjegy" tab as the other option, the "Új verzió érhető el" bar for an open tab, English check, and the optional admin update check (not asked for, marked) | draft |
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/023/`. Review page with the owner questions (git-ignored): `design/review/whats-new.html`.
+
 ## Direction feedback
 
 | Round | Feedback |
