@@ -104,7 +104,7 @@ test.describe('018-photos: the photo screens are accessible and fit the screen',
         await expect(page.getByRole('switch', { name: word.photoOnly })).toBeVisible()
         await shot('fsheet')
         await page.getByRole('switch', { name: word.photoOnly }).click()
-        await page.getByRole('button', { name: /^(Mutat|Show)/ }).click()
+        await page.getByRole('button', { name: /(mutatása|^Show)/ }).click()
         await expect(page).toHaveURL(/photo=1/)
         await shot('factive')
       })

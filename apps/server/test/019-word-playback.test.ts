@@ -75,16 +75,14 @@ describe('019-word-playback: word times against a real Postgres', () => {
       .update(recordings)
       .set({ status: 'done', durationMs: 10_000 })
       .where(eq(recordings.id, id))
-    await database.db
-      .insert(transcripts)
-      .values({
-        userId: app.alice.id,
-        recordingId: id,
-        model: 'fake',
-        language: 'en',
-        text,
-        wordTimes,
-      })
+    await database.db.insert(transcripts).values({
+      userId: app.alice.id,
+      recordingId: id,
+      model: 'fake',
+      language: 'en',
+      text,
+      wordTimes,
+    })
     return { id, entryId }
   }
 
