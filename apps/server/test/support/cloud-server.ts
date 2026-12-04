@@ -56,7 +56,9 @@ export interface CloudBehaviour {
   /** The language the vendor reports when the request asks for several. */
   detected: string
   /** Soniox tokens, replacing the one token made from the text. */
-  tokens: { text: string; language: string }[] | undefined
+  tokens: { text: string; language: string; start_ms?: number; end_ms?: number }[] | undefined
+  /** Leaves word times out of the answers. Otherwise word number N of a job runs from N * 100 ms for 80 ms. */
+  withoutTimings: boolean
   /** Waits this long before answering every call. */
   delayMs: number
 }
@@ -72,8 +74,14 @@ const defaults = (): CloudBehaviour => ({
   texts: [],
   detected: 'hu',
   tokens: undefined,
+  withoutTimings: false,
   delayMs: 0,
 })
+
+const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean)
+
+const timedWords = (text: string) =>
+  wordsOf(text).map((word, index) => ({ word, start: index * 0.1, end: index * 0.1 + 0.08 }))
 
 const readBody = async (request: IncomingMessage) => {
   const chunks: Buffer[] = []
@@ -274,7 +282,16 @@ export async function startCloudServer() {
           send(response, 200, {
             id,
             text: job.text,
-            tokens: behaviour.tokens ?? [{ text: job.text, language: job.language }],
+            tokens:
+              behaviour.tokens ??
+              (behaviour.withoutTimings
+                ? [{ text: job.text, language: job.language }]
+                : timedWords(job.text).map((word, index) => ({
+                    text: index === 0 ? word.word : ` ${word.word}`,
+                    language: job.language,
+                    start_ms: Math.round(word.start * 1000),
+                    end_ms: Math.round(word.end * 1000),
+                  }))),
           })
           return
         }
@@ -355,7 +372,13 @@ export async function startCloudServer() {
         ...(done
           ? {
               result: {
-                transcription: { full_transcript: job.text, languages: [job.language] },
+                transcription: {
+                  full_transcript: job.text,
+                  languages: [job.language],
+                  ...(behaviour.withoutTimings
+                    ? {}
+                    : { utterances: [{ words: timedWords(job.text) }] }),
+                },
               },
             }
           : {}),

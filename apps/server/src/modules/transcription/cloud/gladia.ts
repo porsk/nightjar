@@ -1,3 +1,4 @@
+import type { TimedPiece } from '../word-times.ts'
 import {
   audioForm,
   checkWith,
@@ -19,6 +20,25 @@ const stringField = (value: Record<string, unknown>, name: string) => {
 
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
+
+/** The words of every utterance as timed pieces, in milliseconds. */
+export function piecesFromUtterances(utterances: unknown): TimedPiece[] {
+  const pieces: TimedPiece[] = []
+  for (const utterance of Array.isArray(utterances) ? (utterances as unknown[]) : []) {
+    const words = record(utterance).words
+    for (const word of Array.isArray(words) ? (words as unknown[]) : []) {
+      const { word: text, start, end } = record(word)
+      if (typeof text !== 'string') continue
+      const timed = typeof start === 'number' && typeof end === 'number'
+      pieces.push({
+        text,
+        startMs: timed ? Math.round(start * 1000) : null,
+        endMs: timed ? Math.round(end * 1000) : null,
+      })
+    }
+  }
+  return pieces
+}
 
 /** Gladia pre-recorded transcription. `baseUrl` is replaced in tests. */
 export function createGladiaProvider({
@@ -83,6 +103,7 @@ export function createGladiaProvider({
         text:
           typeof transcription.full_transcript === 'string' ? transcription.full_transcript : '',
         language: languages[0] === 'hu' ? 'hu' : 'en',
+        pieces: piecesFromUtterances(transcription.utterances),
       }
     },
 

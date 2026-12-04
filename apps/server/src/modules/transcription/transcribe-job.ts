@@ -14,6 +14,7 @@ import type { AudioExtension, CloudProvider } from './cloud/provider.ts'
 import { KeyUnavailableError, ProviderError } from './cloud/provider.ts'
 import { providerById } from './cloud/registry.ts'
 import { modelById, type ModelList } from './models.ts'
+import { storableWordTimes } from './word-times.ts'
 import type { AudioFile, Transcriber, TranscriberFactory } from './transcriber.ts'
 
 interface Dependencies {
@@ -148,6 +149,7 @@ export function createTranscribeHandler({
       }
 
       const replaceEdited = job.data.replaceEdited === true || recording.replaceEdited
+      const wordTimes = storableWordTimes(result.text, result.wordTimes, recording.durationMs)
       const saved = await db.transaction(async (tx) => {
         const [stillThere] = await tx
           .select({ id: recordings.id })
@@ -163,6 +165,7 @@ export function createTranscribeHandler({
             model: modelId,
             language: result.language,
             text: result.text,
+            wordTimes,
             transcribedAt: new Date(),
           })
           .onConflictDoUpdate({
@@ -171,6 +174,7 @@ export function createTranscribeHandler({
               model: modelId,
               language: result.language,
               text: result.text,
+              wordTimes,
               transcribedAt: new Date(),
               ...(replaceEdited ? { isUserEdited: false } : {}),
             },

@@ -6,6 +6,7 @@ import type { Language } from '@nightjar/shared'
 import type { ModelInfo } from './models.ts'
 import type { SherpaReply, SherpaRequest, SherpaChildData } from './sherpa-child.ts'
 import type { Transcriber } from './transcriber.ts'
+import { estimateWordTimes } from './word-times.ts'
 
 const maxThreads = 4
 
@@ -106,6 +107,12 @@ export function createSherpaTranscriber(
       return {
         text: reply.text,
         language: language === 'auto' ? spokenLanguage(reply.detected) : language,
+        wordTimes: estimateWordTimes({
+          text: reply.text,
+          durationMs: audio.durationMs,
+          whole: reply.whole,
+          parts: reply.parts,
+        }),
       }
     },
     dispose: async () => {

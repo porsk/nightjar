@@ -15,6 +15,7 @@ import {
 import { containerFor } from './registry.ts'
 import type { KeyStore } from './key-store.ts'
 import { makeParts } from './split.ts'
+import { timesFromPieces, type TimedPiece } from '../word-times.ts'
 
 export const pollIntervalMs = 3000
 const minimumDeadlineMs = 10 * 60_000
@@ -96,6 +97,8 @@ export function createCloudTranscriber({
           folder: work.path,
         })
         const texts: string[] = []
+        const pieces: TimedPiece[] = []
+        let everyPartTimed = true
         let detected: Language | undefined
         for (const [index, part] of parts.entries()) {
           let rowId: string | undefined
@@ -121,15 +124,31 @@ export function createCloudTranscriber({
               await db.update(cloudCopies).set({ vendorRef: copy }).where(eq(cloudCopies.id, rowId))
             }
           })
-          texts.push(result.text.trim())
+          const text = result.text.trim()
+          texts.push(text)
+          if (text !== '') {
+            if (result.pieces) {
+              for (const piece of result.pieces) {
+                pieces.push({
+                  text: piece.text,
+                  startMs: piece.startMs === null ? null : piece.startMs + part.startMs,
+                  endMs: piece.endMs === null ? null : piece.endMs + part.startMs,
+                })
+              }
+            } else {
+              everyPartTimed = false
+            }
+          }
           if (index === 0) detected = result.language
         }
+        const text = texts
+          .filter((part) => part !== '')
+          .join(' ')
+          .trim()
         return {
-          text: texts
-            .filter((text) => text !== '')
-            .join(' ')
-            .trim(),
+          text,
           language: language === 'auto' ? (detected ?? 'en') : language,
+          wordTimes: everyPartTimed ? timesFromPieces(text, pieces, audio.durationMs) : null,
         }
       } finally {
         await work.remove()

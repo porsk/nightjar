@@ -30,6 +30,7 @@ import { recordingKey, type Storage } from '../../storage.ts'
 import { defaultJournalId, ownedJournal } from '../journals/owned.ts'
 import { recordingFileName } from './file-name.ts'
 import type { TranscriptionService } from '../transcription/service.ts'
+import { realignWordTimes } from '../transcription/word-times.ts'
 
 type App = FastifyInstance<Server, IncomingMessage, ServerResponse, Logger>
 
@@ -59,6 +60,7 @@ const toTranscript = (row: TranscriptRow): Transcript => ({
   language: row.language,
   model: row.model,
   isUserEdited: row.isUserEdited,
+  wordTimes: row.wordTimes,
   updatedAt: row.updatedAt.toISOString(),
 })
 
@@ -292,11 +294,34 @@ export function registerRecordingRoutes(
     const id = idParam(request, 'recording_not_found')
     const parsed = updateTranscriptSchema.safeParse(request.body)
     if (!parsed.success) throw new AppError(400, 'invalid_request')
-    const [row] = await db
-      .update(transcripts)
-      .set({ text: parsed.data.text, isUserEdited: true })
-      .where(and(eq(transcripts.recordingId, id), eq(transcripts.userId, user.id)))
-      .returning()
+    const row = await db.transaction(async (tx) => {
+      const [current] = await tx
+        .select({
+          text: transcripts.text,
+          wordTimes: transcripts.wordTimes,
+          durationMs: recordings.durationMs,
+        })
+        .from(transcripts)
+        .innerJoin(recordings, eq(recordings.id, transcripts.recordingId))
+        .where(and(eq(transcripts.recordingId, id), eq(transcripts.userId, user.id)))
+        .for('update', { of: transcripts })
+      if (!current) return undefined
+      const [saved] = await tx
+        .update(transcripts)
+        .set({
+          text: parsed.data.text,
+          isUserEdited: true,
+          wordTimes: realignWordTimes(
+            current.text,
+            current.wordTimes,
+            parsed.data.text,
+            current.durationMs,
+          ),
+        })
+        .where(eq(transcripts.recordingId, id))
+        .returning()
+      return saved
+    })
     if (!row) throw new AppError(404, 'recording_not_found')
     await db.update(recordings).set({ replaceEdited: false }).where(eq(recordings.id, id))
     return toTranscript(row)

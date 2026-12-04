@@ -1,6 +1,6 @@
 # 019 Word-highlight playback
 
-Status: approved
+Status: done
 Milestone: 0.7
 
 ## Why

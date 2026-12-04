@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { EntryLanguage, Language } from '@nightjar/shared'
 import type { Transcriber, TranscriberFactory, TranscriptResult } from './transcriber.ts'
+import { evenWordTimes } from './word-times.ts'
 
 export const fakeTexts: Record<Language, string> = {
   hu: 'Ez egy próbaszöveg a magyar felvételhez.',
@@ -16,6 +17,8 @@ export interface FakeTranscriberOptions {
   text?: string
   /** Adds the model id to the text, so the text of two models differs. */
   textNamesModel?: boolean
+  /** The times to return: an array as it is, `null` for none. By default the words are spread evenly over the audio. */
+  wordTimes?: number[] | null
 }
 
 /** A transcriber for tests: fixed text per language, no model, and counters to check the job rules. */
@@ -45,7 +48,7 @@ export function createFakeTranscriber(options: FakeTranscriberOptions = {}) {
     const transcriber: Transcriber = {
       modelId: engineId,
       input: 'wav',
-      transcribe: async (_audio, language): Promise<TranscriptResult> => {
+      transcribe: async (audio, language): Promise<TranscriptResult> => {
         state.calls.push({ language })
         state.parallel++
         state.maxParallel = Math.max(state.maxParallel, state.parallel)
@@ -58,9 +61,14 @@ export function createFakeTranscriber(options: FakeTranscriberOptions = {}) {
           }
           const spoken: Language = language === 'auto' ? (options.detected ?? 'hu') : language
           const text = options.text ?? fakeTexts[spoken]
+          const spokenText = options.textNamesModel ? `${text} [${engineId}]` : text
           return {
-            text: options.textNamesModel ? `${text} [${engineId}]` : text,
+            text: spokenText,
             language: spoken,
+            wordTimes:
+              options.wordTimes === undefined
+                ? evenWordTimes(spokenText, audio.durationMs)
+                : options.wordTimes,
           }
         } finally {
           state.parallel--
