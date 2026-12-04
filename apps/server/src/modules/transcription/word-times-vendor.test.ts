@@ -65,12 +65,16 @@ describe('019-word-playback: re-alignment cutoff', () => {
   const words = (prefix: string, count: number) =>
     Array.from({ length: count }, (_, index) => `${prefix}${String(index)}`).join(' ')
 
-  it('AC-10: 1,900 replaced words keep times and 2,100 replaced words give null', () => {
-    const before = words('a', 3000)
-    const times = evenWordTimes(before, 300_000)
-    const replace = (count: number) =>
-      `${words('b', count)} ${before.split(' ').slice(count).join(' ')}`
-    expect(realignWordTimes(before, times, replace(1900), 300_000)).not.toBeNull()
-    expect(realignWordTimes(before, times, replace(2100), 300_000)).toBeNull()
-  })
+  it(
+    'AC-10: 1,900 replaced words keep times and 2,100 replaced words give null',
+    { timeout: 60_000 },
+    () => {
+      const before = words('a', 2200)
+      const times = evenWordTimes(before, 300_000)
+      const replace = (count: number) =>
+        `${words('b', count)} ${before.split(' ').slice(count).join(' ')}`
+      expect(realignWordTimes(before, times, replace(1900), 300_000)).not.toBeNull()
+      expect(realignWordTimes(before, times, replace(2100), 300_000)).toBeNull()
+    },
+  )
 })

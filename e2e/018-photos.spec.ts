@@ -83,20 +83,22 @@ test.describe('018-photos: photos in entries', () => {
     page,
   }) => {
     const { entryId } = await seedEntry({ bodyMd: 'Text', entryDate: today() })
+    // holds uploads in the page (a held route loses the file body in WebKit)
+    await page.addInitScript(() => {
+      Object.assign(window, { holdUploads: true })
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      const send = XMLHttpRequest.prototype.send
+      XMLHttpRequest.prototype.send = function (this: XMLHttpRequest, body) {
+        const go = () => {
+          if ((window as unknown as { holdUploads: boolean }).holdUploads) setTimeout(go, 50)
+          else send.call(this, body)
+        }
+        go()
+      }
+    })
     await page.goto(`/entries/${entryId}/edit`)
-    let open = () => {}
-    const gate = new Promise<void>((resolve) => {
-      open = resolve
-    })
-    let started = 0
-    await page.route('**/api/v1/entries/*/photos', async (route) => {
-      if (route.request().method() !== 'POST') return route.continue()
-      started++
-      await gate
-      return route.continue()
-    })
     await photoInput(page).setInputFiles([picked('a.jpg'), picked('b.jpg')])
-    await expect.poll(() => started).toBe(1)
+    await expect(page.getByRole('progressbar')).toBeVisible()
 
     // the side navigation is only on a wide screen, a phone has Back
     const side = page.getByRole('link', { name: 'Timeline' })
@@ -109,7 +111,9 @@ test.describe('018-photos: photos in entries', () => {
 
     await page.getByRole('button', { name: 'Done' }).click()
     await expect(page.getByRole('button', { name: /of 2 uploaded$/ })).toBeDisabled()
-    open()
+    await page.evaluate(() => {
+      Object.assign(window, { holdUploads: false })
+    })
     await expect(page).toHaveURL(new RegExp(`/entries/${entryId}$`))
     await expect.poll(() => readPhotoCount(entryId)).toBe(2)
   })
