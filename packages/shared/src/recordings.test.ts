@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   liveEventSchema,
+  createUploadSchema,
   maxUploadBytes,
+  uploadPartBytes,
+  uploadPartCount,
+  uploadPartRange,
   recordingSchema,
   setTranscriptionSchema,
   failureCodeSchema,
@@ -156,5 +160,41 @@ describe('010-cloud-transcription: shared schemas', () => {
         usage: [{ engine: 'soniox', audioMs: 0, estimatedCost: 0 }],
       }).success,
     ).toBe(true)
+  })
+})
+
+describe('021-chunked-upload: shared upload rules', () => {
+  it('AC-1: a 150 MiB file has 19 parts of 8 MiB, the last one shorter', () => {
+    expect(uploadPartBytes).toBe(8_388_608)
+    expect(uploadPartCount(157_286_400, uploadPartBytes)).toBe(19)
+    expect(uploadPartRange(18, 157_286_400, uploadPartBytes)).toEqual({
+      start: 18 * uploadPartBytes,
+      end: 157_286_400,
+    })
+  })
+
+  it('AC-3: one byte is one part, exactly one part is one part, one byte more is two', () => {
+    expect(uploadPartCount(1, 100)).toBe(1)
+    expect(uploadPartCount(100, 100)).toBe(1)
+    expect(uploadPartCount(101, 100)).toBe(2)
+    expect(uploadPartRange(1, 101, 100)).toEqual({ start: 100, end: 101 })
+  })
+
+  it('AC-2: the create body needs a whole positive size, a language and exactly one target', () => {
+    const entryId = '5f1d2c1e-3b2a-4c9d-8e7f-0a1b2c3d4e5f'
+    const ok = { size: 10, language: 'hu', entryDate: '2026-11-26' }
+    expect(createUploadSchema.safeParse(ok).success).toBe(true)
+    expect(createUploadSchema.safeParse({ size: 10, language: 'en', entryId }).success).toBe(true)
+    for (const bad of [
+      { ...ok, size: 0 },
+      { ...ok, size: -1 },
+      { ...ok, size: 1.5 },
+      { size: 10, entryDate: '2026-11-26' },
+      { ...ok, entryId },
+      { size: 10, language: 'en' },
+      { size: 10, language: 'en', entryId, journalId: entryId },
+    ]) {
+      expect(createUploadSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false)
+    }
   })
 })

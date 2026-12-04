@@ -286,6 +286,14 @@ try {
   if (timeline.items.some((item) => item.photoCount !== 0 || item.firstPhotoId !== null)) {
     throw new Error('the timeline shows photos after the upgrade')
   }
+  const upload = await api('/api/v1/uploads', {
+    method: 'POST',
+    body: { size: 1000, language: 'en', entryId: firstEntry },
+    cookie: upgradedCookie,
+  })
+  const { id: uploadId, status: uploadStatus } = upload.json as { id: string; status: string }
+  if (uploadStatus !== 'receiving') throw new Error('a new upload did not start after the upgrade')
+  await api(`/api/v1/uploads/${uploadId}`, { method: 'DELETE', cookie: upgradedCookie })
   const found = (
     await api('/api/v1/search', { method: 'POST', body: { q: 'zturo' }, cookie: upgradedCookie })
   ).json as { total: number; results: { snippet: string }[] }

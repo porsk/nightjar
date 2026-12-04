@@ -1,9 +1,11 @@
 import {
   cleanupQueue,
   transcribeQueue,
+  uploadExpireQueue,
   type CleanupJob,
   type Jobs,
   type TranscribeJob,
+  type UploadExpireJob,
 } from './jobs.ts'
 import type { Logger } from './logger.ts'
 import type { Metrics } from './metrics.ts'
@@ -14,10 +16,18 @@ interface Dependencies {
   metrics: Metrics
   transcribe: (job: TranscribeJob) => Promise<void>
   cleanup: (job: CleanupJob) => Promise<void>
+  expireUpload: (job: UploadExpireJob) => Promise<void>
 }
 
 /** Entry point for background jobs. Runs in the same process as the web server for now. */
-export async function startWorker({ logger, jobs, metrics, transcribe, cleanup }: Dependencies) {
+export async function startWorker({
+  logger,
+  jobs,
+  metrics,
+  transcribe,
+  cleanup,
+  expireUpload,
+}: Dependencies) {
   await jobs.start()
   metrics.setQueueDepthSource(jobs.queueDepths)
   await jobs.boss.work<TranscribeJob['data']>(
@@ -32,6 +42,13 @@ export async function startWorker({ logger, jobs, metrics, transcribe, cleanup }
     { batchSize: 1, includeMetadata: true, pollingIntervalSeconds: jobs.pollingIntervalSeconds },
     async ([job]) => {
       if (job) await cleanup(job as CleanupJob)
+    },
+  )
+  await jobs.boss.work<UploadExpireJob['data']>(
+    uploadExpireQueue,
+    { batchSize: 1, includeMetadata: true, pollingIntervalSeconds: jobs.pollingIntervalSeconds },
+    async ([job]) => {
+      if (job) await expireUpload(job as UploadExpireJob)
     },
   )
   await jobs.enqueueCloudCleanup()

@@ -21,6 +21,7 @@ import {
   createVoiceHarness,
   resetInstanceSettings,
   enWav,
+  filesUnder,
   huWav,
   waitFor,
   wavSeconds,
@@ -121,7 +122,7 @@ describe('003-voice-entries: voice entries API against a real Postgres', () => {
       expect(response.json()).toMatchObject({ error: { code: 'unsupported_audio' } })
       expect(await database.db.select().from(entries)).toHaveLength(0)
       expect(await database.db.select().from(recordings)).toHaveLength(0)
-      expect(existsSync(join(app.dataDir, 'media'))).toBe(false)
+      expect(filesUnder(join(app.dataDir, 'media'))).toEqual([])
       expect(
         !existsSync(join(app.dataDir, 'tmp')) || readdirSync(join(app.dataDir, 'tmp')).length === 0,
       ).toBe(true)
@@ -150,7 +151,7 @@ describe('003-voice-entries: voice entries API against a real Postgres', () => {
       expect(response.json()).toMatchObject({ error: { code: 'file_too_large' } })
       expect(await database.db.select().from(entries)).toHaveLength(0)
       expect(await database.db.select().from(recordings)).toHaveLength(0)
-      expect(existsSync(join(app.dataDir, 'media'))).toBe(false)
+      expect(filesUnder(join(app.dataDir, 'media'))).toEqual([])
       expect(
         !existsSync(join(app.dataDir, 'tmp')) || readdirSync(join(app.dataDir, 'tmp')).length === 0,
       ).toBe(true)
@@ -170,7 +171,7 @@ describe('003-voice-entries: voice entries API against a real Postgres', () => {
       const future = await app.upload(app.alice, { language: 'en', entryDate: '2026-11-28' })
       expect(future.statusCode).toBe(400)
       expect(future.json()).toMatchObject({ error: { code: 'invalid_entry_date' } })
-      expect((await app.call(null, 'POST', '/api/v1/recordings')).statusCode).toBe(401)
+      expect((await app.call(null, 'POST', '/api/v1/uploads')).statusCode).toBe(401)
     })
 
     it('AC-10: keeps the original bytes under the user folder, measures the length and forgets the file name', async () => {
@@ -831,7 +832,7 @@ describe('003-voice-entries: voice entries API against a real Postgres', () => {
     })
 
     it('AC-9: audio over 3 hours is refused with 413 and leaves nothing behind', async () => {
-      const app = await launch()
+      const app = await launch({ uploadPartBytes: 8 * 1024 * 1024 })
       const folder = mkdtempSync(join(tmpdir(), 'nightjar-long-'))
       const path = join(folder, 'long.wav')
       const made = spawnSync('ffmpeg', [
@@ -856,7 +857,7 @@ describe('003-voice-entries: voice entries API against a real Postgres', () => {
       expect(response.statusCode).toBe(413)
       expect(response.json()).toMatchObject({ error: { code: 'recording_too_long' } })
       expect(await database.db.select().from(recordings)).toHaveLength(0)
-      expect(existsSync(join(app.dataDir, 'media'))).toBe(false)
+      expect(filesUnder(join(app.dataDir, 'media'))).toEqual([])
     })
 
     it('AC-12: closing the server while a browser holds a stream open does not hang', async () => {

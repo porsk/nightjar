@@ -3,6 +3,7 @@ import { createWriteStream } from 'node:fs'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { Transform, type Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import multipart from '@fastify/multipart'
 import {
   maxPhotoBytes,
   maxPhotosPerEntry,
@@ -65,6 +66,12 @@ interface Dependencies {
 
 export function registerPhotoRoutes(app: App, { database, storage, metrics }: Dependencies) {
   const { db } = database
+
+  void app.register(multipart, {
+    limits: { fileSize: maxPhotoBytes, files: 1, fields: 8, fieldSize: 256 },
+    throwFileSizeLimit: false,
+  })
+
   const process = createPhotoProcessor({
     observe: (seconds) => {
       metrics.photoProcessing.observe(seconds)
