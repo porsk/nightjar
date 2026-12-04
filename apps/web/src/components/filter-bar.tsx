@@ -95,6 +95,16 @@ export function ActiveFilters({ filters }: { filters: Filters }) {
           }}
         />
       ) : null}
+      {url.photo ? (
+        <Chip
+          icon={<Icon name="photo" />}
+          label={t('filters.chips.photo')}
+          removeLabel={t('filters.chips.photo')}
+          onRemove={() => {
+            filters.set(without(url, ['photo']))
+          }}
+        />
+      ) : null}
       <button type="button" className="btn text" onClick={filters.clear}>
         {t('filters.clearAll')}
       </button>

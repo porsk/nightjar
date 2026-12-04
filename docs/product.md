@@ -61,7 +61,7 @@ audio, and the entry page shows typed text and recordings together. Search and A
 | Text entry with Markdown editor | M1 |
 | Entry date picker (write about yesterday) | M1 |
 | Upload an existing audio file (voice memo from phone) | M1 |
-| Photos: attach from camera/gallery, thumbnails | 0.7 |
+| Photos: attach from camera/gallery/files, several at once (JPEG, PNG, WebP; stored as a re-encoded JPEG without location or camera data, plus a thumbnail), full-screen viewer, download, delete (spec 018) | 0.7 |
 | Offline recording queue: record with no connection, queue persists across reloads (IndexedDB) | M4 |
 
 ### Transcription

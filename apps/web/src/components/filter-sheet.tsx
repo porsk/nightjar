@@ -8,7 +8,7 @@ import { fieldDay } from '../dates.ts'
 import { resolveFilters, without, type UrlFilters } from '../filters.ts'
 import { useJournals } from '../journals.ts'
 import { DateDialog } from './date-dialog.tsx'
-import { Icon } from './icon.tsx'
+import { Icon, type IconName } from './icon.tsx'
 import { MoodFace } from './mood-face.tsx'
 
 const presetNames: DatePreset[] = ['week', 'month', 'year']
@@ -114,7 +114,7 @@ export function FilterSheet({
     setDraft(next.length > 0 ? { ...rest, mood: next } : rest)
   }
 
-  const flip = (key: 'favourite' | 'audio') => {
+  const flip = (key: 'favourite' | 'audio' | 'photo') => {
     const rest = without(draft, [key])
     setDraft(draft[key] ? rest : { ...rest, [key]: true })
   }
@@ -203,11 +203,11 @@ export function FilterSheet({
         </div>
       </section>
       <section className="fsec">
-        {(['favourite', 'audio'] as const).map((key) => (
+        {(['favourite', 'audio', 'photo'] as const).map((key) => (
           <div className="ftog" key={key}>
             <span className="fl2" id={`filter-${key}`}>
-              <Icon name={key === 'favourite' ? 'starf' : 'mic'} />
-              {t(key === 'favourite' ? 'filters.favourites' : 'filters.audio')}
+              <Icon name={{ favourite: 'starf', audio: 'mic', photo: 'photo' }[key] as IconName} />
+              {t(`filters.${{ favourite: 'favourites', audio: 'audio', photo: 'photo' }[key]}`)}
             </span>
             <button
               type="button"

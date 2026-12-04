@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { meQuery, searchQuery } from '../api.ts'
-import { CardJournal, CardStar } from '../components/card-marks.tsx'
+import { CardJournal, CardPhotos, CardStar } from '../components/card-marks.tsx'
 import { ActiveFilters, FilterTools } from '../components/filter-bar.tsx'
 import { ErrorNotice } from '../components/error-notice.tsx'
 import { Icon } from '../components/icon.tsx'
@@ -35,6 +35,7 @@ function ResultCard({ result }: { result: SearchResult }) {
       <span className="ex">
         <Snippet html={result.snippet} />
       </span>
+      <CardPhotos count={result.photoCount} firstPhotoId={result.firstPhotoId} />
     </Link>
   )
 }

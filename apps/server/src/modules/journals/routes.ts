@@ -12,10 +12,10 @@ import {
 import { and, eq, sql } from 'drizzle-orm'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import type { Database } from '../../database.ts'
-import { entries, journals, recordings } from '../../db/schema.ts'
+import { entries, journals, photos, recordings } from '../../db/schema.ts'
 import { AppError } from '../../errors.ts'
 import type { Logger } from '../../logger.ts'
-import type { Storage } from '../../storage.ts'
+import { photoKey, photoThumbKey, type Storage } from '../../storage.ts'
 import { ownedJournal } from './owned.ts'
 
 type App = FastifyInstance<Server, IncomingMessage, ServerResponse, Logger>
@@ -35,6 +35,7 @@ interface JournalRow extends Record<string, unknown> {
   created_at: Date
   entry_count: number
   recording_count: number
+  photo_count: number
 }
 
 export async function listJournals({ db }: Database, userId: string): Promise<JournalsResponse> {
@@ -43,7 +44,9 @@ export async function listJournals({ db }: Database, userId: string): Promise<Jo
       (SELECT count(*)::int FROM entries e
         WHERE e.journal_id = j.id AND e.user_id = j.user_id) AS entry_count,
       (SELECT count(*)::int FROM recordings r JOIN entries e ON e.id = r.entry_id
-        WHERE e.journal_id = j.id AND e.user_id = j.user_id AND r.user_id = j.user_id) AS recording_count
+        WHERE e.journal_id = j.id AND e.user_id = j.user_id AND r.user_id = j.user_id) AS recording_count,
+      (SELECT count(*)::int FROM photos p JOIN entries e ON e.id = p.entry_id
+        WHERE e.journal_id = j.id AND e.user_id = j.user_id AND p.user_id = j.user_id) AS photo_count
     FROM journals j
     WHERE j.user_id = ${userId}
     ORDER BY j.is_default DESC, j.created_at ASC, j.id ASC
@@ -56,6 +59,7 @@ export async function listJournals({ db }: Database, userId: string): Promise<Jo
       isDefault: row.is_default,
       entryCount: row.entry_count,
       recordingCount: row.recording_count,
+      photoCount: row.photo_count,
       createdAt: new Date(row.created_at).toISOString(),
     }),
   )
@@ -171,11 +175,22 @@ export function registerJournalRoutes(
         .from(recordings)
         .innerJoin(entries, eq(entries.id, recordings.entryId))
         .where(and(eq(entries.journalId, row.id), eq(entries.userId, user.id)))
+      const photoRows = await tx
+        .select({ id: photos.id })
+        .from(photos)
+        .innerJoin(entries, eq(entries.id, photos.entryId))
+        .where(and(eq(entries.journalId, row.id), eq(entries.userId, user.id)))
       await tx
         .delete(entries)
         .where(and(eq(entries.journalId, row.id), eq(entries.userId, user.id)))
       await tx.delete(journals).where(eq(journals.id, row.id))
-      return keys.map(({ key }) => key)
+      return [
+        ...keys.map(({ key }) => key),
+        ...photoRows.flatMap((photo) => [
+          photoKey(user.id, photo.id),
+          photoThumbKey(user.id, photo.id),
+        ]),
+      ]
     })
     const removals = await Promise.allSettled(files.map((key) => storage.remove(key)))
     removals.forEach((removal, index) => {

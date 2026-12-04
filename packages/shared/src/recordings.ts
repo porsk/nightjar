@@ -20,6 +20,8 @@ export const transcriptSchema = z.object({
   language: languageSchema,
   model: z.string(),
   isUserEdited: z.boolean(),
+  /** `[start0, end0, start1, end1, ...]` in ms from the start of the recording, two per word; `null` when not timed. */
+  wordTimes: z.array(z.number().int().nonnegative()).nullable(),
   updatedAt: z.string(),
 })
 export type Transcript = z.infer<typeof transcriptSchema>

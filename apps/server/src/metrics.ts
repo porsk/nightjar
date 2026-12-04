@@ -25,6 +25,12 @@ export function createMetrics() {
     buckets: [0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8],
     registers: [registry],
   })
+  const photoProcessing = new Histogram({
+    name: 'nightjar_photo_processing_seconds',
+    help: 'Time sharp spends on one uploaded photo',
+    buckets: [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30],
+    registers: [registry],
+  })
   const queueDepthSource = { read: () => Promise.resolve<Record<string, number>>({}) }
   new Gauge({
     name: 'nightjar_queue_depth',
@@ -42,6 +48,7 @@ export function createMetrics() {
     httpDuration,
     jobDuration,
     transcriptionRtf,
+    photoProcessing,
     /** The worker tells the gauge where to read queue lengths from. */
     setQueueDepthSource: (read: () => Promise<Record<string, number>>) => {
       queueDepthSource.read = read

@@ -109,11 +109,17 @@ export function TimelineList({
 
 function EmptyResults({ filters }: { filters: { url: UrlFilters; clear: () => void } }) {
   const { t } = useTranslation()
-  const onlyFavourites = activeKinds(filters.url) === 1 && filters.url.favourite === true
-  const key = onlyFavourites ? 'filters.noFavourites' : 'filters.empty'
+  const onlyOne = activeKinds(filters.url) === 1
+  const onlyFavourites = onlyOne && filters.url.favourite === true
+  const onlyPhotos = onlyOne && filters.url.photo === true
+  const key = onlyFavourites
+    ? 'filters.noFavourites'
+    : onlyPhotos
+      ? 'filters.noPhotos'
+      : 'filters.empty'
   return (
     <div className="empty" role="status">
-      <Icon name={onlyFavourites ? 'star' : 'filter'} />
+      <Icon name={onlyFavourites ? 'star' : onlyPhotos ? 'photo' : 'filter'} />
       <h2>{t(`${key}.title`)}</h2>
       <p>{t(`${key}.text`)}</p>
       <button type="button" className="btn sm line" onClick={filters.clear}>

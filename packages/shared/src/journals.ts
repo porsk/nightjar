@@ -25,6 +25,7 @@ export const journalSchema = z.strictObject({
   isDefault: z.boolean(),
   entryCount: z.number().int().nonnegative(),
   recordingCount: z.number().int().nonnegative(),
+  photoCount: z.number().int().nonnegative(),
   createdAt: z.string(),
 })
 export type Journal = z.infer<typeof journalSchema>

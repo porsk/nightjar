@@ -156,6 +156,8 @@ describe('016-favourites: the star', () => {
               snippet: 'a <mark>match</mark> one',
               journalId: 'j1',
               isFavourite: true,
+              photoCount: 0,
+              firstPhotoId: null,
             },
             {
               entryId: 'b',
@@ -165,6 +167,8 @@ describe('016-favourites: the star', () => {
               snippet: 'a <mark>match</mark> two',
               journalId: 'j1',
               isFavourite: false,
+              photoCount: 0,
+              firstPhotoId: null,
             },
           ],
         }),

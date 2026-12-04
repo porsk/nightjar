@@ -8,6 +8,7 @@ export const journal = (overrides: object = {}) => ({
   isDefault: true,
   entryCount: 31,
   recordingCount: 7,
+  photoCount: 0,
   createdAt: '2026-01-01T10:00:00.000Z',
   ...overrides,
 })
@@ -23,6 +24,7 @@ export const threeJournals = () => ({
       isDefault: false,
       entryCount: 12,
       recordingCount: 5,
+      photoCount: 0,
     }),
     journal({
       id: 'j3',
@@ -31,6 +33,7 @@ export const threeJournals = () => ({
       isDefault: false,
       entryCount: 5,
       recordingCount: 0,
+      photoCount: 0,
     }),
   ],
   total: 48,
@@ -67,6 +70,8 @@ export const timelineItem = (overrides: object = {}) => ({
   mood: null,
   journalId: 'j1',
   isFavourite: false,
+  photoCount: 0,
+  firstPhotoId: null,
   ...overrides,
 })
 

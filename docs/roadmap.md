@@ -71,9 +71,10 @@ Mockups approved 2026-11-29 (`design/alkony/015-journals.html`, `016-filters.htm
 - [x] 017 Filters: journal, date range, mood, favourites, with a recording ("has photos" comes with 0.7)
 
 ### 0.7 Photos
-Mockups approved 2026-12-04 (`design/alkony/017-photos.html`, `018-playback.html`, D-90). Specs 018 and 019 approved 2026-12-04; build next. Scope D-89.
-- [ ] 018 Photos (upload, grid, viewer, cards, delete) and the "has photos" filter
-- [ ] 019 Playback with word highlighting (S-11)
+Mockups approved 2026-12-04 (`design/alkony/017-photos.html`, `018-playback.html`, D-90). Specs 018 and 019 approved 2026-12-04 and built. Scope D-89.
+- [x] 018 Photos (upload, grid, viewer, cards, delete) and the "has photos" filter
+- [x] 019 Playback with word highlighting (S-11)
+- [x] 020 Calmer phone background glow (fixed horizon, D-101)
 
 ### 0.8 Reflect
 - [ ] Calendar + gentle stats (mood over time)

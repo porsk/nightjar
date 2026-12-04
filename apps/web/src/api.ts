@@ -42,6 +42,12 @@ import {
   type JournalsResponse,
   type UpdateJournal,
 } from '@nightjar/shared/journals'
+import {
+  photoPartName,
+  photoSchema,
+  photosResponseSchema,
+  type Photo,
+} from '@nightjar/shared/photos'
 import { searchResponseSchema, type SearchResponse } from '@nightjar/shared/search'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
@@ -135,6 +141,7 @@ const scopeParams = ({ journal, filters = {} }: ListScope) => [
   ...(filters.mood ? [`mood=${filters.mood.join(',')}`] : []),
   ...(filters.favourite ? ['favourite=1'] : []),
   ...(filters.audio ? ['audio=1'] : []),
+  ...(filters.photo ? ['photo=1'] : []),
 ]
 
 export const timelineQuery = (scope: ListScope = {}) =>
@@ -352,6 +359,58 @@ export function uploadRecording(
     options.signal?.addEventListener('abort', () => {
       xhr.abort()
     })
+    xhr.send(form)
+  })
+}
+
+export const entryPhotosQuery = (entryId: string) =>
+  queryOptions({
+    queryKey: ['entries', entryId, 'photos'],
+    queryFn: async (): Promise<Photo[]> =>
+      parse(photosResponseSchema, await request('GET', `${entryPath(entryId)}/photos`)),
+  })
+
+export const photoUrl = (photoId: string) => `/api/v1/photos/${photoId}`
+
+export const thumbUrl = (photoId: string) => `${photoUrl(photoId)}/thumb`
+
+export const photoDownloadUrl = (photoId: string) => `${photoUrl(photoId)}?download=1`
+
+export const deletePhoto = async (photoId: string) => {
+  await request('DELETE', photoUrl(photoId))
+}
+
+/** Uploads one photo with XMLHttpRequest for progress. The part always has the same name, never the file's own. */
+export function uploadPhoto(
+  entryId: string,
+  file: Blob,
+  options: { onProgress?: (fraction: number) => void } = {},
+): Promise<Photo> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData()
+    form.append(photoPartName, file, photoPartName)
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${entryPath(entryId)}/photos`)
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) options.onProgress?.(event.loaded / event.total)
+    }
+    xhr.onerror = () => {
+      reject(new ApiError(0, 'network'))
+    }
+    xhr.onload = () => {
+      let json: unknown
+      try {
+        json = xhr.responseText ? JSON.parse(xhr.responseText) : undefined
+      } catch {
+        json = undefined
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(parse(photoSchema, json))
+        return
+      }
+      const parsed = errorResponseSchema.safeParse(json)
+      reject(new ApiError(xhr.status, parsed.success ? parsed.data.error.code : 'unknown'))
+    }
     xhr.send(form)
   })
 }

@@ -30,6 +30,8 @@ const item = (overrides: object = {}) => ({
   badge: null,
   journalId: 'j1',
   isFavourite: false,
+  photoCount: 0,
+  firstPhotoId: null,
   mood: null,
   ...overrides,
 })

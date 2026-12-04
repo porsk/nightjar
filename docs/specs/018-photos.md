@@ -1,6 +1,6 @@
 # 018 Photos
 
-Status: approved
+Status: done
 Milestone: 0.7
 
 ## Why

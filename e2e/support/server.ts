@@ -437,7 +437,14 @@ export async function seedRecording(options: {
   entryId: string
   status: 'pending' | 'transcribing' | 'done' | 'failed' | 'skipped'
   language?: 'hu' | 'en' | 'auto'
-  transcript?: { text: string; language: 'hu' | 'en'; isUserEdited?: boolean; model?: string }
+  transcript?: {
+    text: string
+    language: 'hu' | 'en'
+    isUserEdited?: boolean
+    model?: string
+    /** `[start0, end0, ...]` in ms, two per word. */
+    wordTimes?: number[]
+  }
   clip?: 'en-sample.wav' | 'hu-sample.wav'
   failure?:
     'api_key_invalid' | 'quota_exceeded' | 'provider_unavailable' | 'timeout' | 'audio_rejected'
@@ -474,8 +481,8 @@ export async function seedRecording(options: {
     )
     if (options.transcript) {
       await client.query(
-        `insert into transcripts (user_id, recording_id, model, language, text, is_user_edited)
-         values ($1, $2, $3, $4, $5, $6)`,
+        `insert into transcripts (user_id, recording_id, model, language, text, is_user_edited, word_times)
+         values ($1, $2, $3, $4, $5, $6, $7)`,
         [
           userId,
           id,
@@ -483,10 +490,50 @@ export async function seedRecording(options: {
           options.transcript.language,
           options.transcript.text,
           options.transcript.isUserEdited ?? false,
+          options.transcript.wordTimes ?? null,
         ],
       )
     }
     return { id, key }
+  })
+}
+
+/** Photos for an entry of the first user: a row and both files, copied from the sample fixtures. Oldest first. */
+export async function seedPhotos(entryId: string, count = 1, username?: string) {
+  return withDatabase(async (client) => {
+    const user = await client.query<{ id: string }>('select id from users where username = $1', [
+      username ?? account.username,
+    ])
+    const userId = user.rows[0]?.id
+    if (!userId) throw new Error('no user to seed photos for')
+    const ids: string[] = []
+    for (let index = 0; index < count; index++) {
+      const id = randomUUID()
+      const folder = path.join(e2eServerFiles.dataDir, 'media', userId, 'photos')
+      mkdirSync(folder, { recursive: true })
+      copyFileSync(path.join(fixtureFolder, 'photo-sample.jpg'), path.join(folder, `${id}.jpg`))
+      copyFileSync(
+        path.join(fixtureFolder, 'photo-sample.thumb.webp'),
+        path.join(folder, `${id}.thumb.webp`),
+      )
+      await client.query(
+        `insert into photos (id, user_id, entry_id, width, height, size_bytes, created_at)
+         values ($1, $2, $3, 800, 600, 1000, now() + $4 * interval '1 second')`,
+        [id, userId, entryId, index],
+      )
+      ids.push(id)
+    }
+    return ids
+  })
+}
+
+export async function readPhotoCount(entryId: string) {
+  return withDatabase(async (client) => {
+    const result = await client.query<{ total: string }>(
+      'select count(*) as total from photos where entry_id = $1',
+      [entryId],
+    )
+    return Number(result.rows[0]?.total)
   })
 }
 

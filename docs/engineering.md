@@ -16,7 +16,8 @@ don't go from memory. Dependabot keeps us current after that.
 | Docker base image | `node:26` slim, Debian trixie |
 | Server | Fastify 5.12, Zod 4.6, Drizzle ORM 0.45 + drizzle-kit 0.31, pg-boss 12.40, Better Auth 1.7 (+ @node-rs/argon2 2.2 for Argon2id), pino 10, prom-client 15.1 |
 | Server plugins | @fastify/helmet 13, @fastify/rate-limit 11, @fastify/multipart 10, @fastify/static 10 |
-| Media / speech | sherpa-onnx-node 2.0, sharp 0.35, ffmpeg (Debian package) |
+| Media / speech | sherpa-onnx-node 2.0, sharp 0.35.6 (prebuilt libvips for linux x64 / arm64 glibc, no install script), ffmpeg (Debian package) |
+| Text | diff 9.0.0 (jsdiff, BSD-3-Clause), used to re-align word times after a transcript edit |
 | AI / MCP | @anthropic-ai/sdk 1.14, @modelcontextprotocol/sdk 1.32 |
 | Web | React 19.3, Vite 8.3, React Router 8.5, TanStack Query 5.108, i18next 27 + react-i18next 18, vite-plugin-pwa 2.0 |
 | Tests | Vitest 5.1, Testing Library (React 16, jest-dom 8, user-event 14), jsdom 31, Playwright 1.65, Testcontainers 12.2, @axe-core/playwright 4.14 |

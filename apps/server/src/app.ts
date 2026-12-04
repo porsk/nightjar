@@ -15,6 +15,7 @@ import { registerSettingsRoutes } from './modules/settings/routes.ts'
 import { registerEntryRoutes } from './modules/entries/routes.ts'
 import { registerEventRoutes } from './modules/events/routes.ts'
 import { registerRecordingRoutes } from './modules/recordings/routes.ts'
+import { registerPhotoRoutes } from './modules/photos/routes.ts'
 import { registerJournalRoutes } from './modules/journals/routes.ts'
 import { registerSearchRoutes } from './modules/search/routes.ts'
 import { registerUserRoutes } from './modules/users/routes.ts'
@@ -137,6 +138,7 @@ export async function buildApp({
     now: clock,
     maxUploadBytes,
   })
+  registerPhotoRoutes(app, { database, storage, metrics })
   registerJournalRoutes(app, { database, storage, queueCloudCleanup })
   registerSearchRoutes(app, { database })
   registerUserRoutes(app, { database, storage, events, queueCloudCleanup })

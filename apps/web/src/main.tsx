@@ -6,6 +6,7 @@ import { registerSW } from 'virtual:pwa-register'
 import './i18n/index.ts'
 import './styles.css'
 import './voice.css'
+import './photos.css'
 import { App } from './app.tsx'
 
 const root = document.getElementById('root')
