@@ -150,7 +150,7 @@ test.describe('018-photos: photos in entries', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Photos' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Add photos' })).toBeVisible()
-    expect(await readPhotoCount(entryId)).toBe(0)
+    await expect.poll(() => readPhotoCount(entryId)).toBe(0)
   })
 
   test('AC-30: the timeline shows a thumbnail with +N for an entry with photos', async ({

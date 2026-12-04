@@ -92,7 +92,9 @@ describe('018-photos: the writer', () => {
       expect(FakeXhr.instances).toHaveLength(2)
     })
     expect(FakeXhr.instances[1]?.url).toBe('/api/v1/entries/e1/photos')
-    expect(screen.getByTestId('location')).toHaveTextContent('/entries/e1/edit')
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent('/entries/e1/edit')
+    })
 
     fireEvent.change(screen.getByLabelText('Entry text'), { target: { value: 'later' } })
     await waitFor(
