@@ -14,6 +14,8 @@ export const searchResultSchema = z.object({
   createdAt: z.string(),
   journalId: z.string(),
   isFavourite: z.boolean(),
+  photoCount: z.number().int().nonnegative(),
+  firstPhotoId: z.string().nullable(),
   source: searchSourceSchema,
   /** Escaped HTML in which only `<mark>` tags are markup. */
   snippet: z.string(),

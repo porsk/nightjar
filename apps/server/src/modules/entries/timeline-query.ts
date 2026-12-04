@@ -2,6 +2,7 @@ import type { EntryFilters, TimelineItem, TimelinePage } from '@nightjar/shared'
 import { and, asc, count, desc, eq, gt, inArray, lt, lte, or, sql, type SQL } from 'drizzle-orm'
 import type { Database } from '../../database.ts'
 import { entries, recordings, transcripts } from '../../db/schema.ts'
+import { noPhotos, photosOf } from '../photos/summary.ts'
 import { filterConditions, hasFilters } from './filters.ts'
 import { badgeFor, buildExcerpt, encodeCursor, type TimelinePosition } from './timeline.ts'
 
@@ -117,11 +118,9 @@ export async function listEntries(
   const pageRows = query.date ? rows : rows.slice(0, query.limit)
   const last = pageRows.at(-1)
   const hasMore = !query.date && rows.length > query.limit
-  const details = await recordingsOf(
-    db,
-    userId,
-    pageRows.map((row) => row.id),
-  )
+  const pageIds = pageRows.map((row) => row.id)
+  const details = await recordingsOf(db, userId, pageIds)
+  const photoSummaries = await photosOf(database, userId, pageIds)
   const items = pageRows.map((row): TimelineItem => {
     const own = details.get(row.id)
     return {
@@ -135,6 +134,7 @@ export async function listEntries(
       mood: row.mood,
       journalId: row.journalId,
       isFavourite: row.isFavourite,
+      ...(photoSummaries.get(row.id) ?? noPhotos),
     }
   })
   const total = hasFilters(query.filters ?? {})

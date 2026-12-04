@@ -6,6 +6,11 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 export const recordingKey = (userId: string, recordingId: string, extension: string) =>
   `media/${userId}/recordings/${recordingId}.${extension}`
 
+export const photoKey = (userId: string, photoId: string) => `media/${userId}/photos/${photoId}.jpg`
+
+export const photoThumbKey = (userId: string, photoId: string) =>
+  `media/${userId}/photos/${photoId}.thumb.webp`
+
 export const modelKey = (modelId: string) => `models/${modelId}`
 
 /** Files live under the data folder and are only reached through keys like `media/<user>/recordings/<id>.webm`. */

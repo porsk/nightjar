@@ -3,6 +3,7 @@
 @import '@fontsource-variable/fraunces/wght-italic.css';
 
 :root {
+  --tabs-h: 79px;
   color-scheme: dark;
   --bg: #14122b;
   --bg2: #1c1940;
@@ -151,15 +152,27 @@ svg.icon {
 
 .app::before {
   content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 380px;
+  position: fixed;
+  inset: 0 0 var(--tabs-h) 0;
   z-index: -1;
   pointer-events: none;
   opacity: 0.7;
   background:
-    radial-gradient(120% 90% at 50% 0%, var(--bg2) 0%, transparent 70%),
-    radial-gradient(60% 40% at 50% 100%, var(--glow) 0%, transparent 100%);
+    radial-gradient(470px 340px at 50% 0%, var(--bg2) 0%, transparent 70%),
+    radial-gradient(
+      120% 44% at 50% 100%,
+      var(--glow) 0%,
+      color-mix(in srgb, var(--glow) 82%, transparent) 16%,
+      color-mix(in srgb, var(--glow) 58%, transparent) 34%,
+      color-mix(in srgb, var(--glow) 33%, transparent) 54%,
+      color-mix(in srgb, var(--glow) 13%, transparent) 74%,
+      color-mix(in srgb, var(--glow) 3%, transparent) 89%,
+      transparent 100%
+    );
+}
+
+.app.focused::before {
+  bottom: 0;
 }
 
 /* type and parts */
@@ -506,6 +519,8 @@ svg.icon {
 }
 
 .tabs {
+  box-sizing: border-box;
+  height: var(--tabs-h);
   position: sticky;
   bottom: 0;
   display: flex;
@@ -1164,7 +1179,6 @@ mark {
 @media (min-width: 900px) {
   .app::before {
     inset: 0;
-    height: auto;
     opacity: 0.6;
     background:
       radial-gradient(90% 60% at 60% 0%, var(--bg2) 0%, transparent 100%),

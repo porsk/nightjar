@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { meQuery } from '../api.ts'
 import { formatDuration, formatTime } from '../format.ts'
-import { CardJournal, CardStar } from './card-marks.tsx'
+import { CardJournal, CardPhotos, CardStar } from './card-marks.tsx'
 import { Icon } from './icon.tsx'
 import { MoodFace } from './mood-face.tsx'
 
@@ -30,7 +30,15 @@ export function EntryCard({ item, variant, current = false, onOpen }: EntryCardP
       onClick={onOpen}
     >
       <span className="meta">
-        <Icon name={item.hasRecordings ? 'mic' : 'pen'} />
+        <Icon
+          name={
+            item.hasRecordings
+              ? 'mic'
+              : item.excerpt === null && item.photoCount > 0
+                ? 'photo'
+                : 'pen'
+          }
+        />
         <span className="visually-hidden">
           {t(item.hasRecordings ? 'a11y.icon.voice' : 'a11y.icon.text')}
         </span>
@@ -57,7 +65,13 @@ export function EntryCard({ item, variant, current = false, onOpen }: EntryCardP
         ) : null}
         <CardStar isFavourite={item.isFavourite} />
       </span>
-      <span className={item.excerpt ? 'ex' : 'ex none'}>{item.excerpt ?? t('entry.noText')}</span>
+      <span className={item.excerpt ? 'ex' : 'ex none'}>
+        {item.excerpt ??
+          (item.photoCount > 0 && !item.hasRecordings
+            ? t('entry.photosNoText', { count: item.photoCount })
+            : t('entry.noText'))}
+      </span>
+      <CardPhotos count={item.photoCount} firstPhotoId={item.firstPhotoId} />
     </Link>
   )
 }

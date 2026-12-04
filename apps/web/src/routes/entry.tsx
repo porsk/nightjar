@@ -1,6 +1,6 @@
 import { todayIn, type Mood } from '@nightjar/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import {
@@ -18,12 +18,14 @@ import { Icon } from '../components/icon.tsx'
 import { JournalMark } from '../components/journal-mark.tsx'
 import { MoodFace } from '../components/mood-face.tsx'
 import { MoodPicker } from '../components/mood-picker.tsx'
+import { AddPhotoButton, PhotoSection } from '../components/photos.tsx'
 import { RecordingCard } from '../components/recording-card.tsx'
 import { TimelineList } from '../components/timeline-list.tsx'
 import { longDate } from '../dates.ts'
 import { useJournals } from '../journals.ts'
 import { renderMarkdown } from '../markdown.ts'
 import { useMediaQuery } from '../use-media-query.ts'
+import { usePhotoQueue } from '../use-photo-queue.ts'
 import { ErrorNotice } from '../components/error-notice.tsx'
 
 export function EntryError({ error }: { error: unknown }) {
@@ -43,6 +45,8 @@ function EntryView({ id }: { id: string }) {
   const entry = useQuery(entryQuery(id))
   const recordings = useQuery(entryRecordingsQuery(id)).data ?? []
   const journals = useJournals()
+  const ensureEntry = useCallback(() => Promise.resolve(id), [id])
+  const photoQueue = usePhotoQueue({ entryId: id, ensureEntry })
   const [dialog, setDialog] = useState<'date' | 'delete' | 'move' | null>(null)
   const [starFailed, setStarFailed] = useState(false)
   const [dateFailed, setDateFailed] = useState(false)
@@ -231,6 +235,7 @@ function EntryView({ id }: { id: string }) {
         data-testid="entry-body"
         dangerouslySetInnerHTML={{ __html: html }}
       />
+      <PhotoSection queue={photoQueue} variant="entry" />
       {recordings.length > 0 ? (
         <>
           <div className="lab">{t('entry.recordings')}</div>
@@ -248,6 +253,9 @@ function EntryView({ id }: { id: string }) {
           <Icon name="upload" />
           {t('entry.uploadAnother')}
         </Link>
+        {photoQueue.photos.length === 0 && photoQueue.queue.length === 0 ? (
+          <AddPhotoButton queue={photoQueue} />
+        ) : null}
       </div>
       {dialog === 'date' ? (
         <DateDialog
@@ -270,6 +278,8 @@ function EntryView({ id }: { id: string }) {
       ) : null}
       {dialog === 'delete' ? (
         <DeleteDialog
+          recordings={recordings.length}
+          photos={photoQueue.photos.length}
           onCancel={() => {
             setDialog(null)
           }}

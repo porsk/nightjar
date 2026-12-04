@@ -1,6 +1,7 @@
 import { openAsBlob } from 'node:fs'
 import type { EntryLanguage, Language } from '@nightjar/shared'
 import type { FailureCode } from '@nightjar/shared/recordings'
+import type { TimedPiece } from '../word-times.ts'
 
 export type { FailureCode }
 
@@ -43,7 +44,8 @@ export interface ProviderCall {
 /** Ids the vendor gave for one uploaded part. Opaque to the pipeline, stored so it can be deleted later. */
 export type VendorCopy = Record<string, string>
 
-export type PollResult = { state: 'running' } | { state: 'done'; text: string; language?: Language }
+export type PollResult =
+  { state: 'running' } | { state: 'done'; text: string; language?: Language; pieces?: TimedPiece[] }
 
 export interface CloudProvider {
   /** Unique across local models and providers. */

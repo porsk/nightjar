@@ -196,6 +196,24 @@ try {
   if (before.length !== fixtures.length) {
     throw new Error(`expected ${String(fixtures.length)} entries, got ${String(before.length)}`)
   }
+  const firstEntry = before[0]?.id
+  if (!firstEntry) throw new Error('no entry to attach a transcript to')
+  docker(
+    'exec',
+    `${run}-db`,
+    'psql',
+    '-U',
+    'nightjar',
+    '-d',
+    'nightjar',
+    '-c',
+    `with r as (
+      insert into recordings (user_id, entry_id, file_path, mime_type, size_bytes, duration_ms, language, status)
+      select user_id, id, 'media/old/recordings/old.webm', 'audio/webm', 5, 4000, 'en', 'done'
+      from entries where id = '${firstEntry}' returning id, user_id)
+    insert into transcripts (user_id, recording_id, model, language, text)
+    select user_id, id, 'fake', 'en', 'An old transcript from before word times' from r`,
+  )
   docker('rm', '-f', `${run}-old`)
 
   startApp(`${run}-new`, newImage)
@@ -244,6 +262,29 @@ try {
         `entry ${id} is not in the default journal, or is a favourite, after the upgrade`,
       )
     }
+  }
+  const recordings = (
+    await api(`/api/v1/entries/${firstEntry}/recordings`, { cookie: upgradedCookie })
+  ).json as { transcript: { text: string; wordTimes: number[] | null } | null }[]
+  const oldTranscript = recordings[0]?.transcript
+  if (
+    recordings.length !== 1 ||
+    oldTranscript?.wordTimes !== null ||
+    oldTranscript.text !== 'An old transcript from before word times'
+  ) {
+    throw new Error(`old transcript after the upgrade is wrong: ${JSON.stringify(recordings)}`)
+  }
+  for (const { id } of after) {
+    const photos = (await api(`/api/v1/entries/${id}/photos`, { cookie: upgradedCookie })).json
+    if (!Array.isArray(photos) || photos.length !== 0) {
+      throw new Error(`entry ${id} has photos after the upgrade`)
+    }
+  }
+  const timeline = (await api('/api/v1/entries', { cookie: upgradedCookie })).json as {
+    items: { photoCount: number; firstPhotoId: string | null }[]
+  }
+  if (timeline.items.some((item) => item.photoCount !== 0 || item.firstPhotoId !== null)) {
+    throw new Error('the timeline shows photos after the upgrade')
   }
   const found = (
     await api('/api/v1/search', { method: 'POST', body: { q: 'zturo' }, cookie: upgradedCookie })

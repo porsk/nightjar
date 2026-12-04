@@ -148,6 +148,7 @@ export const recording = (overrides: object = {}) => ({
     language: 'hu',
     model: 'fake',
     isUserEdited: false,
+    wordTimes: null,
     updatedAt: '2026-11-26T19:43:00.000Z',
   },
   ...overrides,
@@ -160,6 +161,8 @@ export const entryBody = {
   mood: null,
   journalId: 'j1',
   isFavourite: false,
+  photoCount: 0,
+  firstPhotoId: null,
   createdAt: '2026-11-26T19:42:00.000Z',
   updatedAt: '2026-11-26T19:42:00.000Z',
 }

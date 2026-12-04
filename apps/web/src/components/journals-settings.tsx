@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useRef, useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createJournal, deleteJournal, journalsQuery, meQuery, updateJournal } from '../api.ts'
+import { mediaItems } from '../delete-text.ts'
 import { refreshJournals } from '../journals.ts'
 import { useMediaQuery } from '../use-media-query.ts'
 import { Dialog } from './dialog.tsx'
@@ -270,6 +271,7 @@ function DeleteJournalDialog({
   const article = huArticle(journal.name)
   const matches = confirmsName(typed, journal.name)
   const counts = { count: journal.entryCount, recordings: journal.recordingCount }
+  const items = mediaItems(t, journal.recordingCount, journal.photoCount)
 
   const remove = useMutation({
     mutationFn: () =>
@@ -303,10 +305,12 @@ function DeleteJournalDialog({
       <p className="warn">
         {empty
           ? t('journals.deleteEmpty')
-          : t(
-              journal.recordingCount > 0 ? 'journals.deleteHasRecordings' : 'journals.deleteHas',
-              counts,
-            )}
+          : journal.photoCount > 0
+            ? t('journals.deleteHasMedia', { count: journal.entryCount, items })
+            : t(
+                journal.recordingCount > 0 ? 'journals.deleteHasRecordings' : 'journals.deleteHas',
+                counts,
+              )}
       </p>
       {empty ? null : (
         <div role="radiogroup" aria-label={t('journals.deleteChoice')} style={{ marginTop: 14 }}>
@@ -365,7 +369,11 @@ function DeleteJournalDialog({
               <span className="r" aria-hidden="true" />
               <span>
                 <b>{t('journals.deleteAll')}</b>
-                <span className="t">{t('journals.deleteAllText', counts)}</span>
+                <span className="t">
+                  {journal.photoCount > 0
+                    ? t('journals.deleteAllTextMedia', { count: journal.entryCount, items })
+                    : t('journals.deleteAllText', counts)}
+                </span>
               </span>
             </label>
           </div>

@@ -5,6 +5,8 @@ export interface TranscriptResult {
   text: string
   /** The language that was spoken: the asked one, or the detected one for `auto`. */
   language: Language
+  /** `[start0, end0, start1, end1, ...]` in ms for the words of `text`, or `null` when the engine has no times. */
+  wordTimes: number[] | null
 }
 
 export interface AudioFile {

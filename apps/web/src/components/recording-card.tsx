@@ -1,6 +1,7 @@
 import type { Recording } from '@nightjar/shared/recordings'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { splitWords } from '@nightjar/shared/words'
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ApiError,
@@ -17,6 +18,14 @@ import { clockTime } from '../dates.ts'
 import { formatDuration } from '../format.ts'
 import { Dialog } from './dialog.tsx'
 import { Icon } from './icon.tsx'
+import {
+  FollowPill,
+  TimedWords,
+  bubbleLabel,
+  usePlaybackView,
+  useWordBubble,
+  type WordMarker,
+} from './playback.tsx'
 import { useErrorText } from './use-error-text.ts'
 
 const isBusy = (recording: Recording) =>
@@ -66,6 +75,7 @@ function RecordingMenu({ recording, onAgain }: { recording: Recording; onAgain: 
   const menu = useRef<HTMLDivElement>(null)
   const item = useRef<HTMLButtonElement>(null)
   const hintId = useId()
+  const timingsId = useId()
   const availabilityData = useQuery({ ...transcriptionAvailabilityQuery, enabled: open }).data
   const availability = availabilityData?.state
 
@@ -97,6 +107,7 @@ function RecordingMenu({ recording, onAgain }: { recording: Recording; onAgain: 
   }
 
   const loading = availability === undefined
+  const timings = recording.transcript !== null && recording.transcript.wordTimes === null
   const hint =
     availability === 'off'
       ? t('recording.againOff')
@@ -153,7 +164,7 @@ function RecordingMenu({ recording, onAgain }: { recording: Recording; onAgain: 
             role="menuitem"
             className="mi"
             aria-disabled={hint || loading ? true : undefined}
-            aria-describedby={hint ? hintId : undefined}
+            aria-describedby={hint ? hintId : timings ? timingsId : undefined}
             onClick={() => {
               if (hint || loading) return
               close()
@@ -164,6 +175,11 @@ function RecordingMenu({ recording, onAgain }: { recording: Recording; onAgain: 
             <span>
               <span className="ml">{t('recording.transcribeAgain')}</span>
               {hint ? <small id={hintId}>{hint}</small> : null}
+              {timings ? (
+                <small id={timingsId} aria-hidden="true">
+                  {t('recording.againAddsTimings')}
+                </small>
+              ) : null}
             </span>
           </button>
           <a
@@ -187,9 +203,16 @@ function RecordingMenu({ recording, onAgain }: { recording: Recording; onAgain: 
   )
 }
 
-function Player({ recording, menu }: { recording: Recording; menu: ReactNode }) {
+function Player({
+  recording,
+  menu,
+  audio,
+}: {
+  recording: Recording
+  menu: ReactNode
+  audio: RefObject<HTMLAudioElement | null>
+}) {
   const { t } = useTranslation()
-  const audio = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState(0)
   const length = recording.durationMs / 1000
@@ -251,7 +274,88 @@ function Player({ recording, menu }: { recording: Recording; menu: ReactNode }) 
   )
 }
 
-function Transcript({ recording, again }: { recording: Recording; again: TranscribeAgain }) {
+/** The transcript text. When the recording has word times its words can be tapped and the spoken one is marked. */
+function TranscriptText({
+  recording,
+  busy,
+  markerRef,
+  seek,
+}: {
+  recording: Recording
+  busy: boolean
+  markerRef: RefObject<WordMarker | null>
+  /** Jumps to a time in the recording, plays, and starts following the spoken word again. */
+  seek: (ms: number) => void
+}) {
+  const text = recording.transcript?.text ?? ''
+  const times = recording.transcript?.wordTimes ?? null
+  const timed = times !== null && times.length === splitWords(text).length * 2
+  const { bubble, hover, tap } = useWordBubble()
+  const className = `${busy ? 'tr old' : 'tr'}${timed ? ' timed' : ''}`
+  if (!timed) {
+    return (
+      <p className={className} data-testid="transcript">
+        {text}
+      </p>
+    )
+  }
+
+  const wordOf = (target: EventTarget) =>
+    target instanceof Element ? target.closest<HTMLElement>('[data-w]') : null
+
+  const anchorOf = (word: HTMLElement) => ({
+    ms: times[Number(word.dataset['w']) * 2] ?? 0,
+    left: word.offsetLeft + word.offsetWidth / 2,
+    top: word.offsetTop,
+  })
+  return (
+    <p
+      className={className}
+      data-testid="transcript"
+      onClick={(event) => {
+        const word = wordOf(event.target)
+        const selection = window.getSelection()
+        if (
+          !word ||
+          (selection &&
+            selection.toString() !== '' &&
+            event.currentTarget.contains(selection.anchorNode))
+        )
+          return
+        const anchor = anchorOf(word)
+        seek(anchor.ms)
+        tap(anchor)
+      }}
+      onMouseOver={(event) => {
+        if (!window.matchMedia('(hover: hover)').matches) return
+        const word = wordOf(event.target)
+        if (word) hover(anchorOf(word))
+      }}
+      onMouseLeave={() => {
+        hover(null)
+      }}
+    >
+      <TimedWords text={text} markerRef={markerRef} />
+      {bubble ? (
+        <span className="wbub" aria-hidden="true" style={{ left: bubble.left, top: bubble.top }}>
+          {bubbleLabel(bubble.ms)}
+        </span>
+      ) : null}
+    </p>
+  )
+}
+
+function Transcript({
+  recording,
+  again,
+  markerRef,
+  seek,
+}: {
+  recording: Recording
+  again: TranscribeAgain
+  markerRef: RefObject<WordMarker | null>
+  seek: (ms: number) => void
+}) {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const me = useQuery(meQuery).data
@@ -463,9 +567,7 @@ function Transcript({ recording, again }: { recording: Recording; again: Transcr
           </div>
         </div>
       ) : null}
-      <p className={busy ? 'tr old' : 'tr'} data-testid="transcript">
-        {transcript?.text}
-      </p>
+      <TranscriptText recording={recording} busy={busy} markerRef={markerRef} seek={seek} />
       {tags}
     </>
   )
@@ -475,9 +577,38 @@ export function RecordingCard({ recording }: { recording: Recording }) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   const again = useTranscribeAgain(recording)
+  const audio = useRef<HTMLAudioElement>(null)
+  const markerRef = useRef<WordMarker | null>(null)
+  const view = usePlaybackView({
+    audioRef: audio,
+    times: recording.transcript?.wordTimes ?? null,
+    markerRef,
+    textKey: recording.transcript?.text ?? '',
+  })
+
+  const seek = (ms: number) => {
+    const element = audio.current
+    if (!element) return
+    element.currentTime = ms / 1000
+    void element.play()
+    view.resume()
+  }
+
+  useEffect(() => {
+    const element = audio.current
+    const pauseOthers = (event: Event) => {
+      if (event.target !== element) element?.pause()
+    }
+    document.addEventListener('play', pauseOthers, true)
+    return () => {
+      document.removeEventListener('play', pauseOthers, true)
+    }
+  }, [])
+
   return (
     <div className="rcard" data-testid="recording-card">
       <Player
+        audio={audio}
         recording={recording}
         menu={<RecordingMenu recording={recording} onAgain={again.request} />}
       />
@@ -487,7 +618,10 @@ export function RecordingCard({ recording }: { recording: Recording }) {
           <span>{errorText(again.mutation.error)}</span>
         </div>
       ) : null}
-      <Transcript recording={recording} again={again} />
+      <Transcript recording={recording} again={again} markerRef={markerRef} seek={seek} />
+      {view.showPill ? (
+        <FollowPill label={t('playback.backToPlayback')} onClick={view.back} />
+      ) : null}
       {again.confirming ? (
         <Dialog
           role="alertdialog"

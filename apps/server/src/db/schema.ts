@@ -234,6 +234,8 @@ export const transcripts = pgTable(
     model: text('model').notNull(),
     language: text('language', { enum: ['hu', 'en'] }).notNull(),
     text: text('text').notNull(),
+    /** `[start0, end0, start1, end1, ...]` in ms, two per word of `text`. `null` means no timings. */
+    wordTimes: integer('word_times').array(),
     isUserEdited: boolean('is_user_edited').notNull().default(false),
     /** When the engine wrote the text. Hand edits do not change it. */
     transcribedAt: timestamp('transcribed_at', { withTimezone: true }).notNull().defaultNow(),
@@ -241,6 +243,24 @@ export const transcripts = pgTable(
     updatedAt: updatedAt(),
   },
   (table) => [index('transcripts_model_time_idx').on(table.model, table.transcribedAt)],
+)
+
+export const photos = pgTable(
+  'photos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => entries.id, { onDelete: 'cascade' }),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index('photos_entry_idx').on(table.entryId, table.createdAt, table.id)],
 )
 
 /** One row per provider that has a saved key. Instance-wide, like `instance_settings`. */

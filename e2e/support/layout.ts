@@ -30,6 +30,18 @@ function findLayoutProblems() {
     }
     return false
   }
+  /** A control marked `data-overlay` may sit on the corner of another one, like the × on a photo tile. */
+  const isBadgeOn = (badge: Element, base: Element) => {
+    if (!badge.hasAttribute('data-overlay')) return false
+    const a = badge.getBoundingClientRect()
+    const b = base.getBoundingClientRect()
+    return (
+      a.left >= b.left - 1 &&
+      a.right <= b.right + 1 &&
+      a.top >= b.top - 1 &&
+      a.bottom <= b.bottom + 1
+    )
+  }
   const insideFixed = (element: Element) => {
     for (let node: Element | null = element; node; node = node.parentElement) {
       const position = getComputedStyle(node).position
@@ -63,6 +75,7 @@ function findLayoutProblems() {
     for (const second of interactive.slice(index + 1)) {
       if (first.contains(second) || second.contains(first)) continue
       if (insideFixed(first) !== insideFixed(second)) continue
+      if (isBadgeOn(first, second) || isBadgeOn(second, first)) continue
       const a = first.getBoundingClientRect()
       const b = second.getBoundingClientRect()
       const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left)

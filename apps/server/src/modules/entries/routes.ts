@@ -13,11 +13,11 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type { Database } from '../../database.ts'
-import { entries, recordings } from '../../db/schema.ts'
+import { entries, photos, recordings } from '../../db/schema.ts'
 import { AppError } from '../../errors.ts'
 import { defaultJournalId, ownedJournal } from '../journals/owned.ts'
 import type { Logger } from '../../logger.ts'
-import type { Storage } from '../../storage.ts'
+import { photoKey, photoThumbKey, type Storage } from '../../storage.ts'
 import { pickFilters } from './filters.ts'
 import { decodeCursor } from './timeline.ts'
 import { listEntries } from './timeline-query.ts'
@@ -172,20 +172,34 @@ export function registerEntryRoutes(
   app.delete(`${entriesPath}/:id`, async (request, reply) => {
     const user = me(request)
     const id = entryId(request.params)
-    await db.transaction(async (tx) => {
+    const keys = await db.transaction(async (tx) => {
       const [row] = await tx
         .select({ id: entries.id })
         .from(entries)
         .where(ownedBy(user.id, id))
         .for('update')
       if (!row) throw new AppError(404, 'entry_not_found')
-      const files = await tx
+      const recordingFiles = await tx
         .select({ key: recordings.filePath })
         .from(recordings)
         .where(and(eq(recordings.entryId, id), eq(recordings.userId, user.id)))
-      for (const { key } of files) await storage.remove(key)
+      const photoIds = await tx
+        .select({ id: photos.id })
+        .from(photos)
+        .where(and(eq(photos.entryId, id), eq(photos.userId, user.id)))
       await tx.delete(entries).where(ownedBy(user.id, id))
+      return [
+        ...recordingFiles.map(({ key }) => key),
+        ...photoIds.flatMap((photo) => [
+          photoKey(user.id, photo.id),
+          photoThumbKey(user.id, photo.id),
+        ]),
+      ]
     })
+    const removals = await Promise.allSettled(keys.map((key) => storage.remove(key)))
+    if (removals.some((removal) => removal.status === 'rejected')) {
+      request.log.warn('entry file removal failed')
+    }
     return reply.code(204).send()
   })
 }

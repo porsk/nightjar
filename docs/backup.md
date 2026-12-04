@@ -8,7 +8,7 @@ form, so keep it somewhere only you can read. Run every command from the folder 
 | What | Where | Needed? |
 |---|---|---|
 | Database (entries, users, settings) | `db` service, `nightjar-db` volume | Yes |
-| Files (recordings; photos later) | `nightjar-data` volume, `/data` in the app. The files are in `media/` | Yes |
+| Files (recordings and photos) | `nightjar-data` volume, `/data` in the app. The files are in `media/` | Yes |
 | Transcription models | `nightjar-data` volume, `models/` | No, they download again |
 | Instance secret | `nightjar-data` volume, `secret.key`, or your `NIGHTJAR_SECRET_KEY` value | Yes, if you saved cloud provider API keys. Without it those keys must be entered again; nothing else is lost |
 

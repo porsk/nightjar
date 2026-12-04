@@ -98,7 +98,7 @@ describe('017-filters: the filter sheet and the list', () => {
     ...journalsRoute(),
   })
 
-  it('AC-10: the sheet has the date presets and fields, five moods and two switches, with only Any time selected', async () => {
+  it('AC-10: the sheet has the date presets and fields, five moods and three switches, with only Any time selected', async () => {
     stubApi({ ...base(), [list]: () => emptyPage() })
     const user = userEvent.setup()
     renderApp('/timeline')
@@ -123,7 +123,9 @@ describe('017-filters: the filter sheet and the list', () => {
     expect(switches.map((toggle) => toggle.getAttribute('aria-checked'))).toEqual([
       'false',
       'false',
+      'false',
     ])
+    expect(within(sheet).getByRole('switch', { name: 'Only with photos' })).toBeInTheDocument()
     expect(within(sheet).getByRole('switch', { name: 'Favourites only' })).toBeInTheDocument()
     expect(within(sheet).getByRole('switch', { name: 'Only with a recording' })).toBeInTheDocument()
   })
@@ -424,6 +426,8 @@ describe('017-filters: search', () => {
     snippet: 'the <mark>move</mark> is on',
     journalId: 'j1',
     isFavourite: false,
+    photoCount: 0,
+    firstPhotoId: null,
     ...overrides,
   })
 

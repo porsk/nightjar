@@ -6,6 +6,8 @@
     ".": "./src/index.ts",
     "./filters": "./src/filters.ts",
     "./journals": "./src/journals.ts",
+    "./photos": "./src/photos.ts",
+    "./words": "./src/words.ts",
     "./recordings": "./src/recordings.ts",
     "./search": "./src/search.ts"
   },

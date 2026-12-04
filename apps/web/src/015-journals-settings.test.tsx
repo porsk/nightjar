@@ -382,6 +382,7 @@ describe('015-journals: Settings > Journals', () => {
         isDefault: false,
         entryCount: 0,
         recordingCount: 0,
+        photoCount: 0,
       })
       const { dialog } = await openDelete('Work', data)
       expect(

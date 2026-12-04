@@ -28,6 +28,8 @@ export default defineConfig({
         'src/modules/events/routes.ts',
         'src/modules/recordings/routes.ts',
         'src/modules/search/routes.ts',
+        'src/modules/photos/routes.ts',
+        'src/modules/photos/summary.ts',
         'src/modules/users/routes.ts',
         'src/modules/users/orphan-media.ts',
         'src/modules/search/query.ts',

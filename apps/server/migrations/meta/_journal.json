@@ -113,6 +113,20 @@
       "when": 1795940084328,
       "tag": "0015_entry_favourite",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796368881484,
+      "tag": "0016_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796368885105,
+      "tag": "0017_word_times",
+      "breakpoints": true
     }
   ]
 }

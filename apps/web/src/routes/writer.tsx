@@ -1,18 +1,27 @@
 import { todayIn, type Entry, type Mood } from '@nightjar/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
-import { createEntry, deleteEntry, entryQuery, meQuery, updateEntry } from '../api.ts'
+import {
+  createEntry,
+  deleteEntry,
+  entryQuery,
+  entryRecordingsQuery,
+  meQuery,
+  updateEntry,
+} from '../api.ts'
 import { DateDialog } from '../components/date-dialog.tsx'
 import { DeleteDialog } from '../components/delete-dialog.tsx'
 import { Icon } from '../components/icon.tsx'
 import { JournalMark } from '../components/journal-mark.tsx'
 import { JournalOptions } from '../components/journal-options.tsx'
+import { PhotoSection } from '../components/photos.tsx'
 import { Panel } from '../components/panel.tsx'
 import { MoodPicker } from '../components/mood-picker.tsx'
 import { clockTime, dateLabel } from '../dates.ts'
 import { useJournals } from '../journals.ts'
+import { usePhotoQueue } from '../use-photo-queue.ts'
 import { EntryError } from './entry.tsx'
 
 const autosaveDelayMs = 1000
@@ -47,6 +56,7 @@ function Writer({ initial }: { initial: Entry | undefined }) {
   const journal = journals.journals.find((candidate) => candidate.id === journalId)
 
   const entryId = useRef(initial?.id)
+  const [currentId, setCurrentId] = useState(initial?.id)
   const latest = useRef({ text, day, mood })
   const journalRef = useRef(journalId)
   useEffect(() => {
@@ -60,13 +70,13 @@ function Writer({ initial }: { initial: Entry | undefined }) {
   const deleted = useRef(false)
   const leaving = useRef(false)
 
-  const persist = async (): Promise<boolean> => {
+  const persist = async (force = false): Promise<boolean> => {
     if (deleted.current) return true
     const draft = latest.current
     try {
       const id = entryId.current
       if (!id) {
-        if (draft.text === '') return true
+        if (draft.text === '' && !force) return true
         const created = await createEntry({
           bodyMd: draft.text,
           entryDate: draft.day,
@@ -74,6 +84,7 @@ function Writer({ initial }: { initial: Entry | undefined }) {
           ...(journalRef.current ? { journalId: journalRef.current } : {}),
         })
         entryId.current = created.id
+        setCurrentId(created.id)
         savedJournal.current = created.journalId
         queryClient.setQueryData(entryQuery(created.id).queryKey, created)
         if (mounted.current && !leaving.current)
@@ -103,10 +114,26 @@ function Writer({ initial }: { initial: Entry | undefined }) {
   }
 
   const save = () => {
-    const result = queue.current.then(persist)
+    const result = queue.current.then(() => persist())
     queue.current = result
     return result
   }
+
+  /** The id of the entry, made first (with no text if need be) when the first photo comes before any text. */
+  const ensureEntry = useCallback(async () => {
+    const result = queue.current.then(() => persist(true))
+    queue.current = result
+    if (!(await result) || !entryId.current) throw new Error('the entry could not be saved')
+    return entryId.current
+    // persist only reads refs and stable setters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const photoQueue = usePhotoQueue({ entryId: currentId, ensureEntry })
+  const recordingsOfEntry = useQuery({
+    ...entryRecordingsQuery(currentId ?? ''),
+    enabled: Boolean(currentId) && !isNew,
+  }).data
 
   useEffect(() => {
     mounted.current = true
@@ -126,12 +153,17 @@ function Writer({ initial }: { initial: Entry | undefined }) {
     else if (entryId.current) void save()
   }
 
+  /** Saves and goes to the entry. Photos that are still uploading carry on there. */
   const finish = async () => {
     clearTimeout(timer.current)
     leaving.current = true
     const done = await save()
     leaving.current = false
     if (!done) return
+    if (!entryId.current && photoQueue.queue.length > 0) {
+      // photos are waiting for an entry that has no text yet: make it, so they have somewhere to go
+      photoQueue.bind(await ensureEntry())
+    }
     await navigate(entryId.current ? `/entries/${entryId.current}` : '/', { replace: true })
   }
 
@@ -240,6 +272,7 @@ function Writer({ initial }: { initial: Entry | undefined }) {
         )}
         <span className="saved">{t('writer.markdownHint')}</span>
       </div>
+      <PhotoSection queue={photoQueue} variant="writer" />
       <section className="moodbox" aria-labelledby="writer-mood-label">
         <div className="mlab" id="writer-mood-label">
           {t('mood.label')} <span>{t('mood.optional')}</span>
@@ -283,6 +316,8 @@ function Writer({ initial }: { initial: Entry | undefined }) {
       ) : null}
       {dialog === 'delete' ? (
         <DeleteDialog
+          recordings={recordingsOfEntry?.length ?? 0}
+          photos={photoQueue.photos.length}
           onCancel={() => {
             setDialog(null)
           }}
