@@ -17,6 +17,25 @@ const evenTimes = (count: number) =>
 const words = text.split(' ')
 
 test.beforeEach(async ({ context, page }) => {
+  // headless browsers differ in whether they play at all, so play is a stand-in and the tests move currentTime
+  await page.addInitScript(() => {
+    const paused = new WeakMap<object, boolean>()
+    Object.defineProperty(HTMLMediaElement.prototype, 'paused', {
+      get(this: HTMLMediaElement) {
+        return paused.get(this) ?? true
+      },
+      configurable: true,
+    })
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      paused.set(this, false)
+      this.dispatchEvent(new Event('play'))
+      return Promise.resolve()
+    }
+    HTMLMediaElement.prototype.pause = function (this: HTMLMediaElement) {
+      paused.set(this, true)
+      this.dispatchEvent(new Event('pause'))
+    }
+  })
   await context.setExtraHTTPHeaders({ 'x-forwarded-for': uniqueIp() })
   await createAccount()
   await signInAs(page)
@@ -26,7 +45,9 @@ const audioAt = (page: Page, seconds: number, index = 0) =>
   page.evaluate(
     ([time, which]) => {
       const audio = document.querySelectorAll('audio')[which as number]
-      if (audio) audio.currentTime = time as number
+      if (!audio) return
+      audio.currentTime = time as number
+      audio.dispatchEvent(new Event('seeked'))
     },
     [seconds, index],
   )
@@ -107,24 +128,6 @@ test.describe('019-word-playback: word highlight', () => {
     page,
   }) => {
     test.skip(test.info().project.name.includes('mobile'), 'a mouse wheel needs a desktop browser')
-    await page.addInitScript(() => {
-      const paused = new WeakMap<object, boolean>()
-      Object.defineProperty(HTMLMediaElement.prototype, 'paused', {
-        get(this: HTMLMediaElement) {
-          return paused.get(this) ?? true
-        },
-        configurable: true,
-      })
-      HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-        paused.set(this, false)
-        this.dispatchEvent(new Event('play'))
-        return Promise.resolve()
-      }
-      HTMLMediaElement.prototype.pause = function (this: HTMLMediaElement) {
-        paused.set(this, true)
-        this.dispatchEvent(new Event('pause'))
-      }
-    })
     const long = Array.from({ length: 2000 }, (_, index) => `word${String(index)}`).join(' ')
     await page.goto(`/entries/${await seeded(long, evenTimes(2000))}`)
     await page.getByRole('button', { name: 'Play' }).click()

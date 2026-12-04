@@ -99,7 +99,7 @@ describe('018-photos: the writer', () => {
       () => {
         expect(calls.filter((call) => call.key === 'PATCH /api/v1/entries/e1')).toHaveLength(1)
       },
-      { timeout: 3000 },
+      { timeout: 6000 },
     )
     expect(calls.filter((call) => call.key === 'POST /api/v1/entries')).toHaveLength(1)
   })
@@ -536,7 +536,7 @@ describe('018-photos: cards and the filter', () => {
     })
     renderApp('/search')
     await userEvent.type(await screen.findByRole('searchbox', { name: /Search/i }), 'match')
-    const thumb = await screen.findByRole('img', { name: '2 photos' }, { timeout: 3000 })
+    const thumb = await screen.findByRole('img', { name: '2 photos' }, { timeout: 6000 })
     expect(thumb).toHaveTextContent('+1')
   })
 

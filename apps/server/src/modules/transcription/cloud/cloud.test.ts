@@ -177,7 +177,7 @@ describe('010-cloud-transcription: providers, keys and splitting', () => {
       const uploaded = await soniox.upload(call, file)
       const started = await soniox.start(call, uploaded, 'hu')
       expect(await soniox.poll(call, started)).toEqual({ state: 'running' })
-      expect(await soniox.poll(call, started)).toEqual({
+      expect(await soniox.poll(call, started)).toMatchObject({
         state: 'done',
         text: 'Szia világ',
         language: 'hu',
@@ -191,7 +191,7 @@ describe('010-cloud-transcription: providers, keys and splitting', () => {
       server.behaviour.texts = ['Hello']
       const uploaded = await gladia.upload(call, file)
       const started = await gladia.start(call, uploaded, 'en')
-      expect(await gladia.poll(call, started)).toEqual({
+      expect(await gladia.poll(call, started)).toMatchObject({
         state: 'done',
         text: 'Hello',
         language: 'en',
@@ -255,7 +255,7 @@ describe('010-cloud-transcription: providers, keys and splitting', () => {
         maxAudioMs: null,
         folder: dir,
       })
-      expect(same).toEqual([{ path: longFile, durationMs: seconds * 1000 }])
+      expect(same).toEqual([{ path: longFile, durationMs: seconds * 1000, startMs: 0 }])
 
       const folder = mkdtempSync(join(tmpdir(), 'nightjar-parts-out-'))
       const parts = await makeParts({

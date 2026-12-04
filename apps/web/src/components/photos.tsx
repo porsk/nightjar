@@ -49,11 +49,14 @@ export function AddPhotoButton({ queue }: { queue: PhotoQueue }) {
 function Viewer({
   photos,
   start,
+  opener,
   onDelete,
   onClose,
 }: {
   photos: Photo[]
   start: number
+  /** What had focus before, given back on close. Safari does not focus a button when it is tapped. */
+  opener: HTMLElement
   onDelete: (photo: Photo) => Promise<void>
   onClose: () => void
 }) {
@@ -82,12 +85,13 @@ function Viewer({
   }, [])
 
   useEffect(() => {
-    const opener = document.activeElement
     root.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus()
     return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+      if (opener.isConnected) opener.focus()
       else document.querySelector<HTMLElement>('[data-photo-add]')?.focus()
     }
+    // runs once, when the viewer opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -286,7 +290,7 @@ export function PhotoSection({
 }) {
   const { t } = useTranslation()
   const picker = usePicker(queue)
-  const [viewing, setViewing] = useState<number | null>(null)
+  const [viewing, setViewing] = useState<{ index: number; opener: HTMLElement } | null>(null)
   const { photos } = queue
   const hasTiles = photos.length > 0 || queue.queue.length > 0
   if (!hasTiles && variant === 'entry' && queue.messages.length === 0 && !queue.showLimit) {
@@ -309,8 +313,8 @@ export function PhotoSection({
               type="button"
               className="pt-open"
               aria-label={t('photos.open', { n: at + 1 })}
-              onClick={() => {
-                setViewing(at)
+              onClick={(event) => {
+                setViewing({ index: at, opener: event.currentTarget })
               }}
             >
               <Thumb photo={photo} />
@@ -407,7 +411,8 @@ export function PhotoSection({
       {viewing !== null ? (
         <Viewer
           photos={photos}
-          start={viewing}
+          start={viewing.index}
+          opener={viewing.opener}
           onDelete={(photo) => queue.remove(photo.id)}
           onClose={() => {
             setViewing(null)

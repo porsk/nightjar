@@ -268,7 +268,16 @@ describe('015-journals: journals API against a real Postgres', () => {
       ])
       expect(result.total).toBe(4)
       expect(Object.keys(result.journals[0] ?? {}).sort()).toEqual(
-        ['createdAt', 'emoji', 'entryCount', 'id', 'isDefault', 'name', 'recordingCount'].sort(),
+        [
+          'createdAt',
+          'emoji',
+          'entryCount',
+          'id',
+          'isDefault',
+          'name',
+          'photoCount',
+          'recordingCount',
+        ].sort(),
       )
       expect((await app.call(null, 'GET', journalsPath)).statusCode).toBe(401)
     })

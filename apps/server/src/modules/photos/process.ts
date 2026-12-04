@@ -61,12 +61,14 @@ export function createPhotoProcessor({ observe }: { observe: (seconds: number) =
           fit: 'inside' as const,
           withoutEnlargement: true,
         })
-        const [image] = await Promise.all([
+        const [image, thumb] = await Promise.allSettled([
           upright().resize(fit(maxLongSide)).jpeg({ quality: 85 }).toFile(imageOut),
           upright().resize(fit(thumbLongSide)).webp({ quality: 75 }).toFile(thumbOut),
         ])
+        if (image.status === 'rejected') throw image.reason
+        if (thumb.status === 'rejected') throw thumb.reason
         observe((performance.now() - startedAt) / 1000)
-        return { width: image.width, height: image.height, sizeBytes: image.size }
+        return { width: image.value.width, height: image.value.height, sizeBytes: image.value.size }
       } catch (error) {
         const message = error instanceof Error ? error.message : ''
         throw new PhotoDecodeError(/pixel limit/i.test(message))

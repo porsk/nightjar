@@ -24,6 +24,8 @@ describe('005-search: shared schemas', () => {
       snippet: 'a <mark>b</mark>',
       journalId: 'j1',
       isFavourite: false,
+      photoCount: 0,
+      firstPhotoId: null,
     }
     expect(searchMaxResults).toBe(50)
     expect(

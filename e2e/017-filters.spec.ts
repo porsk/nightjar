@@ -32,7 +32,7 @@ const openSheet = async (page: Page) => {
 }
 
 test.describe('017-filters: the sheet and the timeline', () => {
-  test('AC-10: the sheet shows the date, mood and the two switches with nothing selected but Any time', async ({
+  test('AC-10: the sheet shows the date, mood and the three switches with nothing selected but Any time', async ({
     page,
   }) => {
     await page.goto('/timeline')
@@ -46,7 +46,7 @@ test.describe('017-filters: the sheet and the timeline', () => {
     }
     await expect(sheet.getByRole('button', { name: 'From: not set' })).toBeVisible()
     await expect(sheet.getByRole('checkbox')).toHaveCount(5)
-    await expect(sheet.getByRole('switch')).toHaveCount(2)
+    await expect(sheet.getByRole('switch')).toHaveCount(3)
   })
 
   test('AC-12: This week and a recording show the count, apply it to the list and the URL, then × and Esc change nothing', async ({

@@ -57,6 +57,7 @@ test.describe('018-photos: photos in entries', () => {
     await page.addInitScript(() => {
       const sent: string[][] = []
       Object.assign(window, { sentParts: sent })
+      // eslint-disable-next-line @typescript-eslint/unbound-method
       const send = XMLHttpRequest.prototype.send
       XMLHttpRequest.prototype.send = function (body) {
         if (body instanceof FormData) {
@@ -129,7 +130,7 @@ test.describe('018-photos: photos in entries', () => {
     await page.getByRole('link', { name: 'Download' }).click()
     const download = await downloading
     expect(download.suggestedFilename()).toMatch(/^nightjar-\d{4}-\d\d-\d\d-\d{4}-2\.jpg$/)
-    const saved = readFileSync((await download.path()) ?? '')
+    const saved = readFileSync(await download.path())
     expect([...saved.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff])
   })
 

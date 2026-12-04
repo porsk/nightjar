@@ -18,6 +18,7 @@ export default defineConfig({
         'src/modules/journals/*.ts',
         'src/modules/events/*.ts',
         'src/modules/recordings/*.ts',
+        'src/modules/photos/*.ts',
         'src/modules/search/*.ts',
         'src/modules/transcription/*.ts',
         'src/modules/users/*.ts',
