@@ -1,7 +1,7 @@
 # Roadmap
 
-**Now:** 0.6.0 released (journals, favourites, filters; the admin picks a new user's language, which also names their default journal). Next milestone is 0.7 (photos, "has photos" filter, word-highlight playback S-11, D-89). 0.7 mockups approved (D-90) and specs 018 (photos, with the "has photos" filter) and 019 (word-highlight playback) written and approved on 2026-12-04.
-**Next:** 0.7.1 big uploads (spec 021 draft, mockup 024) waits for the owner's OK. Build specs 018 and 019 (Sonnet subagents, they can run in parallel; watch the migration numbers 0016 / 0017). Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Local dev machine has no ffmpeg right now, so the audio unit/API/e2e tests only run in CI until it is installed (`winget install Gyan.FFmpeg`). Local e2e runs in parallel (about 14 min); making the transcription tests parallel-safe is the next speed step. CI stays at one worker. Open: local-only flakes in model-manager.test.ts and /readyz db_down; a one-off CI Testcontainers port clash (rerun fixed it).
+**Now:** 0.7.1 (big uploads, spec 021) is built and verified on branch `feat/0.7.1`, waiting for review and merge. 0.6.0 released (journals, favourites, filters; the admin picks a new user's language, which also names their default journal). Next milestone is 0.7 (photos, "has photos" filter, word-highlight playback S-11, D-89). 0.7 mockups approved (D-90) and specs 018 (photos, with the "has photos" filter) and 019 (word-highlight playback) written and approved on 2026-12-04.
+**Next:** merge 0.7.1 and release it; then 0.8 Reflect. Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Local dev machine has no ffmpeg right now, so the audio unit/API/e2e tests only run in CI until it is installed (`winget install Gyan.FFmpeg`). Local e2e runs in parallel (about 14 min); making the transcription tests parallel-safe is the next speed step. CI stays at one worker. Open: local-only flakes in model-manager.test.ts and /readyz db_down; a one-off CI Testcontainers port clash (rerun fixed it).
 
 Legend: `[ ]` todo, `[~]` in progress, `[x]` done. Each milestone ends with something usable.
 
@@ -77,8 +77,8 @@ Mockups approved 2026-12-04 (`design/alkony/017-photos.html`, `018-playback.html
 - [x] 020 Calmer phone background glow (fixed horizon, D-101)
 
 ### 0.7.1 Big uploads
-Mockup `design/alkony/024-upload-resume.html` and spec 021 (draft) waiting for the owner. D-102 to D-108.
-- [ ] 021 Chunked, resumable audio upload (8 MiB parts, retries, resume after a reload by picking the file again, 24 h expiry; the recorder uses it too)
+Mockup `design/alkony/024-upload-resume.html` approved and spec 021 approved on 2026-12-04 (D-102 to D-110). Built.
+- [x] 021 Chunked, resumable audio upload (8 MiB parts, retries, resume after a reload by picking the file again, 24 h expiry; the recorder uses it too; the upload screen's default day comes from the recording time in the file)
 
 ### 0.8 Reflect
 - [ ] Calendar + gentle stats (mood over time)

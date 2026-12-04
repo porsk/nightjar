@@ -1,6 +1,6 @@
 # 021 Chunked, resumable audio upload
 
-Status: draft
+Status: done
 Milestone: 0.7.1
 
 ## Why
@@ -23,6 +23,7 @@ In (mockup: `design/alkony/024-upload-resume.html`, screens `big`, `uploading`, 
 - **Resume after a reload** by picking the same file again (D-105).
 - **Unfinished uploads expire** 24 hours after they were created (D-106).
 - The upload screen shows the progress in MB; otherwise it stays as it is today.
+- **Better default day** (D-110): the upload screen proposes the day from the recording time stored in the file (mp4/m4a `mvhd` creation time, then the `©day` tag), then a date in the file name, then the last-modified time. The user can still change it.
 
 Out (not now): tus; parallel parts; part checksums; resuming after a reload without picking the file again (a copy
 of the file in IndexedDB, or the File System Access API); the recorder resuming after a reload (the recording lives
@@ -274,6 +275,10 @@ Upload screen (web)
 Recorder (web)
 - **AC-28** Given a recording stopped with "Leállítás", then it is uploaded with create, parts and complete and the entry page opens (spec 003 AC-3 still passes); given its first part fails once, it is sent again by itself with the retry line showing; given the tries run out, then "Újrapróbálás" (spec 003 AC-6) sends only the missing parts of the same upload, with no second create, and starts a new upload if the old one answers 404.
 
+Default day (web)
+- **AC-30** Given an mp4/m4a file, then the recording time is read from the `mvhd` box (version 0 or 1, seconds since 1904) with only the header bytes and the `moov` box read, whether `moov` is at the start or the end; a `©day` tag is used when `mvhd` has no plausible time; 0, the 1904 epoch, a time before 2000 and a time in the future are ignored; other formats give nothing; a file name with `20261120_101500`, `2026-11-20 10.15.00` or `Recording_20261120` gives that day only when it is a real day that is not in the future; the day is the calendar day in the user's time zone (23:30 UTC is the next day in Budapest).
+- **AC-31** Given a file picked on the upload screen, then the day is taken from the file name when the file has no recording time, and from the last-modified time when it has neither; the user can still change it with the date dialog.
+
 Look and access
 - **AC-29** Given the upload screen states `big`, `uploading`, `retrying`, `cutoff`, `resume`, `wrongfile`, `finishing`, `toolarge`, `toolong`, `expired` and the recorder retrying, in `hu`, and `resume` in `en`, at 390 and 1280, light and dark, then axe reports no violations and the layout checks pass ("Fájl kiválasztása és folytatás" fits at 390); the retry and finishing lines are `role="status"` and the errors `role="alert"`.
 
@@ -313,7 +318,9 @@ API tests build the app with `uploadPartBytes` 64 KiB unless the AC needs the re
 | AC-26 | | finishing state | | route aborts complete once | entry count checked through the API |
 | AC-27 | | sign-out clears; throwing storage | | | `localStorage` stubbed to throw |
 | AC-28 | | recorder retry, resume with the same id, 404 starts over | | fake mic → entry page (existing spec 003 tests) | |
-| AC-29 | | | | axe + `expectLayout` per state | states reached with `page.route` holds; parallel-safe |
+| AC-29 | | | | axe + `expectLayout` per state | states reached with `page.route` holds and `page.clock`; parallel-safe. The recorder retry state is covered by the component test of AC-28 only |
+| AC-30 | m4a fixtures built in the test (moov first and last, versions 0 and 1), implausible values, file name patterns, time zone edge | | | | `src/021-upload-date.test.ts` |
+| AC-31 | | name wins over last-modified, user can change it | | | `src/021-upload-screen.test.tsx` |
 
 Also covered: both languages for every new string (i18n completeness test), a 1-byte file (one part), a file of
 exactly 8 MiB (one part) and 8 MiB + 1 (two parts), and the spec 003 AC-8 / AC-9 tests moved to the new path.

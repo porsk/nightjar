@@ -101,6 +101,8 @@ cheaper model (Sonnet) with the spec as the brief, then reviewed.
 
 ### Test layout and conventions
 
+- **Uploads in tests:** the API harness `upload(user, fields, file)` in `apps/server/test/support/voice-harness.ts` runs create, every part and complete, and answers the first refusal or the complete answer. The test app uses 64 KiB parts (`uploadPartBytes`) unless a test passes the real 8 MiB. Web unit tests answer upload routes with `uploadRoutes()` and parts through the XHR fake (`answerPart`); retry timing is tested with fake timers in `src/021-upload-client.test.ts`. E2E helpers for big files are in `e2e/support/uploads.ts`.
+
 | Layer | Where | Run with |
 |---|---|---|
 | Unit | `src/**/*.test.ts(x)` next to the code, in `packages/shared`, `apps/server`, `apps/web` (jsdom + Testing Library) | `pnpm test` (per-workspace coverage gate: 90% / 90% / 80% lines) |
