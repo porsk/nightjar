@@ -1,7 +1,7 @@
 # Roadmap
 
-**Now:** 0.6.0 released (journals, favourites, filters; the admin picks a new user's language, which also names their default journal). Next milestone is 0.7 (photos, "has photos" filter, word-highlight playback S-11, D-89). 0.7 research and mockups are ready for review (`docs/research/0.7-photos-and-word-timing.md`, `design/alkony/017-photos.html`, `018-playback.html`).
-**Next:** owner answers the 0.7 mockup questions (Q1 to Q8 in `decisions.md`), then specs. Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Local dev machine has no ffmpeg right now, so the audio unit/API/e2e tests only run in CI until it is installed (`winget install Gyan.FFmpeg`). Local e2e runs in parallel (about 14 min); making the transcription tests parallel-safe is the next speed step. CI stays at one worker. Open: local-only flakes in model-manager.test.ts and /readyz db_down; a one-off CI Testcontainers port clash (rerun fixed it).
+**Now:** 0.6.0 released (journals, favourites, filters; the admin picks a new user's language, which also names their default journal). Next milestone is 0.7 (photos, "has photos" filter, word-highlight playback S-11, D-89). 0.7 mockups approved (D-90) and specs 018 (photos, with the "has photos" filter) and 019 (word-highlight playback) written and approved on 2026-12-04.
+**Next:** build specs 018 and 019 (Sonnet subagents, they can run in parallel; watch the migration numbers 0016 / 0017). Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Local dev machine has no ffmpeg right now, so the audio unit/API/e2e tests only run in CI until it is installed (`winget install Gyan.FFmpeg`). Local e2e runs in parallel (about 14 min); making the transcription tests parallel-safe is the next speed step. CI stays at one worker. Open: local-only flakes in model-manager.test.ts and /readyz db_down; a one-off CI Testcontainers port clash (rerun fixed it).
 
 Legend: `[ ]` todo, `[~]` in progress, `[x]` done. Each milestone ends with something usable.
 
@@ -71,10 +71,9 @@ Mockups approved 2026-11-29 (`design/alkony/015-journals.html`, `016-filters.htm
 - [x] 017 Filters: journal, date range, mood, favourites, with a recording ("has photos" comes with 0.7)
 
 ### 0.7 Photos
-Mockups for review (`design/alkony/017-photos.html`, `018-playback.html`). Scope D-89.
-- [ ] Photos
-- [ ] Playback with word highlighting (S-11)
-- [ ] "Has photos" filter
+Mockups approved 2026-12-04 (`design/alkony/017-photos.html`, `018-playback.html`, D-90). Specs 018 and 019 approved 2026-12-04; build next. Scope D-89.
+- [ ] 018 Photos (upload, grid, viewer, cards, delete) and the "has photos" filter
+- [ ] 019 Playback with word highlighting (S-11)
 
 ### 0.8 Reflect
 - [ ] Calendar + gentle stats (mood over time)

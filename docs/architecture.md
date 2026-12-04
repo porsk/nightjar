@@ -96,10 +96,10 @@ journals       id, user_id, name, is_default, created_at
 entries        id, journal_id, entry_date (date), time_zone, title, body_md, language,
                mood (1-5), is_favourite, search_text, created_at, updated_at
 recordings     id, entry_id, file_path, mime_type, duration_ms, status, failure, created_at
-transcripts    id, recording_id, model (engine id), language, text, is_user_edited, transcribed_at, updated_at
+transcripts    id, recording_id, model (engine id), language, text, word_times, is_user_edited, transcribed_at, updated_at
 provider_secrets  provider_id, ciphertext (AES-256-GCM under the instance secret)     (spec 010, instance-wide)
 cloud_copies   id, provider_id, user_id, recording_id, vendor_ref (jsonb ids)         (copies not yet deleted at a vendor)
-photos         id, entry_id, file_path, thumb_path, taken_at, created_at
+photos         id, user_id, entry_id, width, height, size_bytes, created_at          (spec 018; files at media/<user>/photos/<id>.jpg + .thumb.webp)
 tags, entry_tags (entry_id, tag_id, source 'user'|'ai')
 prompts        id, user_id (null = built-in), text_hu, text_en
 suggestions    id, entry_id, provider, model, payload (jsonb), status, created_at
