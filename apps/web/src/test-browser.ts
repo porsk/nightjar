@@ -91,7 +91,8 @@ export class FakeXhr {
   responseText = ''
   method = ''
   url = ''
-  body: FormData | undefined
+  body: FormData | Blob | undefined
+  headers: Record<string, string> = {}
   aborted = false
 
   constructor() {
@@ -103,7 +104,11 @@ export class FakeXhr {
     this.url = url
   }
 
-  send(body: FormData) {
+  setRequestHeader(name: string, value: string) {
+    this.headers[name.toLowerCase()] = value
+  }
+
+  send(body: FormData | Blob) {
     this.body = body
   }
 
@@ -114,7 +119,7 @@ export class FakeXhr {
 
   respond(status: number, body: unknown) {
     this.status = status
-    this.responseText = JSON.stringify(body)
+    this.responseText = body === undefined ? '' : JSON.stringify(body)
     this.onload?.()
   }
 
@@ -132,6 +137,21 @@ export function installXhrFake() {
   vi.stubGlobal('XMLHttpRequest', FakeXhr)
   return FakeXhr
 }
+
+/** What `GET /api/v1/uploads/:id` and create answer. Parts are 1,000 bytes unless a test says otherwise. */
+export const uploadState = (overrides: object = {}) => ({
+  id: 'u1',
+  size: 3_200_000,
+  partSize: 8_388_608,
+  partCount: 1,
+  received: [] as number[],
+  status: 'receiving',
+  recordingId: null,
+  entryId: null,
+  error: null,
+  expiresAt: '2026-11-27T20:30:00.000Z',
+  ...overrides,
+})
 
 export const recording = (overrides: object = {}) => ({
   id: 'r1',

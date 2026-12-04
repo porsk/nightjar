@@ -13,7 +13,6 @@ import {
   type CreateUser,
   type Entry,
   type EntryFilters,
-  type EntryLanguage,
   type Me,
   type SettingsPatch,
   type SetupRequest,
@@ -49,6 +48,7 @@ import {
   type Photo,
 } from '@nightjar/shared/photos'
 import { searchResponseSchema, type SearchResponse } from '@nightjar/shared/search'
+import { clearPendingUploads } from './pending-upload.ts'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 export class ApiError extends Error {
@@ -62,7 +62,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(
+export async function request(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: object,
@@ -83,7 +83,7 @@ async function request(
   return json
 }
 
-const parse = <T>(schema: { parse: (value: unknown) => T }, value: unknown): T =>
+export const parse = <T>(schema: { parse: (value: unknown) => T }, value: unknown): T =>
   schema.parse(value)
 
 export const setupStatusQuery = queryOptions({
@@ -114,6 +114,7 @@ export const signIn = async (credentials: { username: string; password: string }
 }
 
 export const signOut = async () => {
+  clearPendingUploads()
   await request('POST', '/api/v1/auth/sign-out')
 }
 
@@ -310,57 +311,6 @@ export const retranscribeRecording = async (
 
 export const transcribeBacklog = async () => {
   await request('POST', '/api/v1/admin/transcription/backlog')
-}
-
-export interface RecordingUpload {
-  file: Blob
-  filename: string
-  language: EntryLanguage
-  /** Adds to this entry. Without it a new entry is made for `entryDate`. */
-  entryId?: string | undefined
-  entryDate?: string | undefined
-  /** The journal of a new entry. Not allowed with `entryId`. */
-  journalId?: string | undefined
-}
-
-/** Uploads with XMLHttpRequest because `fetch` cannot report upload progress. */
-export function uploadRecording(
-  upload: RecordingUpload,
-  options: { onProgress?: (fraction: number) => void; signal?: AbortSignal } = {},
-): Promise<Recording> {
-  return new Promise((resolve, reject) => {
-    const form = new FormData()
-    form.append('language', upload.language)
-    if (upload.entryId) form.append('entryId', upload.entryId)
-    if (upload.entryDate) form.append('entryDate', upload.entryDate)
-    if (upload.journalId) form.append('journalId', upload.journalId)
-    form.append('file', upload.file, upload.filename)
-
-    const xhr = new XMLHttpRequest()
-    xhr.open('POST', '/api/v1/recordings')
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) options.onProgress?.(event.loaded / event.total)
-    }
-    xhr.onerror = () => {
-      reject(new ApiError(0, 'network'))
-    }
-    xhr.onabort = () => {
-      reject(new DOMException('Upload cancelled', 'AbortError'))
-    }
-    xhr.onload = () => {
-      const json: unknown = xhr.responseText ? JSON.parse(xhr.responseText) : undefined
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(parse(recordingSchema, json))
-        return
-      }
-      const parsed = errorResponseSchema.safeParse(json)
-      reject(new ApiError(xhr.status, parsed.success ? parsed.data.error.code : 'unknown'))
-    }
-    options.signal?.addEventListener('abort', () => {
-      xhr.abort()
-    })
-    xhr.send(form)
-  })
 }
 
 export const entryPhotosQuery = (entryId: string) =>

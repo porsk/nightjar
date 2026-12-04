@@ -4,13 +4,14 @@ import i18n from 'i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../i18n/index.ts'
 import { FakeXhr, entryBody, installXhrFake, recording } from '../test-browser.ts'
-import { json, me, renderApp, stubApi } from '../test-utils.tsx'
+import { answerPart, apiError, json, me, renderApp, stubApi, uploadRoutes } from '../test-utils.tsx'
 
 const signedIn = {
   'GET /api/v1/setup': () => json({ needed: false }),
   'GET /api/v1/me': () => json(me),
   'GET /api/v1/entries/e1': () => json(entryBody),
   'GET /api/v1/entries/e1/recordings': () => json([recording()]),
+  ...uploadRoutes(),
 }
 
 class FakeAudio {
@@ -41,6 +42,7 @@ describe('003-voice-entries: upload screen', () => {
     await i18n.changeLanguage('en')
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-26T20:30:00Z'))
+    localStorage.clear()
     installXhrFake()
     vi.stubGlobal('Audio', FakeAudio)
     vi.stubGlobal(
@@ -83,8 +85,8 @@ describe('003-voice-entries: upload screen', () => {
     expect(await screen.findByText('hangjegyzet.m4a')).toBeInTheDocument()
   })
 
-  it('AC-8: uploading sends the language and day, shows progress, and Cancel aborts', async () => {
-    stubApi(signedIn)
+  it('AC-8: uploading sends the language and day, shows progress in MB, locks the fields, and Cancel aborts and deletes', async () => {
+    const calls = stubApi(signedIn)
     const user = userEvent.setup()
     renderApp('/upload')
     await screen.findByRole('heading', { name: 'Upload an audio file' })
@@ -92,22 +94,37 @@ describe('003-voice-entries: upload screen', () => {
     await user.click(screen.getByRole('radio', { name: 'Magyar' }))
 
     await user.click(screen.getByRole('button', { name: 'Upload' }))
-    expect(FakeXhr.instances).toHaveLength(1)
+    await waitFor(() => {
+      expect(FakeXhr.instances).toHaveLength(1)
+    })
+    expect(calls.find((call) => call.key === 'POST /api/v1/uploads')?.body).toEqual({
+      size: 3_200_000,
+      language: 'hu',
+      entryDate: '2026-11-20',
+    })
     const sent = FakeXhr.instances[0]
-    expect(sent?.body?.get('language')).toBe('hu')
-    expect(sent?.body?.get('entryDate')).toBe('2026-11-20')
-    expect(sent?.body?.get('entryId')).toBeNull()
+    expect(sent?.method).toBe('PUT')
+    expect(sent?.url).toBe('/api/v1/uploads/u1/parts/0')
 
     act(() => {
-      sent?.progress(64, 100)
+      sent?.progress(1_600_000, 3_200_000)
     })
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '64')
-    expect(screen.getByText('Uploading: 64%')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
+    expect(screen.getByText('Uploading: 1.6 MB / 3.2 MB · 50%')).toBeInTheDocument()
+    expect(
+      screen.getByText('If the connection drops, we carry on where it stopped.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('button', { name: 'Friday, November 20, 2026' })).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(sent?.aborted).toBe(true)
+    await waitFor(() => {
+      expect(calls.some((call) => call.key === 'DELETE /api/v1/uploads/u1')).toBe(true)
+    })
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Upload' })).toBeInTheDocument()
+    expect(localStorage.getItem('nightjar.upload.u1')).toBeNull()
   })
 
   it('AC-8: a finished upload opens the new entry', async () => {
@@ -117,17 +134,14 @@ describe('003-voice-entries: upload screen', () => {
     await screen.findByRole('heading', { name: 'Upload an audio file' })
     await user.upload(picker() as HTMLInputElement, memo())
     await user.click(screen.getByRole('button', { name: 'Upload' }))
-
-    await act(async () => {
-      FakeXhr.instances[0]?.respond(201, recording())
-      await Promise.resolve()
-    })
+    await answerPart(0)
 
     expect(await screen.findByTestId('recording-card')).toBeInTheDocument()
+    expect(localStorage.getItem('nightjar.upload.u1')).toBeNull()
   })
 
   it('AC-8: from an entry the recording is added to it and no day is asked', async () => {
-    stubApi(signedIn)
+    const calls = stubApi(signedIn)
     const user = userEvent.setup()
     renderApp('/upload?entry=e1')
     await screen.findByRole('heading', { name: 'Upload an audio file' })
@@ -136,22 +150,27 @@ describe('003-voice-entries: upload screen', () => {
 
     expect(screen.queryByText('Which day is it about?')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Upload' }))
-    expect(FakeXhr.instances[0]?.body?.get('entryId')).toBe('e1')
-    expect(FakeXhr.instances[0]?.body?.get('entryDate')).toBeNull()
+    await waitFor(() => {
+      expect(FakeXhr.instances).toHaveLength(1)
+    })
+    expect(calls.find((call) => call.key === 'POST /api/v1/uploads')?.body).toEqual({
+      size: 3_200_000,
+      language: 'en',
+      entryId: 'e1',
+    })
   })
 
   it('AC-9: a refused file shows what is wrong and can be tried again', async () => {
-    stubApi(signedIn)
+    stubApi({
+      ...signedIn,
+      'POST /api/v1/uploads/u1/complete': () => apiError(415, 'unsupported_audio'),
+    })
     const user = userEvent.setup()
     renderApp('/upload')
     await screen.findByRole('heading', { name: 'Upload an audio file' })
     await user.upload(picker() as HTMLInputElement, memo())
     await user.click(screen.getByRole('button', { name: 'Upload' }))
-
-    await act(async () => {
-      FakeXhr.instances[0]?.respond(415, { error: { code: 'unsupported_audio', message: 'x' } })
-      await Promise.resolve()
-    })
+    await answerPart(0)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "This file isn't a supported audio format.",
@@ -161,18 +180,16 @@ describe('003-voice-entries: upload screen', () => {
     })
   })
 
-  it('AC-9: a file that is too large shows the size limit', async () => {
-    stubApi(signedIn)
+  it('AC-9: a file that is too large for the server shows the size limit', async () => {
+    stubApi({
+      ...signedIn,
+      'POST /api/v1/uploads': () => apiError(413, 'file_too_large'),
+    })
     const user = userEvent.setup()
     renderApp('/upload')
     await screen.findByRole('heading', { name: 'Upload an audio file' })
     await user.upload(picker() as HTMLInputElement, memo())
     await user.click(screen.getByRole('button', { name: 'Upload' }))
-
-    await act(async () => {
-      FakeXhr.instances[0]?.respond(413, { error: { code: 'file_too_large', message: 'x' } })
-      await Promise.resolve()
-    })
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The file is too large (200 MB max).',
