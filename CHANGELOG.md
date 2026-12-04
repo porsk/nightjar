@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/porsk/nightjar/compare/nightjar-v0.6.0...nightjar-v0.7.0) (2026-12-04)
+
+
+### Features
+
+* photos, word-highlight playback and a calmer phone background ([#71](https://github.com/porsk/nightjar/issues/71)) ([0abbb00](https://github.com/porsk/nightjar/commit/0abbb003d35e9b19815515ce8b564cf200c8221a))
+
 ## [0.6.0](https://github.com/porsk/nightjar/compare/nightjar-v0.5.0...nightjar-v0.6.0) (2026-11-29)
 
 
