@@ -140,7 +140,7 @@ export function defineVoiceTests(language: 'hu' | 'en') {
       await expect(page.getByTestId('transcript')).toHaveText(fakeTexts[language], {
         timeout: 20_000,
       })
-      await expect(page.getByText(languageName, { exact: true })).toBeVisible()
+      await expect(page.locator('.tag').getByText(languageName, { exact: true })).toBeVisible()
       const [stored] = await readTranscripts()
       expect(stored).toMatchObject({ language, text: fakeTexts[language] })
     })
