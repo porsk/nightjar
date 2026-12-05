@@ -2,9 +2,27 @@
 const guardKey = 'nightjar.preloadReload'
 const guardMs = 30_000
 
+/** The file a failed load was about, from the error's message. */
+const chunkUrlOf = (error: unknown) =>
+  /\/assets\/[\w.-]+\.(?:js|css)/.exec(error instanceof Error ? error.message : '')?.[0]
+
 /**
- * A chunk of the app failed to load (typically after an update removed the old files while the tab was open):
- * reload once to get the new files. Answers whether it reloaded.
+ * A chunk that failed to load is "gone" when the server no longer has the file, which is what an update does to
+ * the old ones while a tab is still open. A load that was only cut short (the page is being left, a bad moment on
+ * the network) is not.
+ */
+export async function chunkIsGone(error: unknown, ask: typeof fetch = fetch) {
+  const url = chunkUrlOf(error)
+  if (!url) return false
+  try {
+    return (await ask(url, { cache: 'no-store' })).status === 404
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Reloads the page to get the new files, once in a while. Answers whether it reloaded.
  */
 export function reloadOnceOnPreloadError(
   storage: Pick<Storage, 'getItem' | 'setItem'>,

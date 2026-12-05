@@ -4,7 +4,7 @@ import i18n from 'i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './i18n/index.ts'
 import { timelineQuery } from './api.ts'
-import { reloadOnceOnPreloadError } from './preload-error.ts'
+import { chunkIsGone, reloadOnceOnPreloadError } from './preload-error.ts'
 import { createQueryClient } from './query-client.ts'
 import { apiError, json, me, renderApp, stubApi } from './test-utils.tsx'
 import { pageOf, timelineItem } from './test-journals.ts'
@@ -118,6 +118,17 @@ describe('023-performance: a chunk that fails to load', () => {
     expect(reload).toHaveBeenCalledTimes(1)
     expect(reloadOnceOnPreloadError(storage, reload, 1_040_000)).toBe(true)
     expect(reload).toHaveBeenCalledTimes(2)
+  })
+
+  it('AC-25: only a file the server no longer has counts as a lost chunk', async () => {
+    const error = new Error(
+      'Failed to fetch dynamically imported module: https://x.test/assets/settings-abc.js',
+    )
+    const answer = (status: number) => () => Promise.resolve(new Response(null, { status }))
+    expect(await chunkIsGone(error, answer(404) as typeof fetch)).toBe(true)
+    expect(await chunkIsGone(error, answer(200) as typeof fetch)).toBe(false)
+    expect(await chunkIsGone(error, () => Promise.reject(new Error('offline')))).toBe(false)
+    expect(await chunkIsGone(new Error('something else'))).toBe(false)
   })
 
   it('AC-25: without usable storage it does not reload', () => {

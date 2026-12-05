@@ -9,22 +9,23 @@ import './styles.css'
 import './voice.css'
 import './photos.css'
 import { App } from './app.tsx'
-import { reloadOnceOnPreloadError } from './preload-error.ts'
+import { chunkIsGone, reloadOnceOnPreloadError } from './preload-error.ts'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')
 
 registerSW({ immediate: true })
 
-// A chunk that fails to load is usually one an update removed. A page that is just being left aborts its own
-// downloads too, so the reload waits a moment: a page that is going away is gone by then.
+// A chunk that fails to load is usually one an update removed: check that the file is really gone, then reload once.
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault()
-  setTimeout(() => {
-    reloadOnceOnPreloadError(sessionStorage, () => {
-      location.reload()
-    })
-  }, 1000)
+  void chunkIsGone((event as Event & { payload?: unknown }).payload).then((gone) => {
+    if (gone) {
+      reloadOnceOnPreloadError(sessionStorage, () => {
+        location.reload()
+      })
+    }
+  })
 })
 
 await firstLanguageLoaded
