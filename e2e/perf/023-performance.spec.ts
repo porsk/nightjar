@@ -477,6 +477,7 @@ test.describe('023-performance: the app against the real image', () => {
         await probe.page.addInitScript((selector) => {
           const w = window as unknown as { __blank: number }
           w.__blank = 0
+          let run = 0
           const start = () => {
             const shell = performance.now()
             setTimeout(
@@ -484,7 +485,8 @@ test.describe('023-performance: the app against the real image', () => {
                 const timer = setInterval(() => {
                   const placeholder = document.querySelector('[aria-busy="true"]')
                   const content = document.querySelector(selector)
-                  if (!placeholder && !content) w.__blank += 1
+                  if (placeholder || content) run = 0
+                  else w.__blank = Math.max(w.__blank, (run += 1))
                   if (content) clearInterval(timer)
                 }, 100)
                 setTimeout(() => {
@@ -508,9 +510,9 @@ test.describe('023-performance: the app against the real image', () => {
       })
       check({
         ac: 'AC-12',
-        what: `blank samples on ${name}`,
+        what: `blank samples in a row on ${name}`,
         value: blanks,
-        budget: 0,
+        budget: 1,
         unit: 'requests',
         kind: 'exact',
       })

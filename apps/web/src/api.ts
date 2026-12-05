@@ -74,6 +74,10 @@ export async function request(
       ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
       : {}),
   })
+  return readAnswer(response)
+}
+
+async function readAnswer(response: Response) {
   const text = await response.text()
   const json: unknown = text ? JSON.parse(text) : undefined
   if (!response.ok) {
@@ -81,6 +85,14 @@ export async function request(
     throw new ApiError(response.status, parsed.success ? parsed.data.error.code : 'unknown')
   }
   return json
+}
+
+/** The answer of the `/me` request the page started before the app loaded, once. */
+async function takeEarlyMe() {
+  const holder = window as unknown as { __nightjarMe?: Promise<Response | undefined> }
+  const early = holder.__nightjarMe
+  delete holder.__nightjarMe
+  return early ? await early : undefined
 }
 
 export const parse = <T>(schema: { parse: (value: unknown) => T }, value: unknown): T =>
@@ -94,7 +106,13 @@ export const setupStatusQuery = queryOptions({
 
 export const meQuery = queryOptions({
   queryKey: ['me'],
-  queryFn: async (): Promise<Me> => parse(meResponseSchema, await request('GET', '/api/v1/me')),
+  queryFn: async (): Promise<Me> => {
+    const early = await takeEarlyMe()
+    return parse(
+      meResponseSchema,
+      early ? await readAnswer(early) : await request('GET', '/api/v1/me'),
+    )
+  },
   retry: false,
   staleTime: 60_000,
 })
