@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { greetingEn } from './support/accounts.ts'
+import { greetingEn, greetingHu } from './support/accounts.ts'
 import {
   account,
   createAccount,
@@ -26,13 +26,13 @@ const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024
 
 async function signIn(
   page: Page,
-  labels = { username: 'Username', password: 'Password', go: 'Sign in' },
+  labels = { username: 'Username', password: 'Password', go: 'Sign in', greeting: greetingEn },
 ) {
   await page.goto('/login')
   await page.getByLabel(labels.username).fill(account.username)
   await page.getByLabel(labels.password).fill(password)
   await page.getByRole('button', { name: labels.go }).click()
-  await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
+  await expect(page.getByRole('heading', { name: labels.greeting })).toBeVisible()
 }
 
 const timelineList = (page: Page) => page.getByRole('region', { name: /Timeline|Idővonal/ })
@@ -427,7 +427,12 @@ test.describe('004-timeline: Hungarian', () => {
 
   test('AC-2: day headings in Hungarian', async ({ page }) => {
     await createAccount('hu')
-    await signIn(page, { username: 'Felhasználónév', password: 'Jelszó', go: 'Belépés' })
+    await signIn(page, {
+      username: 'Felhasználónév',
+      password: 'Jelszó',
+      go: 'Belépés',
+      greeting: greetingHu,
+    })
     for (const day of ['2026-11-26', '2026-11-25', '2026-11-23', '2025-12-05']) {
       await seedTimelineEntry({
         bodyMd: `on ${day}`,

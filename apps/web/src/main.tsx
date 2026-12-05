@@ -16,13 +16,15 @@ if (!root) throw new Error('Missing #root element')
 
 registerSW({ immediate: true })
 
+// A chunk that fails to load is usually one an update removed. A page that is just being left aborts its own
+// downloads too, so the reload waits a moment: a page that is going away is gone by then.
 window.addEventListener('vite:preloadError', (event) => {
-  if (
+  event.preventDefault()
+  setTimeout(() => {
     reloadOnceOnPreloadError(sessionStorage, () => {
       location.reload()
     })
-  )
-    event.preventDefault()
+  }, 1000)
 })
 
 await firstLanguageLoaded
