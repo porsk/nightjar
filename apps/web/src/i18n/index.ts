@@ -26,11 +26,14 @@ export async function setLanguage(language: Language) {
 const first = browserLanguage()
 
 await i18n.use(initReactI18next).init({
-  resources: { [first]: { translation: await catalogues[first]() } },
+  resources: {},
   lng: first,
   fallbackLng: false,
   interpolation: { escapeValue: false },
 })
+
+/** The browser's own language, loading from the moment this module runs. The app renders once it has arrived. */
+export const firstLanguageLoaded = loadLanguage(first)
 
 i18n.on('languageChanged', (language) => {
   document.documentElement.lang = language

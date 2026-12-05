@@ -1,6 +1,6 @@
 import { todayIn, type EntryFilters, type Language } from '@nightjar/shared'
 import { useInfiniteQuery, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isJournalGone, meQuery, prefetchEntry, timelineQuery } from '../api.ts'
 import { dayHeading } from '../dates.ts'
@@ -13,6 +13,10 @@ import { Icon } from './icon.tsx'
 import { Skeleton } from './loading.tsx'
 import { TimelineSkeleton } from './skeletons.tsx'
 import { ErrorNotice } from './error-notice.tsx'
+
+/** Cards drawn at first, and added per step after that. */
+const firstDraw = 12
+const drawStep = 40
 
 interface TimelineListProps {
   /** `card` on its own screen, `row` beside the reading pane. */
@@ -42,7 +46,22 @@ export function TimelineList({
   })
   const timeline = useInfiniteQuery(options)
   const { hasNextPage, isFetchingNextPage, isPending, fetchNextPage } = timeline
-  const items = timeline.data?.pages.flatMap((page) => page.items) ?? []
+  const allItems = useMemo(
+    () => timeline.data?.pages.flatMap((page) => page.items) ?? [],
+    [timeline.data],
+  )
+  // a long list is drawn in steps, so opening the screen never blocks on hundreds of cards at once
+  const [limit, setLimit] = useState(firstDraw)
+  const items = useMemo(() => allItems.slice(0, limit), [allItems, limit])
+  useEffect(() => {
+    if (limit >= allItems.length) return undefined
+    const timer = setTimeout(() => {
+      setLimit(limit + drawStep)
+    }, 0)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [limit, allItems.length])
   const end = useRef<HTMLDivElement>(null)
   const total = timeline.data?.pages[0]?.total
   const journalGone = isJournalGone(timeline.error)
@@ -68,11 +87,21 @@ export function TimelineList({
     [queryClient, variant],
   )
 
+  const wanted = useRef<number>(undefined)
   useLayoutEffect(() => {
-    if (!restoreScroll || isPending) return
-    const position = takeScroll()
-    if (position > 0) window.scrollTo(0, position)
-  }, [restoreScroll, isPending])
+    if (!restoreScroll || isPending || items.length === 0) return
+    wanted.current ??= takeScroll()
+    const position = wanted.current
+    if (position <= 0) return
+    // scroll as soon as the part drawn so far is tall enough
+    if (
+      items.length === allItems.length ||
+      document.documentElement.scrollHeight >= position + window.innerHeight
+    ) {
+      window.scrollTo(0, position)
+      wanted.current = 0
+    }
+  }, [restoreScroll, isPending, items.length, allItems.length])
 
   useEffect(() => {
     const element = end.current
@@ -89,7 +118,7 @@ export function TimelineList({
   if (timeline.isError && !journalGone) return <ErrorNotice />
 
   const countLine =
-    filtered && typeof total === 'number' && items.length > 0 ? (
+    filtered && typeof total === 'number' && allItems.length > 0 ? (
       <p className="count" role="status">
         {t('filters.count', { count: total })}
       </p>
@@ -115,7 +144,7 @@ export function TimelineList({
           />
         </Fragment>
       ))}
-      {!isPending && !journalGone && items.length === 0 ? (
+      {!isPending && !journalGone && allItems.length === 0 ? (
         filtered && filters ? (
           <EmptyResults filters={filters} />
         ) : (

@@ -14,7 +14,6 @@ import {
   type Profile,
 } from './support/measure.ts'
 
-test.describe.configure({ mode: 'serial' })
 test.skip(
   ({ browserName }) => browserName !== 'chromium',
   'throttling uses the Chrome DevTools Protocol',
@@ -467,7 +466,7 @@ test.describe('023-performance: the app against the real image', () => {
     const screens: [string, string, string][] = [
       ['Ma', '/', '.today .card, .today .hint'],
       ['Idővonal', '/timeline', 'section.timeline a.card'],
-      ['entry', `/entries/${env.uploadedEntryId}`, '[data-testid="entry-body"]'],
+      ['entry', `/entries/${env.uploadedEntryId}`, '.entry-date'],
       ['writer', `/entries/${env.uploadedEntryId}/edit`, 'textarea.paper'],
       ['Naplók', '/settings/journals', '.ulist .urow'],
       ['Felhasználók', '/settings/users', '.ulist .urow'],

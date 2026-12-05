@@ -65,7 +65,8 @@ function SignedOutRoutes() {
 
 export function App() {
   const { t, i18n } = useTranslation()
-  const me = useQuery(meQuery)
+  // asked for already when the app started: a 401 is not asked again just because this mounts
+  const me = useQuery({ ...meQuery, retryOnMount: false })
 
   // the first screen waits for the catalogue of the user's language, so it never shows another one first
   const wanted = me.data?.uiLanguage
