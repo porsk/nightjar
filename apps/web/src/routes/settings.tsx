@@ -7,6 +7,7 @@ import {
   type Me,
   type Theme,
 } from '@nightjar/shared'
+import { BusyButton } from '../components/busy-button.tsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -354,10 +355,15 @@ function PasswordForm() {
             </div>
           ) : null}
           <div className="actions">
-            <button type="submit" className="btn" disabled={busy}>
-              <Icon name="lock" />
+            <BusyButton
+              type="submit"
+              className="btn"
+              busy={busy}
+              busyLabel={t('busy.saving')}
+              icon={<Icon name="lock" />}
+            >
               {t('settings.password.submit')}
-            </button>
+            </BusyButton>
           </div>
           {done ? (
             <p className="okmsg" role="status">

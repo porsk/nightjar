@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BusyButton } from './busy-button.tsx'
 import { useTranslation } from 'react-i18next'
 import { monthTitle, weekdayNames } from '../dates.ts'
 import { Dialog } from './dialog.tsx'
@@ -9,6 +10,8 @@ interface DateDialogProps {
   today: string
   onConfirm: (day: string) => void
   onCancel: () => void
+  /** True while the chosen day is being saved. */
+  busy?: boolean
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -27,7 +30,7 @@ const daysIn = (month: string) => {
 /** Weekday of the first of the month, counting Monday as 1. */
 const firstColumn = (month: string) => ((new Date(`${month}-01T00:00:00Z`).getUTCDay() + 6) % 7) + 1
 
-export function DateDialog({ value, today, onConfirm, onCancel }: DateDialogProps) {
+export function DateDialog({ value, today, onConfirm, onCancel, busy = false }: DateDialogProps) {
   const { t, i18n } = useTranslation()
   const [selected, setSelected] = useState(value)
   const [month, setMonth] = useState(value.slice(0, 7))
@@ -89,15 +92,16 @@ export function DateDialog({ value, today, onConfirm, onCancel }: DateDialogProp
         </div>
       </div>
       <div className="actions">
-        <button
-          type="button"
+        <BusyButton
           className="btn block"
+          busy={busy}
+          busyLabel={t('busy.saving')}
           onClick={() => {
             onConfirm(selected)
           }}
         >
           {t('writer.done')}
-        </button>
+        </BusyButton>
         <button type="button" className="btn line block" onClick={onCancel}>
           {t('common.cancel')}
         </button>

@@ -53,19 +53,24 @@ export function Skeleton({
   when,
   children,
   className,
+  quiet = false,
 }: {
   when: boolean
   children: ReactNode
   className?: string
+  /** Leave out the hidden "Loading…" because the screen already has a status of its own. */
+  quiet?: boolean
 }) {
   const { t } = useTranslation()
   const late = useDelayed(when)
   if (!late) return null
   return (
     <div className={className ? `skel ${className}` : 'skel'} aria-busy="true">
-      <span className="visually-hidden" role="status">
-        {t('common.loading')}
-      </span>
+      {quiet ? null : (
+        <span className="visually-hidden" role="status">
+          {t('common.loading')}
+        </span>
+      )}
       {children}
     </div>
   )

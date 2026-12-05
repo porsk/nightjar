@@ -12,7 +12,16 @@ import {
   microphone,
   recording,
 } from '../test-browser.ts'
-import { answerPart, apiError, json, me, renderApp, stubApi, uploadRoutes } from '../test-utils.tsx'
+import {
+  answerPart,
+  apiError,
+  greeting,
+  json,
+  me,
+  renderApp,
+  stubApi,
+  uploadRoutes,
+} from '../test-utils.tsx'
 
 const signedIn = {
   'GET /api/v1/setup': () => json({ needed: false }),
@@ -195,7 +204,7 @@ describe('003-voice-entries: recorder', () => {
     await user.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Discard' }),
     )
-    expect(await screen.findByRole('heading', { name: /on your mind/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: greeting })).toBeInTheDocument()
     expect(FakeXhr.instances).toHaveLength(0)
     expect(fakes.track.stop).toHaveBeenCalled()
     expect(FakeMediaRecorder.instances[0]?.state).toBe('inactive')
@@ -214,7 +223,7 @@ describe('003-voice-entries: recorder', () => {
       expect(FakeMediaRecorder.instances).toHaveLength(0)
       expect(screen.queryByRole('timer')).not.toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Back' }))
-      expect(await screen.findByRole('heading', { name: /on your mind/ })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: greeting })).toBeInTheDocument()
     })
   }
 

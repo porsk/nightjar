@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { ApiError, meQuery, setupStatusQuery } from './api.ts'
 import { setLanguage } from './i18n/index.ts'
+import { StartScreen } from './components/start-screen.tsx'
 import { Shell } from './components/shell.tsx'
 import { EntryPage } from './routes/entry.tsx'
 import { HomePage } from './routes/home.tsx'
@@ -74,7 +75,7 @@ export function App() {
   }, [wanted])
   useTheme(me.data?.theme)
 
-  if (me.isPending || (!booted && !matches)) return null
+  if (me.isPending || (!booted && !matches)) return <StartScreen />
   if (!me.data) {
     if (me.error instanceof ApiError && me.error.status === 401) return <SignedOutRoutes />
     return <ErrorNotice bare />

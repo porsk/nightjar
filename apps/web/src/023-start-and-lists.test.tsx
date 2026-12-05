@@ -7,7 +7,7 @@ import './i18n/index.ts'
 import { createQueryClient } from './query-client.ts'
 import { entryBody, recording } from './test-browser.ts'
 import { FakeIntersectionObserver } from './test-fakes.ts'
-import { apiError, json, me, renderApp, stubApi } from './test-utils.tsx'
+import { apiError, greeting, json, me, renderApp, stubApi } from './test-utils.tsx'
 import { journalsRoute, pageOf, timelineItem } from './test-journals.ts'
 
 const signedIn = {
@@ -97,7 +97,7 @@ describe('023-performance: lists and start-up', () => {
       'GET /api/v1/entries?date=2026-11-26': () => pageOf([]),
     })
     renderApp('/')
-    await screen.findByRole('heading', { name: /What's on your mind/ })
+    await screen.findByRole('heading', { name: greeting })
     expect(calls[0]?.key).toBe('GET /api/v1/me')
     expect(calls.map((call) => call.key)).not.toContain('GET /api/v1/setup')
   })

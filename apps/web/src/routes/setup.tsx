@@ -1,4 +1,5 @@
 import { setupAccountSchema, type Language } from '@nightjar/shared'
+import { BusyButton } from '../components/busy-button.tsx'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLayoutEffect, useMemo, useState, type SubmitEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -316,9 +317,14 @@ export function SetupPage() {
             </div>
           ) : null}
           <div className="actions">
-            <button className="btn block" type="submit" disabled={busy}>
+            <BusyButton
+              className="btn block"
+              type="submit"
+              busy={busy}
+              busyLabel={t('busy.creating')}
+            >
               {values.transcriptionEnabled ? t('setup.finishAndDownload') : t('setup.finish')}
-            </button>
+            </BusyButton>
             <button
               className="btn line block"
               type="button"

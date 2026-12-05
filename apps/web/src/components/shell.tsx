@@ -47,8 +47,10 @@ export function Shell() {
   }, [])
   const { multiple } = useJournals()
   const wide = useMediaQuery('(min-width: 900px)')
+  // on the phone only Ma has the brand row, the other pages start with their title
+  const showBrand = pathname === '/'
   const headerExtra =
-    pathname !== '/' || (multiple && wide) ? null : multiple ? <JournalPill /> : <TodayDate />
+    !showBrand || (multiple && wide) ? null : multiple ? <JournalPill /> : <TodayDate />
   const focused = focusedPaths.includes(pathname) || pathname.startsWith('/entries/')
   const links = (className?: string) =>
     items.map(({ to, icon, label }) => (
@@ -78,12 +80,14 @@ export function Shell() {
           </Link>
         )}
       </nav>
-      <main>
+      <main className={showBrand || focused ? undefined : 'headless'}>
         <div className="col">
-          <div className="page-head">
-            <Brand />
-            {headerExtra}
-          </div>
+          {showBrand ? (
+            <div className="page-head">
+              <Brand />
+              {headerExtra}
+            </div>
+          ) : null}
           <Outlet />
         </div>
       </main>

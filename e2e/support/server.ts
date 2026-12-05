@@ -12,6 +12,7 @@ import {
   type TestInfo,
 } from '@playwright/test'
 import { Client } from 'pg'
+import sharp from '../../apps/server/node_modules/sharp/lib/index.js'
 import { modelFilesOf, testModelId } from '../../apps/server/test/support/model-server.ts'
 import { e2eServerFiles } from './server-files.ts'
 
@@ -524,6 +525,33 @@ export async function seedPhotos(entryId: string, count = 1, username?: string) 
       ids.push(id)
     }
     return ids
+  })
+}
+
+/** One photo of the given size, made with sharp (the server's own dependency), with a thumbnail. */
+export async function seedSizedPhoto(entryId: string, width: number, height: number) {
+  return withDatabase(async (client) => {
+    const user = await client.query<{ id: string }>('select id from users where username = $1', [
+      account.username,
+    ])
+    const userId = user.rows[0]?.id
+    if (!userId) throw new Error('no user to seed a photo for')
+    const id = randomUUID()
+    const folder = path.join(e2eServerFiles.dataDir, 'media', userId, 'photos')
+    mkdirSync(folder, { recursive: true })
+    const picture = sharp({
+      create: { width, height, channels: 3, background: { r: 200, g: 120, b: 60 } },
+    })
+    writeFileSync(path.join(folder, `${id}.jpg`), await picture.clone().jpeg().toBuffer())
+    writeFileSync(
+      path.join(folder, `${id}.thumb.webp`),
+      await picture.clone().resize({ width: 320, height: 320, fit: 'inside' }).webp().toBuffer(),
+    )
+    await client.query(
+      'insert into photos (id, user_id, entry_id, width, height, size_bytes) values ($1, $2, $3, $4, $5, 1000)',
+      [id, userId, entryId, width, height],
+    )
+    return id
   })
 }
 

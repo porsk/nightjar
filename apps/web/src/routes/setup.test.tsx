@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../i18n/index.ts'
-import { apiError, json, me, renderApp, stubApi } from '../test-utils.tsx'
+import { apiError, greeting, json, me, renderApp, stubApi } from '../test-utils.tsx'
 
 const usernameError = 'Use 3 to 32 characters: lowercase letters, digits, dot, dash or underscore.'
 const needed = {
@@ -127,7 +127,7 @@ describe('001-setup-login: setup wizard', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(screen.getByRole('button', { name: 'Finish' }))
 
-    expect(await screen.findByRole('heading', { name: /What's on your mind/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: greeting })).toBeInTheDocument()
     expect(calls.find((call) => call.key === 'POST /api/v1/setup')?.body).toMatchObject({
       setupCode: 'ABCD2345',
       username: 'owner.name',
@@ -147,7 +147,7 @@ describe('001-setup-login: setup wizard', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(screen.getByRole('radio', { name: /Turn on transcription/ }))
     await user.click(screen.getByRole('button', { name: 'Finish and start download' }))
-    await screen.findByRole('heading', { name: /What's on your mind/ })
+    await screen.findByRole('heading', { name: greeting })
     expect(calls.find((call) => call.key === 'POST /api/v1/setup')?.body).toMatchObject({
       transcriptionEnabled: true,
     })

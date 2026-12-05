@@ -4,7 +4,7 @@ import i18n from 'i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../i18n/index.ts'
 import { FakeEventSource, FakeIntersectionObserver } from '../test-fakes.ts'
-import { json, me, renderApp, stubApi } from '../test-utils.tsx'
+import { greeting, json, me, renderApp, stubApi } from '../test-utils.tsx'
 
 const item = (overrides: object = {}) => ({
   id: 'e1',
@@ -288,9 +288,7 @@ describe('004-timeline: timeline screen', () => {
       await user.click(
         within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }),
       )
-      expect(
-        await screen.findByRole('heading', { name: /What's on your mind/ }),
-      ).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: greeting })).toBeInTheDocument()
       await user.click(screen.getAllByRole('link', { name: 'Timeline' })[0] as HTMLElement)
       expect(
         await screen.findByText('No entries yet. Record or write one on the Today page.'),

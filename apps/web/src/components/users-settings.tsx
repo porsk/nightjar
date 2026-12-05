@@ -8,6 +8,9 @@ import {
   type Me,
   type UpdateUser,
 } from '@nightjar/shared'
+import { BusyButton } from './busy-button.tsx'
+import { Skeleton } from './loading.tsx'
+import { RowsSkeleton } from './skeletons.tsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -241,9 +244,14 @@ function CreateDialog({ me, onClose }: { me: Me; onClose: () => void }) {
           </div>
         ) : null}
         <div className="actions">
-          <button type="submit" className="btn block" disabled={busy}>
+          <BusyButton
+            type="submit"
+            className="btn block"
+            busy={busy}
+            busyLabel={t('busy.creating')}
+          >
             {t('users.create.submit')}
-          </button>
+          </BusyButton>
           <button type="button" className="btn line block" onClick={onClose}>
             {t('common.cancel')}
           </button>
@@ -430,9 +438,9 @@ function EditDialog({
           </div>
         ) : null}
         <div className="actions">
-          <button type="submit" className="btn block" disabled={busy}>
+          <BusyButton type="submit" className="btn block" busy={busy} busyLabel={t('busy.saving')}>
             {t('common.save')}
-          </button>
+          </BusyButton>
           <button type="button" className="btn line block" onClick={onClose}>
             {t('common.cancel')}
           </button>
@@ -510,11 +518,11 @@ function DeleteUserDialog({
         </div>
       ) : null}
       <div className="actions" style={{ marginTop: 4 }}>
-        <button
-          type="button"
+        <BusyButton
           className="btn danger block"
           aria-disabled={matches ? undefined : true}
-          disabled={remove.isPending}
+          busy={remove.isPending}
+          busyLabel={t('busy.deleting')}
           onClick={() => {
             if (!matches) return
             setFailure(undefined)
@@ -522,7 +530,7 @@ function DeleteUserDialog({
           }}
         >
           {t('users.deleteSubmit')}
-        </button>
+        </BusyButton>
         <button type="button" className="btn line block" onClick={onCancel}>
           {t('common.cancel')}
         </button>
@@ -534,7 +542,8 @@ function DeleteUserDialog({
 export function UsersSettings({ me }: { me: Me }) {
   const { t } = useTranslation()
   const wide = useMediaQuery('(min-width: 900px)')
-  const users = useQuery(usersQuery).data
+  const usersResult = useQuery(usersQuery)
+  const users = usersResult.data
   const [dialog, setDialog] = useState<DialogState>(null)
   const close = () => {
     setDialog(null)
@@ -570,6 +579,9 @@ export function UsersSettings({ me }: { me: Me }) {
             <span />
           </div>
         ) : null}
+        <Skeleton when={usersResult.isPending}>
+          <RowsSkeleton />
+        </Skeleton>
         {users?.map((user) => (
           <UserRow
             key={user.id}

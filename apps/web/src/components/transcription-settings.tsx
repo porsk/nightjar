@@ -14,6 +14,8 @@ import {
 import { formatModelSize } from '../format.ts'
 import { Dialog } from './dialog.tsx'
 import { Icon } from './icon.tsx'
+import { Skeleton } from './loading.tsx'
+import { RowsSkeleton } from './skeletons.tsx'
 import { ProviderRow, RemoveKeyDialog, providerName } from './provider-row.tsx'
 import { useErrorText } from './use-error-text.ts'
 
@@ -207,7 +209,13 @@ export function TranscriptionSettings() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: transcriptionQuery.queryKey }),
   })
 
-  if (!status.data) return null
+  if (!status.data) {
+    return (
+      <Skeleton when={status.isPending}>
+        <RowsSkeleton />
+      </Skeleton>
+    )
+  }
   const language = i18n.language === 'hu' ? 'hu' : 'en'
   const { enabled, state, totalBytes, backlogCount, activeEngine, models, providers, usage } =
     status.data

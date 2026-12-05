@@ -10,6 +10,8 @@ import { freshMs, headRefresh, takeHeadStale } from '../timeline-cache.ts'
 import { rememberScroll, takeScroll } from '../timeline-scroll.ts'
 import { EntryCard } from './entry-card.tsx'
 import { Icon } from './icon.tsx'
+import { Skeleton } from './loading.tsx'
+import { TimelineSkeleton } from './skeletons.tsx'
 import { ErrorNotice } from './error-notice.tsx'
 
 interface TimelineListProps {
@@ -123,7 +125,10 @@ export function TimelineList({
           </div>
         )
       ) : null}
-      {isPending || journalGone || isFetchingNextPage ? (
+      <Skeleton when={isPending || journalGone}>
+        <TimelineSkeleton variant={variant} />
+      </Skeleton>
+      {isFetchingNextPage ? (
         <>
           <div className="sk" aria-hidden="true" />
           <div className="sk short" aria-hidden="true" />

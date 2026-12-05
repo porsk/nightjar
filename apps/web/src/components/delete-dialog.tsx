@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BusyButton } from './busy-button.tsx'
 import { useTranslation } from 'react-i18next'
 import { entryDeleteText } from '../delete-text.ts'
 import { Dialog } from './dialog.tsx'
@@ -43,14 +44,14 @@ export function DeleteDialog({
         </div>
       ) : null}
       <div className="actions">
-        <button
-          type="button"
+        <BusyButton
           className="btn danger block"
-          disabled={busy}
+          busy={busy}
+          busyLabel={t('busy.deleting')}
           onClick={() => void confirm()}
         >
           {t('entry.delete')}
-        </button>
+        </BusyButton>
         <button type="button" className="btn line block" data-autofocus onClick={onCancel}>
           {t('common.cancel')}
         </button>

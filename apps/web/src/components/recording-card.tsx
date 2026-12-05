@@ -1,4 +1,5 @@
 import type { Recording } from '@nightjar/shared/recordings'
+import { BusyButton } from './busy-button.tsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { splitWords } from '@nightjar/shared/words'
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
@@ -56,8 +57,11 @@ function useTranscribeAgain(recording: Recording) {
       setConfirming(false)
     },
     confirm: () => {
-      setConfirming(false)
-      mutation.mutate(true)
+      mutation.mutate(true, {
+        onSettled: () => {
+          setConfirming(false)
+        },
+      })
     },
     request: () => {
       if (recording.transcript?.isUserEdited) setConfirming(true)
@@ -630,9 +634,14 @@ export function RecordingCard({ recording }: { recording: Recording }) {
         >
           <p>{t('recording.replaceText')}</p>
           <div className="actions">
-            <button type="button" className="btn danger block" onClick={again.confirm}>
+            <BusyButton
+              className="btn danger block"
+              busy={again.mutation.isPending}
+              busyLabel={t('busy.transcribeAgain')}
+              onClick={again.confirm}
+            >
               {t('recording.transcribeAgain')}
-            </button>
+            </BusyButton>
             <button
               type="button"
               className="btn line block"

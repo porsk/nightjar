@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { BusyButton } from '../components/busy-button.tsx'
 import { useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router'
@@ -76,9 +77,14 @@ export function LoginPage() {
           }}
         />
         <div className="actions">
-          <button className="btn block" type="submit" disabled={busy}>
+          <BusyButton
+            className="btn block"
+            type="submit"
+            busy={busy}
+            busyLabel={t('busy.signingIn')}
+          >
             {t('login.submit')}
-          </button>
+          </BusyButton>
         </div>
       </form>
     </BareLayout>

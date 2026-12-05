@@ -1,4 +1,12 @@
 export const hu = {
+  busy: {
+    creating: 'Létrehozás…',
+    saving: 'Mentés…',
+    deleting: 'Törlés…',
+    moving: 'Áthelyezés…',
+    signingIn: 'Belépés…',
+    transcribeAgain: 'Átírás indítása…',
+  },
   common: {
     loading: 'Betöltés…',
     next: 'Tovább',
@@ -96,9 +104,9 @@ export const hu = {
     todayEntries: 'Mai bejegyzések',
     todayEmpty: 'Ma még nincs bejegyzés.',
     greeting: {
-      morning: 'Jó reggelt, {{name}}! Mi járt a fejedben?',
-      afternoon: 'Jó napot, {{name}}! Mi járt a fejedben?',
-      evening: 'Jó estét, {{name}}! Mi járt a fejedben?',
+      morning: 'Jó reggelt, {{name}}! Mi vár ma rád?',
+      afternoon: 'Jó napot, {{name}}! Mi jár a fejedben?',
+      evening: 'Jó estét, {{name}}! Milyen volt a napod?',
     },
   },
   timeline: {
@@ -115,6 +123,8 @@ export const hu = {
     title: 'Keresés',
     label: 'Keresés',
     clear: 'Törlés',
+    searching: 'Keresés…',
+    busy: 'Keresés folyamatban',
     count_one: '{{count}} találat',
     count_other: '{{count}} találat',
     source: { text: 'szöveg', transcript: 'átirat' },

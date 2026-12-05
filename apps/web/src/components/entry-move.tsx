@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { BusyButton } from './busy-button.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { entryQuery, updateEntry } from '../api.ts'
@@ -136,17 +137,18 @@ export function MoveDialog({
         </div>
       ) : null}
       <div className="actions">
-        <button
-          type="button"
+        <BusyButton
           className="btn block"
-          disabled={move.isPending || picked === ''}
+          disabled={picked === ''}
+          busy={move.isPending}
+          busyLabel={t('busy.moving')}
           onClick={() => {
             setFailure(undefined)
             move.mutate()
           }}
         >
           {t('journal.move.submit')}
-        </button>
+        </BusyButton>
         <button type="button" className="btn line block" onClick={onClose}>
           {t('common.cancel')}
         </button>

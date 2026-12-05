@@ -71,6 +71,12 @@ export function renderApp(path: Place | Place[], client = createQueryClient()) {
   return Object.assign(rendered, { client })
 }
 
+/** The greeting heading of Ma in any language and at any hour of the day. */
+export const greeting = /^(Good (morning|afternoon|evening)|Jó (reggelt|napot|estét))/
+
+/** The Hungarian greeting heading at any hour. */
+export const greetingHu = /^Jó (reggelt|napot|estét)/
+
 /** The upload routes of a one-part upload that works. Tests replace single routes to break them. */
 export const uploadRoutes = (state: object = uploadState()): Record<string, Handler> => ({
   'POST /api/v1/uploads': () => json(state, 201),

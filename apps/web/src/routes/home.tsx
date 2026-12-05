@@ -4,10 +4,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
-import { dayEntriesQuery, meQuery, prefetchEntry } from '../api.ts'
+import { dayEntriesQuery, isJournalGone, meQuery, prefetchEntry } from '../api.ts'
 import { EntryCard } from '../components/entry-card.tsx'
 import { Icon } from '../components/icon.tsx'
 import { JournalPill } from '../components/journal-pill.tsx'
+import { Skeleton } from '../components/loading.tsx'
+import { CardsSkeleton } from '../components/skeletons.tsx'
 import { TodayDate } from '../components/today-date.tsx'
 import { weekdayName } from '../dates.ts'
 import { greetingPeriod, hourIn } from '../format.ts'
@@ -74,6 +76,9 @@ export function HomePage() {
       </section>
       <section className="today" aria-label={t('home.todayEntries')}>
         <h2 className="sec">{t('home.todayEntries')}</h2>
+        <Skeleton when={entriesToday.isPending || isJournalGone(entriesToday.error)}>
+          <CardsSkeleton count={wide ? 3 : 2} />
+        </Skeleton>
         {items.map((item) => (
           <EntryCard
             key={item.id}

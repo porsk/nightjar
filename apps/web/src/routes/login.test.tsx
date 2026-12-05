@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../i18n/index.ts'
-import { apiError, json, me, renderApp, stubApi } from '../test-utils.tsx'
+import { apiError, greeting, greetingHu, json, me, renderApp, stubApi } from '../test-utils.tsx'
 
 const accountExists = { 'GET /api/v1/setup': () => json({ needed: false }) }
 
@@ -59,7 +59,7 @@ describe('001-setup-login: login', () => {
     })
     renderApp('/login')
     await submitLogin(userEvent.setup())
-    expect(await screen.findByRole('heading', { name: /What's on your mind/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: greeting })).toBeInTheDocument()
   })
 
   it('AC-13: without a session an app page shows login, and signing in returns to that page', async () => {
@@ -99,6 +99,6 @@ describe('001-setup-login: login', () => {
       'GET /api/v1/me': () => json({ ...me, uiLanguage: 'hu' }),
     })
     renderApp('/')
-    expect(await screen.findByRole('heading', { name: /Mi járt a fejedben/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: greetingHu })).toBeInTheDocument()
   })
 })

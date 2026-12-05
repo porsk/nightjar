@@ -1,6 +1,14 @@
 import type { hu } from './hu.ts'
 
 export const en: typeof hu = {
+  busy: {
+    creating: 'Creating…',
+    saving: 'Saving…',
+    deleting: 'Deleting…',
+    moving: 'Moving…',
+    signingIn: 'Signing in…',
+    transcribeAgain: 'Starting…',
+  },
   common: {
     loading: 'Loading…',
     next: 'Next',
@@ -98,9 +106,9 @@ export const en: typeof hu = {
     todayEntries: "Today's entries",
     todayEmpty: 'No entries today yet.',
     greeting: {
-      morning: "Good morning, {{name}}. What's on your mind?",
+      morning: "Good morning, {{name}}. What's ahead today?",
       afternoon: "Good afternoon, {{name}}. What's on your mind?",
-      evening: "Good evening, {{name}}. What's on your mind?",
+      evening: 'Good evening, {{name}}. How was your day?',
     },
   },
   timeline: {
@@ -117,6 +125,8 @@ export const en: typeof hu = {
     title: 'Search',
     label: 'Search',
     clear: 'Clear',
+    searching: 'Searching…',
+    busy: 'Searching',
     count_one: '{{count}} result',
     count_other: '{{count}} results',
     source: { text: 'text', transcript: 'transcript' },
