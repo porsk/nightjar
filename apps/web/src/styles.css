@@ -153,7 +153,8 @@ svg.icon {
 .app::before {
   content: '';
   position: fixed;
-  inset: 0 0 var(--tabs-h) 0;
+  /* ends where the tab bar starts: 4px, a 56px tab, the bottom padding and the 1px line */
+  inset: 0 0 calc(61px + max(6px, env(safe-area-inset-bottom))) 0;
   z-index: -1;
   pointer-events: none;
   opacity: 0.7;
@@ -1312,6 +1313,10 @@ html {
 }
 
 /* first screen while /me is on its way */
+.start-page {
+  min-height: 100dvh;
+}
+
 .start {
   display: flex;
   flex-direction: column;
@@ -3082,5 +3087,168 @@ svg.fc.tint .mo {
 
   .stabs.fade {
     mask-image: none;
+  }
+}
+
+/* first-login intro */
+.intro-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.intro-top .dots {
+  display: flex;
+  gap: 6px;
+}
+
+.intro-top .dots i {
+  width: 24px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--surface2);
+}
+
+.intro-top .dots i.on {
+  background: var(--accent);
+}
+
+.intro-top .n {
+  flex: 1;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.intro-mark svg {
+  width: 56px;
+  height: 56px;
+  color: var(--accent-text);
+}
+
+.intro h1:focus {
+  outline: none;
+}
+
+.intro-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 12px 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.intro-existing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.intro-has {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+
+.intro-sub {
+  font: 600 16px var(--serif);
+  margin: 18px 0 10px;
+}
+
+.intro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.intro-chips .chip.pick {
+  min-height: 44px;
+}
+
+.intro-chips .chip.dashed {
+  border-style: dashed;
+}
+
+.intro-chips .chip[aria-checked='true'] {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: var(--accent);
+}
+
+.intro-own {
+  margin-top: 14px;
+}
+
+.intro-tips {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.intro-tips li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.intro-tips .ti {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--surface2);
+  color: var(--accent-text);
+}
+
+.intro-tips .tt {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.tag-admin {
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 1px 7px;
+  background: var(--surface2);
+  color: var(--muted);
+}
+
+.intro-later {
+  text-align: center;
+}
+
+.help-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.help-row > span {
+  flex: 1;
+}
+
+.help-row .hint {
+  display: block;
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .bare-in:has(.intro) {
+    width: 540px;
   }
 }

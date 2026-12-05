@@ -105,6 +105,11 @@ export const createAccount = async (input: SetupRequest): Promise<Me> =>
 export const updateSettings = async (patch: SettingsPatch): Promise<Me> =>
   parse(meResponseSchema, await request('PATCH', '/api/v1/me/settings', patch))
 
+/** Marks the first-login intro as seen. Asking again keeps the first time. */
+export const markIntroSeen = async () => {
+  await request('POST', '/api/v1/me/intro/seen')
+}
+
 export const changePassword = async (input: ChangePassword) => {
   await request('POST', '/api/v1/me/password', input)
 }

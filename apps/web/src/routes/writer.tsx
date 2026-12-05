@@ -51,6 +51,7 @@ function WriterLoading() {
         </span>
         <span className="btn sm">{t('writer.done')}</span>
       </div>
+      <h1 className="visually-hidden">{t('common.loading')}</h1>
       <Skeleton when>
         <WriterSkeleton />
       </Skeleton>

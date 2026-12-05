@@ -1,6 +1,6 @@
 # 024 First-login intro
 
-Status: approved
+Status: done
 Milestone: 0.7.2
 
 ## Why

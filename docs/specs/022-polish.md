@@ -1,6 +1,6 @@
 # 022 Polish
 
-Status: approved
+Status: done
 Milestone: 0.7.2
 
 ## Why

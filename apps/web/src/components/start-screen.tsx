@@ -8,9 +8,9 @@ const startDelayMs = 300
 export function StartScreen() {
   const { t } = useTranslation()
   const late = useDelayed(true, startDelayMs)
-  if (!late) return <div className="app start-empty" />
+  if (!late) return <div className="start-page" />
   return (
-    <div className="app">
+    <div className="start-page">
       <div className="start">
         <Brand />
         <span className="visually-hidden" role="status">

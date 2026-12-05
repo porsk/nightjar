@@ -23,6 +23,8 @@ export const me = {
   timeZone: 'Europe/Budapest',
   theme: 'system',
   currentJournalId: null,
+  introSeen: true,
+  createdByAdmin: false,
 }
 
 /** Answers fetch calls by "METHOD /path". Returns the calls made so tests can check bodies. */

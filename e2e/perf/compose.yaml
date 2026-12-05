@@ -1,0 +1,29 @@
+name: nightjarperf
+services:
+  nightjar:
+    image: ${PERF_IMAGE:-nightjar-perf:local}
+    ports:
+      - '${PERF_PORT:-3300}:3000'
+    environment:
+      DATABASE_URL: postgres://nightjar:perfpass@db:5432/nightjar
+    volumes:
+      - data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: nightjar
+      POSTGRES_PASSWORD: perfpass
+      POSTGRES_DB: nightjar
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U nightjar']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+volumes:
+  data:
+  db:

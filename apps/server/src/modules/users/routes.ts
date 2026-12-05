@@ -123,6 +123,7 @@ export function registerUserRoutes(
             entryLanguage: 'en',
             timeZone: caller.timeZone,
             theme: 'system',
+            createdByAdmin: true,
           })
           .returning()
         if (!row) throw new Error('user was not created')

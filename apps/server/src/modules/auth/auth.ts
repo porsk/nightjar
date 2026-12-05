@@ -53,6 +53,8 @@ export async function createAuth(database: Database) {
         timeZone: { type: 'string', input: false },
         theme: { type: 'string', input: false },
         currentJournalId: { type: 'string', required: false, input: false },
+        introSeenAt: { type: 'date', required: false, input: false },
+        createdByAdmin: { type: 'boolean', input: false },
       },
     },
     advanced: {

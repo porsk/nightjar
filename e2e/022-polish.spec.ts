@@ -280,6 +280,7 @@ test.describe('022-polish: the brand row', () => {
       await expect(page.locator('.page-head .brand')).toBeVisible()
       for (const path of ['/timeline', '/search', '/settings/general', '/settings/account']) {
         await page.goto(path)
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
         await expect(page.locator('.page-head')).toHaveCount(0)
         const first = await page.evaluate(() => {
           const column = document.querySelector('.col')

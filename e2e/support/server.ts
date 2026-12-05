@@ -12,7 +12,7 @@ import {
   type TestInfo,
 } from '@playwright/test'
 import { Client } from 'pg'
-import sharp from '../../apps/server/node_modules/sharp/lib/index.js'
+import sharp from '../../apps/server/node_modules/sharp/dist/index.mjs'
 import { modelFilesOf, testModelId } from '../../apps/server/test/support/model-server.ts'
 import { e2eServerFiles } from './server-files.ts'
 
@@ -104,6 +104,7 @@ export async function createAdmin(
   headers: Record<string, string>,
   uiLanguage: 'hu' | 'en' = 'en',
   transcriptionEnabled = false,
+  introSeen = true,
 ) {
   const api = await playwrightRequest.newContext({
     baseURL: `http://localhost:${process.env['NIGHTJAR_E2E_WEB_PORT'] ?? ''}`,
@@ -126,6 +127,25 @@ export async function createAdmin(
     await api.dispose()
   }
   account.username = adminUsername
+  if (introSeen) await markIntroSeen(adminUsername)
+}
+
+/** When the current account's intro first ended, as text, or null while it has not. */
+export async function readIntroSeenAt() {
+  return withDatabase(async (client) => {
+    const result = await client.query<{ at: string | null }>(
+      'select intro_seen_at::text as at from users where username = $1',
+      [account.username],
+    )
+    return result.rows[0]?.at ?? null
+  })
+}
+
+/** Most tests are not about the intro, so the accounts they sign in with have already seen it. */
+async function markIntroSeen(username: string) {
+  await withDatabase((client) =>
+    client.query('update users set intro_seen_at = now() where username = $1', [username]),
+  )
 }
 
 let bootstrapAdmin: Promise<APIRequestContext> | undefined
@@ -149,7 +169,7 @@ function signedInBootstrapAdmin() {
 }
 
 /** A user of its own on the shared instance, so tests do not see each other's entries. An admin, like the first user. */
-export async function createAccount(uiLanguage: 'hu' | 'en' = 'en') {
+export async function createAccount(uiLanguage: 'hu' | 'en' = 'en', introSeen = true) {
   const username = uniqueUsername('user')
   const admin = await signedInBootstrapAdmin()
   const response = await admin.post('/api/v1/admin/users', {
@@ -168,6 +188,7 @@ export async function createAccount(uiLanguage: 'hu' | 'en' = 'en') {
     )
   }
   account.username = username
+  if (introSeen) await markIntroSeen(username)
 }
 
 /**

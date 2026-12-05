@@ -78,9 +78,13 @@ export function Skeleton({
 
 /** The fallback of a route whose code is still being fetched. */
 export function RouteLoading() {
+  const { t } = useTranslation()
   return (
-    <Skeleton when>
-      <TextLines count={4} />
-    </Skeleton>
+    <>
+      <h1 className="visually-hidden">{t('common.loading')}</h1>
+      <Skeleton when>
+        <TextLines count={4} />
+      </Skeleton>
+    </>
   )
 }

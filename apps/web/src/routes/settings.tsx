@@ -174,6 +174,17 @@ function GeneralSettings({ me }: { me: Me }) {
         </div>
         {me.isAdmin ? null : <TranscriptionInfo />}
       </div>
+      <h2 className="sec">{t('settings.help.title')}</h2>
+      <div className="group">
+        <Link to="/intro" className="srow help-row">
+          <Icon name="star" />
+          <span>
+            <b>{t('settings.help.intro')}</b>
+            <span className="hint">{t('settings.help.introText')}</span>
+          </span>
+          <Icon name="next" />
+        </Link>
+      </div>
     </>
   )
 }

@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { greeting } from './support/accounts.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { fakeTexts } from '../apps/server/src/modules/transcription/fake-transcriber.ts'
 import {
@@ -33,7 +34,7 @@ async function signIn(page: Page) {
   await page.getByLabel('Username').fill(adminUsername)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: /on your mind/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
 }
 
 async function entryWith(recording: Omit<Parameters<typeof seedRecording>[0], 'entryId'>) {

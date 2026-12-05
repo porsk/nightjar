@@ -59,6 +59,7 @@ function EntryLoading({ split }: { split: boolean }) {
           </>
         )}
       </div>
+      <h1 className="visually-hidden">{t('common.loading')}</h1>
       <Skeleton when>
         <EntrySkeleton />
       </Skeleton>

@@ -79,6 +79,9 @@ export const meResponseSchema = z.object({
   timeZone: z.string(),
   theme: themeSchema,
   currentJournalId: z.string().nullable(),
+  /** False until the first-login intro has ended once. */
+  introSeen: z.boolean(),
+  createdByAdmin: z.boolean(),
 })
 export type Me = z.infer<typeof meResponseSchema>
 

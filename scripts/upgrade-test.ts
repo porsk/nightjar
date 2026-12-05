@@ -223,7 +223,26 @@ try {
     username: string
     name: string
     theme?: string
+    introSeen?: boolean
+    createdByAdmin?: boolean
   }
+  if (me.introSeen !== true || me.createdByAdmin !== false) {
+    throw new Error(`the intro flags after the upgrade are ${JSON.stringify(me)}`)
+  }
+  const seekable = docker(
+    'exec',
+    `${run}-db`,
+    'psql',
+    '-U',
+    'nightjar',
+    '-d',
+    'nightjar',
+    '-tA',
+    '-c',
+    'select seekable from recordings',
+  )
+  if (seekable !== 'f')
+    throw new Error(`an old webm recording is seekable after the upgrade: ${seekable}`)
   if (me.theme !== 'system') throw new Error(`theme after the upgrade is ${String(me.theme)}`)
   if (me.username !== account.username || me.name !== account.name) {
     throw new Error('the existing account changed by the upgrade')

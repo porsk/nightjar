@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { greeting } from './support/accounts.ts'
 import {
   account,
   createAccount,
@@ -31,7 +32,7 @@ async function signIn(
   await page.getByLabel(labels.username).fill(account.username)
   await page.getByLabel(labels.password).fill(password)
   await page.getByRole('button', { name: labels.go }).click()
-  await expect(page.getByRole('heading', { name: /on your mind|fejedben/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
 }
 
 const timelineList = (page: Page) => page.getByRole('region', { name: /Timeline|Idővonal/ })
@@ -311,7 +312,7 @@ test.describe('004-timeline: timeline and Home', () => {
     })
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      "Good evening, Örs. What's on your mind?",
+      'Good evening, Örs. How was your day?',
     )
     const today = page.getByRole('region', { name: "Today's entries" })
     await expect(today.getByRole('link')).toHaveCount(2)
@@ -351,7 +352,7 @@ test.describe('004-timeline: timeline and Home', () => {
     await page.clock.setFixedTime(new Date('2026-11-27T04:00:00Z'))
     await page.reload()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      "Good morning, Örs. What's on your mind?",
+      "Good morning, Örs. What's ahead today?",
     )
     await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'))
     await page.reload()
@@ -444,7 +445,7 @@ test.describe('004-timeline: Hungarian', () => {
     ])
     await page.getByRole('link', { name: 'Ma' }).first().click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Jó estét, Örs! Mi járt a fejedben?',
+      'Jó estét, Örs! Milyen volt a napod?',
     )
     await expect(page.getByText('Mai bejegyzések', { exact: true })).toBeVisible()
   })

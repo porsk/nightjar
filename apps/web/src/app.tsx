@@ -10,6 +10,7 @@ import { EntryPage } from './routes/entry.tsx'
 import { HomePage } from './routes/home.tsx'
 import { LoginPage } from './routes/login.tsx'
 import {
+  IntroPage,
   Lazy,
   RecorderPage,
   SettingsPage,
@@ -24,6 +25,9 @@ import { PhotoUploadsProvider } from './photo-uploads.tsx'
 import { useTheme } from './theme.ts'
 
 function SignedInShell() {
+  const me = useQuery(meQuery).data
+  // a first sign-in starts with the intro, whatever page was asked for
+  if (me && !me.introSeen) return <Navigate to="/intro" replace />
   return (
     <PhotoUploadsProvider>
       <Shell />
@@ -76,15 +80,15 @@ export function App() {
   useTheme(me.data?.theme)
 
   if (me.isPending || (!booted && !matches)) return <StartScreen />
-  if (!me.data) {
-    if (me.error instanceof ApiError && me.error.status === 401) return <SignedOutRoutes />
-    return <ErrorNotice bare />
-  }
+  // a session that ended (password changed elsewhere, account removed) answers 401 even when data is cached
+  if (me.error instanceof ApiError && me.error.status === 401) return <SignedOutRoutes />
+  if (!me.data) return <ErrorNotice bare />
 
   return (
     <Routes>
       <Route path="/setup" element={<Navigate to="/" replace />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/intro" element={<Lazy page={IntroPage} />} />
       <Route element={<SignedInShell />}>
         <Route index element={<HomePage />} />
         <Route path="timeline" element={<TimelinePage />} />
