@@ -150,6 +150,7 @@ test.describe('022-polish: the phone tab bar', () => {
     const facts = await tabsFacts(page)
     expect(facts.paddingBottom).toBe('34px')
     expect(facts.tabsHeight).toBe(98)
+    await expect(page.locator('a.card')).toHaveCount(12)
     await page.evaluate(() => {
       window.scrollTo(0, document.body.scrollHeight)
     })
