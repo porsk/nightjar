@@ -25,7 +25,7 @@ import { Segmented } from '../components/segmented.tsx'
 import { TextField } from '../components/text-field.tsx'
 import { TranscriptionSettings } from '../components/transcription-settings.tsx'
 import { UsersSettings } from '../components/users-settings.tsx'
-import { browserLanguage } from '../i18n/index.ts'
+import { browserLanguage, setLanguage } from '../i18n/index.ts'
 import { timeZoneOptions } from '../time-zones.ts'
 
 type Failure = 'settings.saveFailed' | 'error.invalid_time_zone'
@@ -372,13 +372,13 @@ function PasswordForm() {
 }
 
 function AccountSettings({ me }: { me: Me }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
   const logout = async () => {
     await signOut()
-    await i18n.changeLanguage(browserLanguage())
+    await setLanguage(browserLanguage())
     queryClient.removeQueries({ queryKey: meQuery.queryKey })
     await navigate('/login', { replace: true })
   }

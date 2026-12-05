@@ -326,7 +326,10 @@ describe('004-timeline: timeline screen', () => {
     renderApp('/entries/e2')
     expect(await screen.findByTestId('entry-body')).toHaveTextContent('the second entry')
     const list = await screen.findByRole('region', { name: 'Timeline' })
-    expect(within(list).getByText('two').closest('a')).toHaveAttribute('aria-current', 'true')
+    expect((await within(list).findByText('two')).closest('a')).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
     expect(within(list).getByText('one').closest('a')).not.toHaveAttribute('aria-current')
   })
 

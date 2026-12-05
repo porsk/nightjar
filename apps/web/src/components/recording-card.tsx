@@ -229,7 +229,7 @@ function Player({
       <audio
         ref={audio}
         src={audioUrl(recording.id)}
-        preload="metadata"
+        preload="none"
         onPlay={() => {
           setPlaying(true)
         }}

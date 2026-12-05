@@ -1,38 +1,28 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { ApiError, meQuery, setupStatusQuery } from './api.ts'
+import { setLanguage } from './i18n/index.ts'
 import { Shell } from './components/shell.tsx'
 import { EntryPage } from './routes/entry.tsx'
 import { HomePage } from './routes/home.tsx'
 import { LoginPage } from './routes/login.tsx'
-import { RecorderPage } from './routes/recorder.tsx'
+import {
+  Lazy,
+  RecorderPage,
+  SettingsPage,
+  SetupPage,
+  UploadPage,
+  WriterPage,
+} from './routes/lazy.tsx'
 import { SearchPage } from './routes/search.tsx'
-import { SettingsPage } from './routes/settings.tsx'
-import { SetupPage } from './routes/setup.tsx'
 import { TimelinePage } from './routes/timeline.tsx'
-import { UploadPage } from './routes/upload.tsx'
-import { WriterPage } from './routes/writer.tsx'
 import { ErrorNotice } from './components/error-notice.tsx'
 import { PhotoUploadsProvider } from './photo-uploads.tsx'
 import { useTheme } from './theme.ts'
 
-function RequireAuth() {
-  const { i18n } = useTranslation()
-  const location = useLocation()
-  const me = useQuery(meQuery)
-
-  useEffect(() => {
-    if (me.data) void i18n.changeLanguage(me.data.uiLanguage)
-  }, [me.data, i18n])
-  useTheme(me.data?.theme)
-
-  if (me.isPending) return null
-  if (me.error instanceof ApiError && me.error.status === 401) {
-    return <Navigate to="/login" replace state={{ next: location.pathname + location.search }} />
-  }
-  if (me.isError && !me.data) return <ErrorNotice bare />
+function SignedInShell() {
   return (
     <PhotoUploadsProvider>
       <Shell />
@@ -40,37 +30,71 @@ function RequireAuth() {
   )
 }
 
-export function App() {
-  const { t } = useTranslation()
+/** Without a session: the setup wizard while no account exists, else the login page. */
+function SignedOutRoutes() {
+  const location = useLocation()
   const setup = useQuery(setupStatusQuery)
-
   if (setup.isPending) return null
   if (setup.isError) return <ErrorNotice bare />
-
   if (setup.data.needed) {
     return (
       <Routes>
-        <Route path="/setup" element={<SetupPage />} />
+        <Route path="/setup" element={<Lazy page={SetupPage} />} />
         <Route path="*" element={<Navigate to="/setup" replace />} />
       </Routes>
     )
   }
-
   return (
     <Routes>
       <Route path="/setup" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route element={<RequireAuth />}>
+      <Route
+        path="*"
+        element={
+          <Navigate to="/login" replace state={{ next: location.pathname + location.search }} />
+        }
+      />
+    </Routes>
+  )
+}
+
+export function App() {
+  const { t, i18n } = useTranslation()
+  const me = useQuery(meQuery)
+
+  // the first screen waits for the catalogue of the user's language, so it never shows another one first
+  const wanted = me.data?.uiLanguage
+  const matches = wanted === undefined || i18n.language === wanted
+  const [booted, setBooted] = useState(false)
+  useEffect(() => {
+    if (!wanted) return
+    void setLanguage(wanted).then(() => {
+      setBooted(true)
+    })
+  }, [wanted])
+  useTheme(me.data?.theme)
+
+  if (me.isPending || (!booted && !matches)) return null
+  if (!me.data) {
+    if (me.error instanceof ApiError && me.error.status === 401) return <SignedOutRoutes />
+    return <ErrorNotice bare />
+  }
+
+  return (
+    <Routes>
+      <Route path="/setup" element={<Navigate to="/" replace />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<SignedInShell />}>
         <Route index element={<HomePage />} />
         <Route path="timeline" element={<TimelinePage />} />
         <Route path="search" element={<SearchPage />} />
         <Route path="settings" element={<Navigate to="/settings/general" replace />} />
-        <Route path="settings/:tab" element={<SettingsPage />} />
-        <Route path="write" element={<WriterPage />} />
-        <Route path="record" element={<RecorderPage />} />
-        <Route path="upload" element={<UploadPage />} />
+        <Route path="settings/:tab" element={<Lazy page={SettingsPage} />} />
+        <Route path="write" element={<Lazy page={WriterPage} />} />
+        <Route path="record" element={<Lazy page={RecorderPage} />} />
+        <Route path="upload" element={<Lazy page={UploadPage} />} />
         <Route path="entries/:id" element={<EntryPage />} />
-        <Route path="entries/:id/edit" element={<WriterPage />} />
+        <Route path="entries/:id/edit" element={<Lazy page={WriterPage} />} />
         <Route path="*" element={<h1 className="title">{t('error.notFound')}</h1>} />
       </Route>
     </Routes>

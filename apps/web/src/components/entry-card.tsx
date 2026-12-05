@@ -1,8 +1,8 @@
+import type { Journal } from '@nightjar/shared/journals'
 import type { Language, TimelineItem } from '@nightjar/shared'
-import { useQuery } from '@tanstack/react-query'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { meQuery } from '../api.ts'
 import { formatDuration, formatTime } from '../format.ts'
 import { CardJournal, CardPhotos, CardStar } from './card-marks.tsx'
 import { Icon } from './icon.tsx'
@@ -13,21 +13,34 @@ const badgeStyle = { working: '', off: ' mute', failed: ' err' } as const
 interface EntryCardProps {
   item: TimelineItem
   variant: 'card' | 'row'
+  timeZone: string
+  language: Language
+  /** The journal line of the card. Left out while it is hidden. */
+  journal?: Journal | undefined
   current?: boolean
-  onOpen?: () => void
+  /** Called when the card is pressed, before the route changes. Keep it stable so the card is not re-rendered. */
+  onOpen?: ((id: string) => void) | undefined
 }
 
-export function EntryCard({ item, variant, current = false, onOpen }: EntryCardProps) {
-  const { t, i18n } = useTranslation()
-  const timeZone = useQuery(meQuery).data?.timeZone ?? 'UTC'
-  const time = formatTime(new Date(item.createdAt), i18n.language as Language, timeZone)
+/** A card or row of a list. It takes everything as props, so a list of hundreds stays cheap to re-render. */
+export const EntryCard = memo(function EntryCard({
+  item,
+  variant,
+  timeZone,
+  language,
+  journal,
+  current = false,
+  onOpen,
+}: EntryCardProps) {
+  const { t } = useTranslation()
+  const time = formatTime(new Date(item.createdAt), language, timeZone)
   const length = item.hasRecordings ? ` · ${formatDuration(item.totalDurationMs)}` : ''
   return (
     <Link
       to={`/entries/${item.id}`}
       className={variant}
       aria-current={current ? 'true' : undefined}
-      onClick={onOpen}
+      onClick={() => onOpen?.(item.id)}
     >
       <span className="meta">
         <Icon
@@ -55,7 +68,7 @@ export function EntryCard({ item, variant, current = false, onOpen }: EntryCardP
             </span>
           </>
         ) : null}
-        <CardJournal journalId={item.journalId} />
+        {journal ? <CardJournal journal={journal} /> : null}
         {item.badge ? (
           <span className={`badge${badgeStyle[item.badge]}`}>
             {item.badge === 'working' ? <Icon name="bird" /> : null}
@@ -74,4 +87,4 @@ export function EntryCard({ item, variant, current = false, onOpen }: EntryCardP
       <CardPhotos count={item.photoCount} firstPhotoId={item.firstPhotoId} />
     </Link>
   )
-}
+})

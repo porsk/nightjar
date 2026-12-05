@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs'
-import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
+import { mkdir, readdir, rename, rm, stat, statfs } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
@@ -72,6 +72,13 @@ export function createStorage(dataDir: string) {
     /** Reads bytes `start` to `end` (both included), or the whole file. */
     read: (key: string, range?: { start: number; end: number }) =>
       createReadStream(locate(key), range),
+
+    /** Bytes the data folder's disk has left for this process. */
+    freeBytes: async () => {
+      await mkdir(root, { recursive: true })
+      const { bavail, bsize } = await statfs(root)
+      return bavail * bsize
+    },
 
     /** For programs that need a real path, like ffmpeg. */
     localPath: locate,

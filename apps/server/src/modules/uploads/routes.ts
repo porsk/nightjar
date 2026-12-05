@@ -30,6 +30,8 @@ import type { UploadExpireJob, UploadExpireJobData } from '../../jobs.ts'
 import type { Logger } from '../../logger.ts'
 import { uploadFolderKey, uploadPartKey, type Storage } from '../../storage.ts'
 import { ownedJournal } from '../journals/owned.ts'
+import type { Metrics } from '../../metrics.ts'
+import type { Remux } from '../recordings/remux.ts'
 import { saveRecording } from '../recordings/save.ts'
 import { toRecording } from '../recordings/to-recording.ts'
 import type { TranscriptionService } from '../transcription/service.ts'
@@ -55,6 +57,8 @@ interface Dependencies {
   events: Events
   transcription: Pick<TranscriptionService, 'initialStatus' | 'schedule'>
   now: () => Date
+  metrics: Pick<Metrics, 'audioRemux'>
+  remux: Remux
   maxUploadBytes?: number | undefined
   partBytes?: number | undefined
   /** A part whose sender goes quiet for this long is dropped. */
@@ -141,6 +145,8 @@ function addUploadRoutes(
     events,
     transcription,
     now,
+    metrics,
+    remux,
     maxUploadBytes,
     partBytes,
     partIdleTimeoutMs,
@@ -428,7 +434,7 @@ function addUploadRoutes(
       if (durationMs > maxRecordingMs) throw new AppError(413, 'recording_too_long')
 
       saved = await saveRecording(
-        { database, storage, events, transcription, now },
+        { database, storage, events, transcription, now, logger: app.log, metrics, remux },
         {
           user,
           tempPath: joined.path,

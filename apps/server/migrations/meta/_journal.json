@@ -134,6 +134,13 @@
       "when": 1796393277172,
       "tag": "0018_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796476726358,
+      "tag": "0019_recording_seekable",
+      "breakpoints": true
     }
   ]
 }

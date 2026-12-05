@@ -1,5 +1,6 @@
 export const hu = {
   common: {
+    loading: 'Betöltés…',
     next: 'Tovább',
     back: 'Vissza',
     cancel: 'Mégse',

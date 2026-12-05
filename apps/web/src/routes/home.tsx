@@ -1,15 +1,17 @@
 import { todayIn } from '@nightjar/shared'
-import { useQuery } from '@tanstack/react-query'
+import type { Language } from '@nightjar/shared'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
-import { dayEntriesQuery, meQuery } from '../api.ts'
+import { dayEntriesQuery, meQuery, prefetchEntry } from '../api.ts'
 import { EntryCard } from '../components/entry-card.tsx'
 import { Icon } from '../components/icon.tsx'
 import { JournalPill } from '../components/journal-pill.tsx'
 import { TodayDate } from '../components/today-date.tsx'
 import { weekdayName } from '../dates.ts'
 import { greetingPeriod, hourIn } from '../format.ts'
-import { useJournals } from '../journals.ts'
+import { useJournals, useRefreshMeWhenJournalGone } from '../journals.ts'
 import { useMediaQuery } from '../use-media-query.ts'
 
 export function HomePage() {
@@ -21,10 +23,15 @@ export function HomePage() {
   const today = todayIn(timeZone, now)
   const journals = useJournals()
   const wide = useMediaQuery('(min-width: 900px)')
-  const entriesToday = useQuery({
-    ...dayEntriesQuery(today, journals.scope),
-    enabled: journals.ready,
-  })
+  const entriesToday = useQuery(dayEntriesQuery(today, journals.scope))
+  useRefreshMeWhenJournalGone(entriesToday.error)
+  const queryClient = useQueryClient()
+  const open = useCallback(
+    (id: string) => {
+      prefetchEntry(queryClient, id)
+    },
+    [queryClient],
+  )
   const items = entriesToday.data?.items ?? []
 
   return (
@@ -68,7 +75,19 @@ export function HomePage() {
       <section className="today" aria-label={t('home.todayEntries')}>
         <h2 className="sec">{t('home.todayEntries')}</h2>
         {items.map((item) => (
-          <EntryCard key={item.id} item={item} variant="card" />
+          <EntryCard
+            key={item.id}
+            item={item}
+            variant="card"
+            timeZone={timeZone}
+            language={i18n.language as Language}
+            journal={
+              journals.multiple && journals.scope === undefined
+                ? journals.byId(item.journalId)
+                : undefined
+            }
+            onOpen={open}
+          />
         ))}
         {entriesToday.isSuccess && items.length === 0 ? (
           <p className="hint">{t('home.todayEmpty')}</p>

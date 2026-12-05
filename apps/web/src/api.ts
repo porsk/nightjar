@@ -49,7 +49,7 @@ import {
 } from '@nightjar/shared/photos'
 import { searchResponseSchema, type SearchResponse } from '@nightjar/shared/search'
 import { clearPendingUploads } from './pending-upload.ts'
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, queryOptions, type QueryClient } from '@tanstack/react-query'
 
 export class ApiError extends Error {
   readonly status: number
@@ -145,23 +145,33 @@ const scopeParams = ({ journal, filters = {} }: ListScope) => [
   ...(filters.photo ? ['photo=1'] : []),
 ]
 
+/** One page of a list. The first page has no cursor. */
+export const fetchTimelinePage = async (scope: ListScope, pageParam: string) =>
+  parse(
+    timelinePageSchema,
+    await request(
+      'GET',
+      `/api/v1/entries?${[
+        `limit=${String(timelinePageSize)}`,
+        ...scopeParams(scope),
+        ...(pageParam ? [`before=${encodeURIComponent(pageParam)}`] : []),
+      ].join('&')}`,
+    ),
+  )
+
+/**
+ * Lists refetch in full only after a change made on this device (the query is then invalidated). Otherwise they
+ * keep their data, and the list screen refreshes just the top (see timeline-cache.ts).
+ */
 export const timelineQuery = (scope: ListScope = {}) =>
   infiniteQueryOptions({
     queryKey: ['timeline', 'pages', scope.journal ?? null, scope.filters ?? {}],
-    queryFn: async ({ pageParam }) =>
-      parse(
-        timelinePageSchema,
-        await request(
-          'GET',
-          `/api/v1/entries?${[
-            `limit=${String(timelinePageSize)}`,
-            ...scopeParams(scope),
-            ...(pageParam ? [`before=${encodeURIComponent(pageParam)}`] : []),
-          ].join('&')}`,
-        ),
-      ),
+    queryFn: ({ pageParam }) => fetchTimelinePage(scope, pageParam),
     initialPageParam: '',
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnMount: (query) => query.state.isInvalidated,
   })
 
 /** Only the number of entries that match, for the count on the filter sheet. */
@@ -380,3 +390,16 @@ export const updateUser = async (id: string, input: UpdateUser): Promise<AdminUs
 export const deleteUser = async (id: string, confirmUsername: string) => {
   await request('DELETE', `/api/v1/admin/users/${id}`, { confirmUsername })
 }
+
+/** Starts the three requests an entry page needs, so they are already on their way when the page renders. */
+export const prefetchEntry = (client: QueryClient, id: string) => {
+  // an error shows on the entry page when it asks again
+  const ignore = () => undefined
+  client.query(entryQuery(id)).catch(ignore)
+  client.query(entryRecordingsQuery(id)).catch(ignore)
+  client.query(entryPhotosQuery(id)).catch(ignore)
+}
+
+/** A list answered `journal_not_found`: the journal it asked for was deleted on another device. */
+export const isJournalGone = (error: unknown) =>
+  error instanceof ApiError && error.status === 404 && error.code === 'journal_not_found'

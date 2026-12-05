@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { journalsQuery, meQuery, updateSettings } from './api.ts'
+import { useEffect } from 'react'
+import { isJournalGone, journalsQuery, meQuery, updateSettings } from './api.ts'
 
 /** The user's journals, which one is current, and where a new entry goes. */
 export function useJournals() {
@@ -28,9 +29,7 @@ export function useJournals() {
     total: data?.total ?? 0,
     defaultJournal,
     current,
-    /** False while a saved current journal is not yet checked against the list. */
-    ready: savedId === undefined || data !== undefined || journalsResult.isError,
-    /** Without it a list shows every journal. */
+    /** From `me`, so lists start without waiting for the journals. Without it a list shows every journal. */
     scope: currentId,
     /** The pill, the journal lines and the chips only exist from the second journal on. */
     multiple: journals.length > 1,
@@ -49,4 +48,12 @@ export async function refreshJournals(queryClient: ReturnType<typeof useQueryCli
     queryClient.invalidateQueries({ queryKey: ['search'] }),
     queryClient.invalidateQueries({ queryKey: ['entries'] }),
   ])
+}
+
+/** A list that answers `journal_not_found` has an out-of-date `me`: ask for it again so the list follows the new scope. */
+export function useRefreshMeWhenJournalGone(error: unknown) {
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    if (isJournalGone(error)) void queryClient.invalidateQueries({ queryKey: meQuery.queryKey })
+  }, [error, queryClient])
 }

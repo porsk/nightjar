@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import { join, resolve, sep } from 'node:path'
+import { constants } from 'node:zlib'
+import compress from '@fastify/compress'
 import helmet from '@fastify/helmet'
 import rateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
@@ -11,6 +14,8 @@ import type { UploadExpireJobData } from './jobs.ts'
 import type { Logger } from './logger.ts'
 import type { Metrics } from './metrics.ts'
 import type { Auth } from './modules/auth/auth.ts'
+import { remuxForSeeking } from './audio/ffmpeg.ts'
+import type { Remux } from './modules/recordings/remux.ts'
 import { registerAuthRoutes } from './modules/auth/routes.ts'
 import { registerSettingsRoutes } from './modules/settings/routes.ts'
 import { registerEntryRoutes } from './modules/entries/routes.ts'
@@ -54,6 +59,8 @@ export interface AppDependencies {
   queueCloudCleanup?: (() => Promise<void>) | undefined
   /** Queues the job that deletes an unfinished upload. */
   queueUploadExpire?: ((data: UploadExpireJobData, startAfter: Date) => Promise<void>) | undefined
+  /** Gives a webm its seek index. Tests replace it to make the step fail. */
+  remux?: Remux | undefined
   webDir?: string | undefined
 }
 
@@ -65,6 +72,12 @@ const stackFrames = (error: Error) =>
     .join('\n')
 
 const apiPrefix = '/api/v1'
+
+const assetCacheControl = 'public, max-age=31536000, immutable'
+
+/** Text formats only. Audio, photos and fonts are already compressed, and the event stream must never be buffered. */
+const compressibleTypes =
+  /^(?:application\/(?:json|javascript|manifest\+json)|text\/(?:html|css|javascript)|image\/svg\+xml)(?:;|$)/i
 
 export async function buildApp({
   logger,
@@ -85,6 +98,7 @@ export async function buildApp({
   rateLimitMax,
   queueCloudCleanup,
   queueUploadExpire,
+  remux,
   webDir,
 }: AppDependencies) {
   const app = Fastify({
@@ -139,6 +153,14 @@ export async function buildApp({
     allowList: (request) => !request.url.startsWith('/api/'),
     errorResponseBuilder: () => new AppError(429, 'too_many_attempts'),
   })
+  await app.register(compress, {
+    // brotli first, and cheap enough to run on every request on a small machine
+    encodings: ['br', 'gzip'],
+    threshold: 1024,
+    customTypes: compressibleTypes,
+    brotliOptions: { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } },
+    zlibOptions: { level: 6 },
+  })
   registerAuthRoutes(app, { database, getAuth, transcription, events })
   registerSettingsRoutes(app, { database })
   const clock = now ?? (() => new Date())
@@ -155,6 +177,8 @@ export async function buildApp({
     events,
     transcription,
     now: clock,
+    metrics,
+    remux: remux ?? remuxForSeeking,
     maxUploadBytes,
     partBytes: uploadPartBytes,
     partIdleTimeoutMs: uploadPartIdleTimeoutMs,
@@ -217,7 +241,18 @@ export async function buildApp({
   })
 
   if (webDir) {
-    app.register(fastifyStatic, { root: webDir })
+    const assetsRoot = join(resolve(webDir), 'assets') + sep
+    app.register(fastifyStatic, {
+      root: webDir,
+      cacheControl: false,
+      setHeaders: (reply, path) => {
+        // files under /assets/ carry a content hash in their name, everything else is revalidated
+        reply.header(
+          'cache-control',
+          resolve(path).startsWith(assetsRoot) ? assetCacheControl : 'no-cache',
+        )
+      },
+    })
   }
 
   return app

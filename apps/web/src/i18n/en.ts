@@ -2,6 +2,7 @@ import type { hu } from './hu.ts'
 
 export const en: typeof hu = {
   common: {
+    loading: 'Loading…',
     next: 'Next',
     back: 'Back',
     cancel: 'Cancel',

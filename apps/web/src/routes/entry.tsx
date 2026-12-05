@@ -1,6 +1,6 @@
 import { todayIn, type Mood } from '@nightjar/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import {
@@ -293,10 +293,12 @@ function EntryView({ id }: { id: string }) {
 export function EntryPage() {
   const { id = '' } = useParams()
   const sideBySide = useMediaQuery('(min-width: 1024px)')
+  // the reading pane renders first, the long list beside it right after, so opening an entry never waits for it
+  const listReady = useDeferredValue(true, false)
   if (!sideBySide) return <EntryView id={id} />
   return (
     <div className="split">
-      <TimelineList variant="row" currentId={id} />
+      {listReady ? <TimelineList variant="row" currentId={id} /> : <div className="list" />}
       <article className="read">
         <div className="read-in">
           <EntryView id={id} />

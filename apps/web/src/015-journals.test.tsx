@@ -284,15 +284,14 @@ describe('015-journals: the switcher and cards', () => {
     const calls = stubApi({
       ...signedInIn('gone'),
       ...journalsRoute(),
+      [`${timelineUrl}&journal=gone`]: () => apiError(404, 'journal_not_found'),
       [timelineUrl]: () => pageOf([timelineItem()]),
     })
     renderApp('/timeline')
     await screen.findByText('A walk by the river')
     await pill('All journals')
-    expect(
-      calls.some((call) => call.key.includes('journal=gone') && call.key.includes('limit=30')),
-    ).toBe(false)
     expect(calls.some((call) => call.key === timelineUrl)).toBe(true)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   describe('new entries', () => {

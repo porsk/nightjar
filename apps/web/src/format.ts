@@ -1,8 +1,9 @@
+import { dateFormat, numberFormat } from './intl.ts'
 import type { Language } from '@nightjar/shared'
 
 /** "Thursday, November 26, 2026" or "2026. november 26., csütörtök". */
 export const formatDate = (date: Date, language: Language, timeZone: string) =>
-  new Intl.DateTimeFormat(language, {
+  dateFormat(language, {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -12,7 +13,7 @@ export const formatDate = (date: Date, language: Language, timeZone: string) =>
 
 /** "Nov 12, 2026" or "2026. nov. 12." */
 export const formatShortDate = (date: Date, language: Language, timeZone: string) =>
-  new Intl.DateTimeFormat(language, {
+  dateFormat(language, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -32,13 +33,11 @@ export const greetingPeriod = (hour: number): GreetingPeriod =>
 
 /** The hour of the day, 0 to 23, in the given time zone. */
 export const hourIn = (date: Date, timeZone: string) =>
-  Number(
-    new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(date),
-  )
+  Number(dateFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(date))
 
 /** "9:30 PM" or "21:30". */
 export const formatTime = (date: Date, language: Language, timeZone: string) =>
-  new Intl.DateTimeFormat(language, { hour: 'numeric', minute: '2-digit', timeZone }).format(date)
+  dateFormat(language, { hour: 'numeric', minute: '2-digit', timeZone }).format(date)
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
@@ -50,20 +49,20 @@ export const formatTimer = (milliseconds: number) => {
 
 /** "3.2 MB" or "3,2 MB". */
 export const formatSize = (bytes: number, language: Language) =>
-  `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(bytes / 1_000_000)} MB`
+  `${numberFormat(language, { maximumFractionDigits: 1 }).format(bytes / 1_000_000)} MB`
 
 /** "564 MB" under 1 GB, "1,1 GB" or "1.1 GB" from 1 GB. A non-breaking space keeps the unit with the number. */
 export function formatModelSize(bytes: number, language: Language) {
   if (bytes < 1_000_000_000) {
-    return `${new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(bytes / 1_000_000)}\u00a0MB`
+    return `${numberFormat(language, { maximumFractionDigits: 0 }).format(bytes / 1_000_000)}\u00a0MB`
   }
-  return `${new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(bytes / 1_000_000_000)}\u00a0GB`
+  return `${numberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(bytes / 1_000_000_000)}\u00a0GB`
 }
 
 /** "0,10 USD" in Hungarian, "$0.10" in English. */
 export const formatMoney = (amount: number, currency: string, language: Language) =>
-  new Intl.NumberFormat(language, { style: 'currency', currency }).format(amount)
+  numberFormat(language, { style: 'currency', currency }).format(amount)
 
 /** Hours with at most one decimal: "3,2" or "3.2", and "0" for none. */
 export const formatHours = (milliseconds: number, language: Language) =>
-  new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(milliseconds / 3_600_000)
+  numberFormat(language, { maximumFractionDigits: 1 }).format(milliseconds / 3_600_000)

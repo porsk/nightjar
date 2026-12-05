@@ -6,7 +6,23 @@ import '../i18n/index.ts'
 import { apiError, json, me, renderApp, stubApi } from '../test-utils.tsx'
 
 const usernameError = 'Use 3 to 32 characters: lowercase letters, digits, dot, dash or underscore.'
-const needed = { 'GET /api/v1/setup': () => json({ needed: true }) }
+const needed = {
+  'GET /api/v1/setup': () => json({ needed: true }),
+  'GET /api/v1/me': () => apiError(401, 'unauthorized'),
+}
+
+/** The wizard's answers: no session until the account is made. */
+function accountCreation() {
+  let created = false
+  return {
+    ...needed,
+    'POST /api/v1/setup': () => {
+      created = true
+      return json(me, 201)
+    },
+    'GET /api/v1/me': () => (created ? json(me) : apiError(401, 'unauthorized')),
+  }
+}
 
 async function fillAccount(
   user: ReturnType<typeof userEvent.setup>,
@@ -102,11 +118,7 @@ describe('001-setup-login: setup wizard', () => {
   })
 
   it('AC-4: finishing with "Not now" sends the choices and lands on Home', async () => {
-    const calls = stubApi({
-      ...needed,
-      'POST /api/v1/setup': () => json(me, 201),
-      'GET /api/v1/me': () => json(me),
-    })
+    const calls = stubApi(accountCreation())
     const user = userEvent.setup()
     renderApp('/setup')
     await screen.findByRole('heading', { name: 'Welcome to Nightjar' })
@@ -126,11 +138,7 @@ describe('001-setup-login: setup wizard', () => {
   })
 
   it('AC-5: choosing transcription changes the button and sends the flag', async () => {
-    const calls = stubApi({
-      ...needed,
-      'POST /api/v1/setup': () => json(me, 201),
-      'GET /api/v1/me': () => json(me),
-    })
+    const calls = stubApi(accountCreation())
     const user = userEvent.setup()
     renderApp('/setup')
     await screen.findByRole('heading', { name: 'Welcome to Nightjar' })

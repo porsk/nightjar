@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
 import { ApiError, meQuery, signIn } from '../api.ts'
 import { BareLayout } from '../components/bare-layout.tsx'
 import { Icon } from '../components/icon.tsx'
@@ -18,9 +18,9 @@ const errorKey = (error: unknown): LoginError => {
 export function LoginPage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
   const location = useLocation()
-  const me = useQuery(meQuery)
+  // the app asked already: a 401 is not asked again just because this page mounts
+  const me = useQuery({ ...meQuery, retryOnMount: false })
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<LoginError>()
@@ -35,8 +35,8 @@ export function LoginPage() {
     setError(undefined)
     try {
       await signIn({ username, password })
+      // with a session the app swaps to its signed-in routes, where this page sends the user on to `next`
       await queryClient.query({ ...meQuery, staleTime: 0 })
-      await navigate(next, { replace: true })
     } catch (caught) {
       setError(errorKey(caught))
       setBusy(false)

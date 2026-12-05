@@ -1,4 +1,5 @@
 import type { Language } from '@nightjar/shared'
+import type { Journal } from '@nightjar/shared/journals'
 import { searchDebounceMs, searchMinLength, type SearchResult } from '@nightjar/shared/search'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
@@ -15,7 +16,7 @@ import { activeKinds, useFilters } from '../filters.ts'
 import { formatTime } from '../format.ts'
 import { useJournals } from '../journals.ts'
 
-function ResultCard({ result }: { result: SearchResult }) {
+function ResultCard({ result, journal }: { result: SearchResult; journal: Journal | undefined }) {
   const { t, i18n } = useTranslation()
   const timeZone = useQuery(meQuery).data?.timeZone ?? 'UTC'
   const date = shortDate(result.entryDate, i18n.language)
@@ -28,7 +29,7 @@ function ResultCard({ result }: { result: SearchResult }) {
           {t(result.source === 'transcript' ? 'a11y.icon.voice' : 'a11y.icon.text')}
         </span>
         <span>{`${date}, ${time}`}</span>
-        <CardJournal journalId={result.journalId} />
+        {journal ? <CardJournal journal={journal} /> : null}
         <span className="src">{t(`search.source.${result.source}`)}</span>
         <CardStar isFavourite={result.isFavourite} />
       </span>
@@ -62,7 +63,7 @@ export function SearchPage() {
   const narrowed = journals.scope !== undefined || activeKinds(filters.url) > 0
   const results = useQuery({
     ...searchQuery(terms, { journal: journals.scope, filters: filters.api }),
-    enabled: terms !== '' && journals.ready,
+    enabled: terms !== '',
   })
   const showing = searchable && terms !== ''
   const nothing = showing && results.data?.results.length === 0
@@ -109,7 +110,15 @@ export function SearchPage() {
               {t('search.count', { count: results.data.total })}
             </p>
             {results.data.results.map((result) => (
-              <ResultCard key={result.entryId} result={result} />
+              <ResultCard
+                key={result.entryId}
+                result={result}
+                journal={
+                  journals.multiple && journals.scope === undefined
+                    ? journals.byId(result.journalId)
+                    : undefined
+                }
+              />
             ))}
           </>
         ) : narrowed && unfiltered.isPending ? null : narrowed && hiddenByFilters > 0 ? (

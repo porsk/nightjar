@@ -6,11 +6,12 @@ import { entries, recordings } from '../../db/schema.ts'
 import type { Events } from '../../events.ts'
 import { recordingKey, type Storage } from '../../storage.ts'
 import { defaultJournalId } from '../journals/owned.ts'
+import { remuxToTemp, type RemuxDependencies } from './remux.ts'
 import type { TranscriptionService } from '../transcription/service.ts'
 
-export interface SaveDependencies {
+export interface SaveDependencies extends RemuxDependencies {
   database: Database
-  storage: Pick<Storage, 'adopt' | 'remove'>
+  storage: Pick<Storage, 'adopt' | 'remove' | 'tempFile'>
   events: Pick<Events, 'publishToUser'>
   transcription: Pick<TranscriptionService, 'initialStatus' | 'schedule'>
   now: () => Date
@@ -35,14 +36,24 @@ export interface SaveRequest {
 }
 
 /** Stores a checked audio file as a recording of an entry, announces it and schedules its transcription. */
-export async function saveRecording(
-  { database, storage, events, transcription, now }: SaveDependencies,
-  request: SaveRequest,
-) {
+export async function saveRecording(dependencies: SaveDependencies, request: SaveRequest) {
+  const { database, storage, events, transcription, now } = dependencies
+  const remuxing = dependencies
   const { user, kind } = request
   const recordingId = randomUUID()
   const key = recordingKey(user.id, recordingId, kind.extension)
-  await storage.adopt(request.tempPath, key)
+  const seekableCopy =
+    kind.extension === 'webm'
+      ? await remuxToTemp(remuxing, 'save', request.tempPath, recordingId)
+      : undefined
+  const sizeBytes = seekableCopy?.sizeBytes ?? request.sizeBytes
+  const seekable = kind.extension !== 'webm' || seekableCopy !== undefined
+  try {
+    await storage.adopt(seekableCopy?.path ?? request.tempPath, key)
+  } catch (error) {
+    await seekableCopy?.remove()
+    throw error
+  }
   let stored = true
   try {
     const status = await transcription.initialStatus()
@@ -69,7 +80,8 @@ export async function saveRecording(
           entryId: targetEntry,
           filePath: key,
           mimeType: kind.mimeType,
-          sizeBytes: request.sizeBytes,
+          sizeBytes,
+          seekable,
           durationMs: request.durationMs,
           language: request.language,
           status,

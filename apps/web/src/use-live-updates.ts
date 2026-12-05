@@ -1,7 +1,13 @@
 import { liveEventSchema } from '@nightjar/shared/recordings'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { meQuery, transcriptionAvailabilityQuery, transcriptionQuery } from './api.ts'
+import {
+  headRefresh,
+  isTimelinePages,
+  markHeadStale,
+  refreshAfterEntryChange,
+} from './timeline-cache.ts'
 
 const firstRetryMs = 2_000
 const longestRetryMs = 60_000
@@ -14,15 +20,34 @@ export function useLiveUpdates() {
     let timer: ReturnType<typeof setTimeout> | undefined
     let retryMs = firstRetryMs
     let connectedBefore = false
-    const refresh = () => {
-      void queryClient.invalidateQueries({
-        predicate: ({ queryKey }) => queryKey[0] === 'timeline' || queryKey[0] === 'entries',
-      })
+
+    /** Mounted timeline lists refresh now, the others the next time they are shown. */
+    const eachList = (refresh: (queryKey: QueryKey) => Promise<void>) => {
+      const lists = queryClient
+        .getQueryCache()
+        .findAll({ predicate: (query) => isTimelinePages(query.queryKey) })
+      for (const query of lists) {
+        if (query.getObserversCount() > 0) void refresh(query.queryKey).catch(() => undefined)
+        else markHeadStale(query.queryKey)
+      }
     }
+
+    const entryChanged = (message: Event) => {
+      const parsed = liveEventSchema.safeParse({
+        ...JSON.parse((message as MessageEvent<string>).data),
+        type: 'recording.updated',
+      })
+      if (!parsed.success || parsed.data.type !== 'recording.updated') return
+      const { entryId } = parsed.data
+      void queryClient.invalidateQueries({ queryKey: ['entries', entryId] })
+      void queryClient.invalidateQueries({ queryKey: ['timeline', 'day'] })
+      eachList((queryKey) => refreshAfterEntryChange(queryClient, queryKey, entryId))
+    }
+
     const connect = () => {
       const current = new EventSource('/api/v1/events')
       source = current
-      current.addEventListener('recording.updated', refresh)
+      current.addEventListener('recording.updated', entryChanged)
       current.addEventListener('transcription.changed', () => {
         void queryClient.invalidateQueries({ queryKey: transcriptionAvailabilityQuery.queryKey })
       })
@@ -41,8 +66,13 @@ export function useLiveUpdates() {
       })
       current.addEventListener('open', () => {
         retryMs = firstRetryMs
-        refresh()
-        if (connectedBefore) void queryClient.invalidateQueries()
+        // the first open comes right after the screens loaded their data, so there is nothing to catch up on
+        if (connectedBefore) {
+          eachList((queryKey) => headRefresh(queryClient, queryKey))
+          void queryClient.invalidateQueries({
+            predicate: ({ queryKey }) => !isTimelinePages(queryKey),
+          })
+        }
         connectedBefore = true
       })
       current.addEventListener('error', () => {

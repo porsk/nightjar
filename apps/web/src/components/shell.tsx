@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
+import { useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
+import { warmUpRoutes } from '../routes/lazy.tsx'
 import { useLiveUpdates } from '../use-live-updates.ts'
 import { useMediaQuery } from '../use-media-query.ts'
 import { useJournals } from '../journals.ts'
@@ -30,6 +32,19 @@ export function Shell() {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   useLiveUpdates()
+  useEffect(() => {
+    // the recorder and writer are one tap away on Ma: fetch them once nothing else is going on
+    if (typeof requestIdleCallback !== 'function') {
+      const timer = setTimeout(warmUpRoutes, 2_000)
+      return () => {
+        clearTimeout(timer)
+      }
+    }
+    const handle = requestIdleCallback(warmUpRoutes)
+    return () => {
+      cancelIdleCallback(handle)
+    }
+  }, [])
   const { multiple } = useJournals()
   const wide = useMediaQuery('(min-width: 900px)')
   const headerExtra =
