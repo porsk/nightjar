@@ -7,10 +7,10 @@ import { setLanguage } from './i18n/index.ts'
 import { forgetUserData } from './session.ts'
 import { StartScreen } from './components/start-screen.tsx'
 import { Shell } from './components/shell.tsx'
+import { EntryPage } from './routes/entry.tsx'
 import { HomePage } from './routes/home.tsx'
 import { LoginPage } from './routes/login.tsx'
 import {
-  EntryPage,
   IntroPage,
   Lazy,
   RecorderPage,
@@ -107,7 +107,7 @@ export function App() {
         <Route path="write" element={<Lazy page={WriterPage} />} />
         <Route path="record" element={<Lazy page={RecorderPage} />} />
         <Route path="upload" element={<Lazy page={UploadPage} />} />
-        <Route path="entries/:id" element={<Lazy page={EntryPage} />} />
+        <Route path="entries/:id" element={<EntryPage />} />
         <Route path="entries/:id/edit" element={<Lazy page={WriterPage} />} />
         <Route path="*" element={<h1 className="title">{t('error.notFound')}</h1>} />
       </Route>

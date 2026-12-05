@@ -186,13 +186,12 @@ Migration (the next free number when it is built), table `recordings`:
 Built as spec 022 describes. This spec only checks them under the slow profile (AC-12).
 
 ### F7 Code splitting
-- **Lazy routes:** settings (all tabs), upload, recorder, writer, setup and the entry page are loaded when first needed, each as its
-  own chunk. Ma, Idővonal, search and login stay in the main chunk. (The entry page was first planned to stay there; moving it out
-  took 30 KB off the first visit, which the 2.0 s budget of AC-8 needed. The warm-up fetches it, so a tap rarely waits.) While a route chunk loads, the
+- **Lazy routes:** settings (all tabs), upload, recorder, writer and setup are loaded when first needed, each as its
+  own chunk. Ma, Idővonal, the entry page, search and login stay in the main chunk. While a route chunk loads, the
   page area shows the shared delayed loading block of spec 022 (nothing for 200 ms, then the hidden "Betöltés…"
   status and skeleton lines).
-- **Warm-up:** once the first screen has shown and the browser is idle, it fetches the recorder, writer and entry chunks
-  in the background (Ma's two main buttons and every card open them), so the first tap doesn't wait. The service worker already
+- **Warm-up:** once the first screen has shown and the browser is idle, it fetches the recorder and writer chunks
+  in the background (Ma's two main buttons open them), so the first tap doesn't wait. The service worker already
   caches every chunk after the first visit.
 - **Vendor chunk:** React, React DOM, React Router, TanStack Query, i18next and react-i18next go into one chunk
   that changes only when those packages update. Set with Vite 8's chunk-splitting option (check the current Vite /
@@ -308,10 +307,10 @@ Behaviour
   skipped without a warning.
 - **AC-24** Given the migration on a 0.7.1 database, then existing webm recordings have `seekable = false` and
   every other recording `true`.
-- **AC-25** Given the production build, then settings, upload, recorder, writer, setup and the entry page are separate chunks not
+- **AC-25** Given the production build, then settings, upload, recorder, writer and setup are separate chunks not
   requested when Ma loads; a vendor chunk holds React, React Router, TanStack Query and i18next; a start in `hu`
   loads only the `hu` catalogue, and switching to English in Settings loads `en` then shows English text; after Ma
-  has shown and the page is idle, the recorder, writer and entry chunks are fetched.
+  has shown and the page is idle, the recorder and writer chunks are fetched.
 
 ## Test plan
 

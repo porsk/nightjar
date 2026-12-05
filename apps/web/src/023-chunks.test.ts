@@ -56,7 +56,7 @@ describe('023-performance: the production build', () => {
 
   const text = (file: string) => readFileSync(join(outDir, file), 'utf8')
 
-  it.each(['settings', 'upload', 'recorder', 'writer', 'setup', 'entry'])(
+  it.each(['settings', 'upload', 'recorder', 'writer', 'setup'])(
     'AC-25: the %s route is its own chunk that Ma does not load',
     (name) => {
       const chunk = manifest[`src/routes/${name}.tsx`]
@@ -67,7 +67,7 @@ describe('023-performance: the production build', () => {
 
   it('AC-25: the main routes stay in what Ma loads', () => {
     const start = [...loadedAtStart()].map(text).join('\n')
-    for (const name of ['home', 'timeline', 'search', 'login']) {
+    for (const name of ['home', 'timeline', 'entry', 'search', 'login']) {
       expect(start, name).toContain(`src/routes/${name}.tsx`)
     }
   })

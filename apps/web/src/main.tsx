@@ -14,6 +14,8 @@ import { chunkIsGone, reloadOnceOnPreloadError } from './preload-error.ts'
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')
 
+registerSW({ immediate: true })
+
 // A chunk that fails to load is usually one an update removed: check that the file is really gone, then reload once.
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault()
@@ -37,9 +39,3 @@ createRoot(root).render(
     </QueryClientProvider>
   </StrictMode>,
 )
-// the service worker is not needed to draw the first screen, so it waits until the page has loaded
-const startServiceWorker = () => {
-  registerSW({ immediate: true })
-}
-if (document.readyState === 'complete') startServiceWorker()
-else window.addEventListener('load', startServiceWorker, { once: true })
