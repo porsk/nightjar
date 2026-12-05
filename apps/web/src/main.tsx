@@ -9,11 +9,21 @@ import './styles.css'
 import './voice.css'
 import './photos.css'
 import { App } from './app.tsx'
+import { reloadOnceOnPreloadError } from './preload-error.ts'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')
 
 registerSW({ immediate: true })
+
+window.addEventListener('vite:preloadError', (event) => {
+  if (
+    reloadOnceOnPreloadError(sessionStorage, () => {
+      location.reload()
+    })
+  )
+    event.preventDefault()
+})
 
 await firstLanguageLoaded
 

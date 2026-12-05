@@ -27,6 +27,7 @@ import { TextField } from '../components/text-field.tsx'
 import { TranscriptionSettings } from '../components/transcription-settings.tsx'
 import { UsersSettings } from '../components/users-settings.tsx'
 import { browserLanguage, setLanguage } from '../i18n/index.ts'
+import { forgetUserData } from '../session.ts'
 import { timeZoneOptions } from '../time-zones.ts'
 
 type Failure = 'settings.saveFailed' | 'error.invalid_time_zone'
@@ -396,6 +397,7 @@ function AccountSettings({ me }: { me: Me }) {
   const logout = async () => {
     await signOut()
     await setLanguage(browserLanguage())
+    forgetUserData(queryClient)
     queryClient.removeQueries({ queryKey: meQuery.queryKey })
     await navigate('/login', { replace: true })
   }

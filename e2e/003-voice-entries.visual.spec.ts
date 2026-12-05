@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { greeting } from './support/accounts.ts'
+import { greetingEn, greetingHu } from './support/accounts.ts'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { fakeMic } from './support/fake-mic.ts'
@@ -100,7 +100,9 @@ serial.describe('003-voice-entries: screens are accessible and look right', () =
             await page.getByLabel(t.username).fill(adminUsername)
             await page.getByLabel(t.password).fill(password)
             await page.getByRole('button', { name: t.signIn }).click()
-            await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+            await expect(
+              page.getByRole('heading', { name: locale === 'hu-HU' ? greetingHu : greetingEn }),
+            ).toBeVisible()
             await checkScreen(page, testInfo, `home-${tag}`)
 
             await page.getByRole('link', { name: t.record }).first().click()
@@ -113,7 +115,9 @@ serial.describe('003-voice-entries: screens are accessible and look right', () =
             await page.getByRole('button', { name: t.keep }).click()
             await page.getByRole('button', { name: t.discard }).click()
             await page.getByRole('alertdialog').getByRole('button', { name: t.discard }).click()
-            await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+            await expect(
+              page.getByRole('heading', { name: locale === 'hu-HU' ? greetingHu : greetingEn }),
+            ).toBeVisible()
 
             await page.goto('/upload')
             await expect(page.locator('input[type="file"]')).toBeAttached()
@@ -185,7 +189,9 @@ serial.describe('003-voice-entries: screens are accessible and look right', () =
             await page.getByLabel(hu ? 'Felhasználónév' : 'Username').fill(adminUsername)
             await page.getByLabel(hu ? 'Jelszó' : 'Password').fill(password)
             await page.getByRole('button', { name: hu ? 'Belépés' : 'Sign in' }).click()
-            await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+            await expect(
+              page.getByRole('heading', { name: locale === 'hu-HU' ? greetingHu : greetingEn }),
+            ).toBeVisible()
 
             await page.goto('/settings/transcription')
             await expect(page.getByRole('switch')).not.toBeChecked()

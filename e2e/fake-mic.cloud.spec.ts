@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { greeting } from './support/accounts.ts'
+import { greetingEn } from './support/accounts.ts'
 import { fakeMic } from './support/fake-mic.ts'
 import {
   adminUsername,
@@ -29,7 +29,7 @@ serial.describe('010-cloud-transcription: recording with the Hungarian clip', ()
     await page.getByLabel('Username').fill(adminUsername)
     await page.getByLabel('Password').fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+    await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
     await turnTranscriptionOn()
     await page.request.put('/api/v1/admin/transcription/providers/soniox/secrets', {
       data: { apiKey: 'e2e-key-1' },

@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { greeting } from './support/accounts.ts'
+import { greetingEn } from './support/accounts.ts'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
   adminUsername,
@@ -30,7 +30,7 @@ test.beforeEach(async ({ context, page }) => {
   await page.getByLabel('Username').fill(adminUsername)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+  await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
 })
 
 const providerRow = (page: Page, name: string): Locator =>

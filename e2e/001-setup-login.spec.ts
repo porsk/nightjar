@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { greetingHu, greeting, closeIntro } from './support/accounts.ts'
+import { greetingHu, closeIntro, greetingEn } from './support/accounts.ts'
 import {
   adminName,
   adminUsername,
@@ -50,10 +50,10 @@ serial.describe('001-setup-login: setup wizard and login', () => {
     await page.getByRole('button', { name: 'Next' }).click()
     await page.getByRole('button', { name: 'Finish', exact: true }).click()
     await closeIntro(page)
-    await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+    await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
     await expect(page).toHaveURL(/\/$/)
     await page.reload()
-    await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+    await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
     expect(await readTranscriptionFlag()).toBe(false)
   })
 
@@ -75,7 +75,7 @@ serial.describe('001-setup-login: setup wizard and login', () => {
     await page.getByRole('radio', { name: /Turn on transcription/ }).check({ force: true })
     await page.getByRole('button', { name: 'Finish and start download' }).click()
     await closeIntro(page)
-    await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+    await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
     expect(await readTranscriptionFlag()).toBe(true)
   })
 
@@ -93,7 +93,7 @@ serial.describe('001-setup-login: setup wizard and login', () => {
     await page.getByRole('button', { name: 'Next' }).click()
     await page.getByRole('button', { name: 'Finish', exact: true }).click()
     await closeIntro(page)
-    await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+    await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
   })
 
   test('AC-6: /setup shows the login screen once an account exists', async ({ page }) => {
@@ -107,7 +107,7 @@ serial.describe('001-setup-login: setup wizard and login', () => {
     await createAdmin(headers)
     await page.goto('/login')
     await login(page)
-    await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+    await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
   })
 
   test('AC-10: a wrong password shows the alert', async ({ page }) => {
@@ -143,7 +143,7 @@ serial.describe('001-setup-login: setup wizard and login', () => {
     await createAdmin(headers)
     await page.goto('/login')
     await login(page)
-    await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+    await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
     await page.goto('/settings/account')
     const cookie = (await context.cookies()).map(({ name, value }) => `${name}=${value}`).join('; ')
     expect((await request.get('/api/v1/me', { headers: { ...headers, cookie } })).status()).toBe(

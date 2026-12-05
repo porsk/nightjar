@@ -40,8 +40,8 @@ export async function addUser(
   return (await response.json()) as { id: string }
 }
 
-/** The greeting heading of Ma at any hour, in either language. */
-export const greeting = /^(Good (morning|afternoon|evening)|Jó (reggelt|napot|estét))/
+/** The English greeting heading of Ma at any hour. */
+export const greetingEn = /^Good (morning|afternoon|evening)/
 
 /** The Hungarian greeting heading at any hour. */
 export const greetingHu = /^Jó (reggelt|napot|estét)/

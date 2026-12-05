@@ -1,4 +1,12 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql'
@@ -225,14 +233,39 @@ describe('023-performance: audio index and backfill against a real Postgres', ()
       expect(metric).toContain('{source="backfill",result="ok"} 2')
       expect(metric).toContain('{source="backfill",result="failed"} 1')
 
+      // a second start remuxes only the rows that failed before
       calls.length = 0
-      writeFileSync(broken.path, brokenBytes)
+      await run()
+      expect(calls).toEqual([broken.path])
+      expect(await rowOf(good.id)).toMatchObject({ seekable: true })
+    })
+
+    it('AC-23: a copy of another length is thrown away and the original stays', async () => {
+      const app = await launch()
+      const [only] = await seedUnseekable(app, 1)
+      if (!only) throw new Error('seed')
       await database.db
         .update(recordings)
-        .set({ seekable: true })
-        .where(eq(recordings.id, broken.id))
-      await run()
-      expect(calls).toEqual([])
+        .set({ durationMs: 60_000 })
+        .where(eq(recordings.id, only.id))
+      await backfillOf(app)()
+      expect(readFileSync(only.path).equals(only.original)).toBe(true)
+      expect(await rowOf(only.id)).toMatchObject({ seekable: false })
+      expect(readdirSync(join(app.dataDir, 'tmp'))).toEqual([])
+      expect(
+        app.capture.lines().find((line) => line.msg === 'audio backfill failed'),
+      ).toMatchObject({ recordingId: only.id })
+    })
+
+    it('AC-22: on save a copy of another length is not stored, the original is, with seekable false', async () => {
+      const shortCopy = (input: string, output: string) =>
+        // stream copy of one second only: a shorter file than the recording
+        remuxForSeeking(input, output, ['-t', '1'])
+      const app = await launch({ remux: shortCopy })
+      const original = cuelessWebm(8)
+      const { row, path } = await uploaded(app, original, 'memo.webm')
+      expect(readFileSync(path).equals(original)).toBe(true)
+      expect(row.seekable).toBe(false)
     })
 
     it('AC-23: a failed remux leaves no temp file behind and the original file as it was', async () => {
@@ -243,7 +276,6 @@ describe('023-performance: audio index and backfill against a real Postgres', ()
       expect(readFileSync(only.path).equals(only.original)).toBe(true)
       expect(await rowOf(only.id)).toMatchObject({ seekable: false })
       expect(existsSync(join(app.dataDir, 'tmp'))).toBe(true)
-      const { readdirSync } = await import('node:fs')
       expect(readdirSync(join(app.dataDir, 'tmp'))).toEqual([])
     })
 

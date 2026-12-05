@@ -44,7 +44,7 @@ export async function saveRecording(dependencies: SaveDependencies, request: Sav
   const key = recordingKey(user.id, recordingId, kind.extension)
   const seekableCopy =
     kind.extension === 'webm'
-      ? await remuxToTemp(remuxing, 'save', request.tempPath, recordingId)
+      ? await remuxToTemp(remuxing, 'save', request.tempPath, recordingId, request.durationMs)
       : undefined
   const sizeBytes = seekableCopy?.sizeBytes ?? request.sizeBytes
   const seekable = kind.extension !== 'webm' || seekableCopy !== undefined

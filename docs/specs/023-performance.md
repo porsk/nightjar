@@ -301,7 +301,10 @@ Behaviour
 - **AC-23** Given three stored webm recordings with `seekable = false` (one of them a broken file) and one deleted
   while the job runs, when the server starts, then the backfill remuxes the good ones (index at the front,
   `size_bytes` updated, `seekable` true), leaves the broken one as it was with a warning, leaves no file behind for
-  the deleted one, logs the counts, counts `nightjar_audio_remux_total`, and a second start remuxes nothing.
+  the deleted one, logs the counts, counts `nightjar_audio_remux_total`, and a second start remuxes only the rows that failed before. A copy whose
+  length differs from the recording's by more than 1 % (or 50 ms) is thrown away and the original stays, on save and
+  in the backfill, and the copy is flushed to disk before it replaces the original. A row whose file is missing is
+  skipped without a warning.
 - **AC-24** Given the migration on a 0.7.1 database, then existing webm recordings have `seekable = false` and
   every other recording `true`.
 - **AC-25** Given the production build, then settings, upload, recorder, writer and setup are separate chunks not

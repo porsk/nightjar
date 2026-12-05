@@ -53,6 +53,25 @@ export const isTimelinePages = (queryKey: QueryKey) =>
 
 const needsHeadRefresh = new Set<string>()
 
+/** Forgets which lists wait for a head refresh. */
+export const clearHeadStale = () => {
+  needsHeadRefresh.clear()
+}
+
+/** The entries of every loaded page in order, each once: a refetched page may repeat an entry its neighbour has. */
+export function flattenPages(data: { pages: TimelinePage[] } | undefined): TimelineItem[] {
+  const seen = new Set<string>()
+  const items: TimelineItem[] = []
+  for (const page of data?.pages ?? []) {
+    for (const item of page.items) {
+      if (seen.has(item.id)) continue
+      seen.add(item.id)
+      items.push(item)
+    }
+  }
+  return items
+}
+
 const keyOf = (queryKey: QueryKey) => JSON.stringify(queryKey)
 
 /** The list will take a head refresh the next time it is shown. */

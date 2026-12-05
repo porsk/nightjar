@@ -139,13 +139,18 @@ export async function copyAudio(options: {
  * Copies a webm into a new file without re-encoding, with the seek index (Cues) in front of the audio and the
  * duration in the header. A browser can then seek with a few small range requests.
  */
-export async function remuxForSeeking(input: string, output: string): Promise<void> {
+export async function remuxForSeeking(
+  input: string,
+  output: string,
+  extra: string[] = [],
+): Promise<void> {
   await runFfmpeg([
     '-y',
     ...inputOptions('matroska', input),
     '-vn',
     '-c:a',
     'copy',
+    ...extra,
     '-cues_to_front',
     '1',
     '-f',

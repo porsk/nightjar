@@ -125,7 +125,10 @@ export function packetHashes(data: Buffer, extension: string): string[] {
       ],
       { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
     )
-    return out.split(/\r?\n/).filter(Boolean)
+    const hashes = out.split(/\r?\n/).filter(Boolean)
+    // an empty list would make any two files look alike
+    if (hashes.length === 0) throw new Error('no audio packets found')
+    return hashes
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }

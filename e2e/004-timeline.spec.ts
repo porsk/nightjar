@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { greeting } from './support/accounts.ts'
+import { greetingEn } from './support/accounts.ts'
 import {
   account,
   createAccount,
@@ -32,7 +32,7 @@ async function signIn(
   await page.getByLabel(labels.username).fill(account.username)
   await page.getByLabel(labels.password).fill(password)
   await page.getByRole('button', { name: labels.go }).click()
-  await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+  await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
 }
 
 const timelineList = (page: Page) => page.getByRole('region', { name: /Timeline|Idővonal/ })

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { addUser, greeting, greetingHu, secondPassword } from './support/accounts.ts'
+import { addUser, greetingHu, secondPassword, greetingEn } from './support/accounts.ts'
 import {
   account,
   createAccount,
@@ -42,7 +42,7 @@ test.describe('024-first-login-intro: the intro', () => {
       await expect(page).toHaveURL(/\/intro$/)
     }
     await page.getByRole('button', { name: 'Close the intro' }).click()
-    await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+    await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
 
     const other = await browser.newContext({
       extraHTTPHeaders: { 'x-forwarded-for': uniqueIp() },
@@ -50,7 +50,7 @@ test.describe('024-first-login-intro: the intro', () => {
     })
     const otherPage = await other.newPage()
     await signIn(otherPage)
-    await expect(otherPage.getByRole('heading', { name: greeting })).toBeVisible()
+    await expect(otherPage.getByRole('heading', { name: greetingEn })).toBeVisible()
     await other.close()
   })
 
@@ -60,7 +60,7 @@ test.describe('024-first-login-intro: the intro', () => {
   }) => {
     await createAccount('en')
     await signIn(page)
-    await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+    await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
     const benceName = uniqueUsername('bence')
     await addUser(page, { name: 'Bence', username: benceName, uiLanguage: 'hu' })
     const other = await browser.newContext({

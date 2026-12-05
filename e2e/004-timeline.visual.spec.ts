@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { greeting } from './support/accounts.ts'
+import { greetingEn, greetingHu } from './support/accounts.ts'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { expectLayout } from './support/layout.ts'
 import {
@@ -141,7 +141,9 @@ test.describe('004-timeline: screens are accessible and look right', () => {
             await page.getByLabel(hu ? 'Felhasználónév' : 'Username').fill(account.username)
             await page.getByLabel(hu ? 'Jelszó' : 'Password').fill(password)
             await page.getByRole('button', { name: hu ? 'Belépés' : 'Sign in' }).click()
-            await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+            await expect(
+              page.getByRole('heading', { name: locale === 'hu-HU' ? greetingHu : greetingEn }),
+            ).toBeVisible()
 
             let release: () => void = () => undefined
             const held = new Promise<void>((resolve) => {

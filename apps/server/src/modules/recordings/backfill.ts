@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 import type { Database } from '../../database.ts'
 import { recordings } from '../../db/schema.ts'
 import type { Storage } from '../../storage.ts'
@@ -20,7 +20,12 @@ export function createAudioBackfillHandler(dependencies: Dependencies) {
   const { database, storage, logger } = dependencies
   const { db } = database
 
-  const fix = async (row: { id: string; filePath: string; sizeBytes: number }) => {
+  const fix = async (row: {
+    id: string
+    filePath: string
+    sizeBytes: number
+    durationMs: number
+  }) => {
     if ((await storage.size(row.filePath)) === undefined) return 'gone'
     if ((await storage.freeBytes()) < row.sizeBytes + spareBytes) {
       logger.warn({ recordingId: row.id }, 'audio backfill skipped, not enough free disk space')
@@ -31,6 +36,7 @@ export function createAudioBackfillHandler(dependencies: Dependencies) {
       'backfill',
       storage.localPath(row.filePath),
       row.id,
+      row.durationMs,
     )
     if (!copy) return 'failed'
     try {
@@ -52,9 +58,14 @@ export function createAudioBackfillHandler(dependencies: Dependencies) {
 
   return async () => {
     const rows = await db
-      .select({ id: recordings.id, filePath: recordings.filePath, sizeBytes: recordings.sizeBytes })
+      .select({
+        id: recordings.id,
+        filePath: recordings.filePath,
+        sizeBytes: recordings.sizeBytes,
+        durationMs: recordings.durationMs,
+      })
       .from(recordings)
-      .where(and(eq(recordings.seekable, false)))
+      .where(eq(recordings.seekable, false))
       .orderBy(asc(recordings.createdAt), asc(recordings.id))
     const counts = { done: 0, failed: 0, skipped: 0, gone: 0 }
     for (const row of rows) counts[await fix(row)]++

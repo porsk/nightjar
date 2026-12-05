@@ -1,9 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { ApiError, meQuery, setupStatusQuery } from './api.ts'
 import { setLanguage } from './i18n/index.ts'
+import { forgetUserData } from './session.ts'
 import { StartScreen } from './components/start-screen.tsx'
 import { Shell } from './components/shell.tsx'
 import { EntryPage } from './routes/entry.tsx'
@@ -68,6 +69,13 @@ export function App() {
   // asked for already when the app started: a 401 is not asked again just because this mounts
   const me = useQuery({ ...meQuery, retryOnMount: false })
 
+  // the session ended (or never was): nothing of a former user stays loaded for the next one
+  const signedOut = me.error instanceof ApiError && me.error.status === 401
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    if (signedOut) forgetUserData(queryClient)
+  }, [signedOut, queryClient])
+
   // the first screen waits for the catalogue of the user's language, so it never shows another one first
   const wanted = me.data?.uiLanguage
   const matches = wanted === undefined || i18n.language === wanted
@@ -82,7 +90,7 @@ export function App() {
 
   if (me.isPending || (!booted && !matches)) return <StartScreen />
   // a session that ended (password changed elsewhere, account removed) answers 401 even when data is cached
-  if (me.error instanceof ApiError && me.error.status === 401) return <SignedOutRoutes />
+  if (signedOut) return <SignedOutRoutes />
   if (!me.data) return <ErrorNotice bare />
 
   return (

@@ -6,7 +6,7 @@ import { isJournalGone, meQuery, prefetchEntry, timelineQuery } from '../api.ts'
 import { dayHeading } from '../dates.ts'
 import { activeKinds, type UrlFilters } from '../filters.ts'
 import { useJournals, useRefreshMeWhenJournalGone } from '../journals.ts'
-import { freshMs, headRefresh, takeHeadStale } from '../timeline-cache.ts'
+import { flattenPages, freshMs, headRefresh, takeHeadStale } from '../timeline-cache.ts'
 import { rememberScroll, takeScroll } from '../timeline-scroll.ts'
 import { EntryCard } from './entry-card.tsx'
 import { Icon } from './icon.tsx'
@@ -46,10 +46,7 @@ export function TimelineList({
   })
   const timeline = useInfiniteQuery(options)
   const { hasNextPage, isFetchingNextPage, isPending, fetchNextPage } = timeline
-  const allItems = useMemo(
-    () => timeline.data?.pages.flatMap((page) => page.items) ?? [],
-    [timeline.data],
-  )
+  const allItems = useMemo(() => flattenPages(timeline.data), [timeline.data])
   // a long list is drawn in steps, so opening the screen never blocks on hundreds of cards at once
   const [limit, setLimit] = useState(firstDraw)
   const items = useMemo(() => allItems.slice(0, limit), [allItems, limit])
