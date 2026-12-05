@@ -1,6 +1,7 @@
 # Roadmap
 
 **Now:** 0.7.1 released (chunked, resumable audio uploads; default upload date from the file). 0.7.0 released (photos, "has photos" filter, word-highlight playback, calmer phone glow). 0.8 is designed: calendar and stats, look-backs, prompts (mockups 019 to 021, branch `design/0.8`) and what's new after an update (mockup 023, branch `design/whats-new`, owner answers in `docs/research/whats-new.md`).
+0.7.2 polish is designed (mockups 025, 026, branch `design/0.7.2`, D-111); the owner answers O-27 (6 questions in `design/review/0.7.2.html`), then specs.
 **Next:** owner answers the 10 questions for calendar, look-backs and prompts, then 0.8 specs and build. Dependabot PR #70 (7 npm updates) to look at. Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and /readyz db_down.
 
 Legend: `[ ]` todo, `[~]` in progress, `[x]` done. Each milestone ends with something usable.
@@ -79,6 +80,17 @@ Mockups approved 2026-12-04 (`design/alkony/017-photos.html`, `018-playback.html
 ### 0.7.1 Big uploads
 Mockup `design/alkony/024-upload-resume.html` approved and spec 021 approved on 2026-12-04 (D-102 to D-110). Built.
 - [x] 021 Chunked, resumable audio upload (8 MiB parts, retries, resume after a reload by picking the file again, 24 h expiry; the recorder uses it too; the upload screen's default day comes from the recording time in the file)
+
+### 0.7.2 polish
+Scope D-111 (owner, 2026-12-05). Mockups `design/alkony/025-polish.html`, `026-onboarding.html`, waiting for the owner's answers (O-27). Specs after that.
+- [ ] Photo viewer fit: a portrait photo fits inside the screen on desktop, below the top bar
+- [ ] Tab bar: sits on the bottom edge (safe area, no fixed padding), proper pressed state instead of the blue tap box
+- [ ] Ma spacing: more room around the record button
+- [ ] Greeting question in the present tense
+- [ ] Brand row only on Ma (phone)
+- [ ] Loading indicators: skeletons for Ma, timeline, entry page and search, inline spinner for actions, after a short delay
+- [ ] Performance pass
+- [ ] First-login intro
 
 ### 0.8 Reflect
 - [ ] Calendar + gentle stats (mood over time)

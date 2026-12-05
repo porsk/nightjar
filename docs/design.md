@@ -86,6 +86,16 @@ Chunked, resumable audio upload (D-102). Spec 021 (draft).
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/024/`. Review page (git-ignored): `design/review/0.7.1-upload.html`.
 
+## 0.7.2 mockups (waiting for the owner)
+
+Polish from the owner's screenshots (D-111), open questions O-27. Phone screens use an Android frame.
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/025-polish.html` + `026-onboarding.html` | 025: today next to fixed for the tab bar (safe area, pressed state A cell / B pill), Ma spacing, greeting question by time of day, brand row only on Ma (Idővonal, Keresés, Beállítások; entry and writer already had none), photo viewer fit on desktop; loading states (Ma, timeline, entry, search, refining a search, inline spinner, app start). 026: first-login intro A (4 steps: welcome, journals from suggestions, tips, done; admin, admin-created and transcription-off versions) and B (card on Ma with a checklist, journals and tips sheets), "see it again" in Settings | waiting for the owner |
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/025/` and `026/`. Review page (git-ignored): `design/review/0.7.2.html`.
+
 ## Direction feedback
 
 | Round | Feedback |
