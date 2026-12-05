@@ -860,8 +860,11 @@ svg.fc.tint .mo{stroke:var(--mc)}
 /* journal suggestion chips: multi-select, the default journal already there */
 .sugg{display:flex;flex-wrap:wrap;gap:8px}
 .sugg .topt .em{font-size:18px}
-.sugg .topt[aria-disabled="true"]{border-style:dashed;cursor:default;color:var(--muted)}
-.sugg .topt[aria-disabled="true"] small{font-weight:600}
+/* existing journals: their own small line above the suggestions, never a chip */
+.have{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:15px;color:var(--muted);margin:0 0 4px}
+.have b{font-weight:700}
+.have .hj{display:inline-flex;align-items:center;gap:6px;color:var(--text)}
+.have .hj .em{font-size:17px}
 .sugg .topt.own{border-style:dashed}
 .sugg .topt svg.i.jb{width:18px;height:18px;color:var(--accent-text)}
 .ownf{display:flex;gap:8px;margin-top:14px;align-items:center}
@@ -1107,11 +1110,11 @@ const NAME='Dóra';
 const hd=()=>`<div class="hd">${brand}<span class="date">${L('csütörtök','Thursday')}</span></div>`;
 const SUGG=()=>[['💼',L('Munka','Work')],['🌙',L('Álmok','Dreams')],['🙏',L('Hála','Gratitude')],['✈️',L('Utazás','Travel')],['🏡',L('Család','Family')]];
 const sugg=(on,o={})=>`<div class="sugg" role="group" aria-labelledby="sgh">
-  <span class="topt" aria-disabled="true"><span class="em" aria-hidden="true">🌿</span><span class="tn">${L('Személyes','Personal')}</span><small>${L('megvan','you have it')}</small></span>
   ${SUGG().map(([e,n],i)=>`<button class="topt" role="checkbox" aria-checked="${on.includes(i)}"><span class="ck">${ic('check')}</span><span class="em" aria-hidden="true">${e}</span><span class="tn">${n}</span></button>`).join('')}
   ${o.own?`<button class="topt" role="checkbox" aria-checked="true"><span class="ck">${ic('check')}</span>${ic('book').replace('class="i"','class="i jb"')}<span class="tn">${o.own}</span></button>`:''}
   <button class="topt own" aria-expanded="${!!o.field}">${ic('plus',18)}<span class="tn">${L('Saját','Your own')}</span></button></div>
   ${o.field?`<div class="ownf"><div class="inp focus"><input aria-label="${L('A saját napló neve','Name of your own journal')}" value="${o.field}"></div><button class="btn sm line">${L('Hozzáadás','Add')}</button></div>`:''}`;
+const have=()=>`<p class="have"><b>${L('Meglévő naplóid:','Your journals:')}</b><span class="hj"><span class="em" aria-hidden="true">🌿</span>${L('Személyes','Personal')}</span></p>`;
 const obTop=(n,o={})=>`<div class="ob-top"><div class="steps" aria-hidden="true">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>${o.noclose?'':`<button class="icbtn" aria-label="${L('Bemutató bezárása','Close the intro')}">${ic('x')}</button>`}</div><p class="stepno">${n} / 4</p>`;
 const actions=(primary,secondary)=>`<div class="actions"><button class="btn block">${primary}</button>${secondary?`<button class="btn text block">${secondary}</button>`:''}</div>`;
 const skipNow=()=>L('Kihagyom most','Skip for now');
@@ -1125,7 +1128,7 @@ const welcome=(o={})=>`<div class="ob">${obTop(1)}<div class="ob-mark" aria-hidd
 const journalsStep=(o={})=>`<div class="ob">${obTop(2)}
   <h1>${L('Miről vezetnél naplót?','What would you like to keep a journal about?')}</h1>
   <p class="lead">${L('A naplók külön polcok, például a munkának vagy az álmoknak. Jelöld be, amelyiket kéred. Később átnevezheted vagy törölheted őket.','Journals are separate shelves, say one for work and one for dreams. Tick the ones you want. You can rename or delete them later.')}</p>
-  <p class="sugg-h" id="sgh">${L('Javaslatok','Suggestions')}</p>${sugg(o.on||[0,1],o)}
+  ${have()}<p class="sugg-h" id="sgh">${L('Javaslatok','Suggestions')}</p>${sugg(o.on||[0,1],o)}
   ${actions(L(`Létrehozom (${o.n||2})`,`Create ${o.n||2}`),skipNow())}</div>`;
 const TIPS=()=>[
   ['wave',L('A felvételből szöveg lesz','Recordings turn into text'),L('Mondd el, a Nightjar leírja, és később rá is kereshetsz.','Say it, Nightjar writes it down, and you can search it later.')],
@@ -1173,7 +1176,7 @@ const homeDB=o=>()=>`<div class="home">
     <div class="two"><button class="write">${ic('pen')}${L('Inkább írok',"I'd rather write")}</button><button class="write">${ic('upload')}${L('Hangfájl feltöltése','Upload an audio file')}</button></div></section>
   <section class="today">${wcard(o.done)}<h2 class="sec">${L('Mai bejegyzések',"Today's entries")}</h2><p class="hint">${L('Ma még nincs bejegyzés.','No entries today yet.')}</p></section></div>`;
 const bJournalsSheet=()=>sheet('bj',`<div class="sh-h"><h2 id="bj">${L('Naplók létrehozása','Create journals')}</h2><button class="icbtn" aria-label="Bezárás">${ic('x')}</button></div>
-  <p style="margin:2px 0 4px">${L('Jelöld be, amelyiket kéred. Később átnevezheted vagy törölheted őket.','Tick the ones you want. You can rename or delete them later.')}</p><p class="sugg-h" id="sgh">${L('Javaslatok','Suggestions')}</p>${sugg([0,1])}
+  <p style="margin:2px 0 4px">${L('Jelöld be, amelyiket kéred. Később átnevezheted vagy törölheted őket.','Tick the ones you want. You can rename or delete them later.')}</p>${have()}<p class="sugg-h" id="sgh">${L('Javaslatok','Suggestions')}</p>${sugg([0,1])}
   <div class="actions"><button class="btn block">${L('Létrehozom (2)','Create 2')}</button><button class="btn line block">${L('Mégse','Cancel')}</button></div>`);
 const bTipsSheet=()=>sheet('bt',`<div class="sh-h"><h2 id="bt">${L('Mit tud még a Nightjar?','What else can Nightjar do?')}</h2><button class="icbtn" aria-label="Bezárás">${ic('x')}</button></div>${tips(TIPS())}
   <div class="actions"><button class="btn block">${L('Rendben','OK')}</button></div>`);
@@ -1193,7 +1196,7 @@ const spage=(label,body,o={})=>({label,nav:'beall',tabs:1,scroll:o.scroll,body:(
 
 const S2={
   aWelcome:aScreen('A, step 1: welcome, right after the first login (bare page like login; a centred card on desktop). "Kezdjük" goes on, "Kihagyom most" and × end the intro and mark it seen',()=>welcome()),
-  aJournals:aScreen('A, step 2: journals. The default journal is already there; Munka and Álmok are ticked as an example, "Saját" opens a name field. "Létrehozom" makes the ticked ones (emoji included), "Kihagyom most" goes on without making any',()=>journalsStep({field:'Edzés'})),
+  aJournals:aScreen('A, step 2: journals. The journals the user already has sit on their own line ("Meglévő naplóid") above the suggestions and are never offered as chips. Nothing is ticked at the start; here the user ticked Munka and Álmok and is adding one with "Saját". "Létrehozom" makes the ticked ones (emoji included), "Kihagyom most" goes on without making any',()=>journalsStep({field:'Edzés'})),
   aTips:aScreen('A, step 3: tips, one line each: recordings turn into text, mood, photos, search and filters, settings',()=>tipsStep()),
   aDone:aScreen('A, step 4: done. Lists the journals it made (left out when step 2 was skipped). "Első felvétel" opens the recorder, "Körülnézek" goes to Ma',()=>doneStep()),
   aAdmin:aScreen('A, step 3 for the admin (who already went through the setup wizard, so no language or time zone here): transcription state and family accounts on top, marked "rendszergazda". Steps 1, 2 and 4 are the same',()=>tipsStep({list:ADMIN_TIPS})),
@@ -1206,7 +1209,7 @@ const S2={
   bTips:bScreen('B: "Mit tud még a Nightjar?" opens the tips in a sheet',{over:bTipsSheet}),
   bProgress:bScreen('B: two of three done. When the last one is done the card says "Kész!" once and goes away. Phone: scrolled down to show the whole card',{done:[0,1],scroll:330}),
   bEn:bScreen('B in English (text length check), phone scrolled down',{en:1,scroll:330}),
-  againGeneral:spage('See it again, in 0.7.2: a "Bemutató" row at the bottom of Általános, under "Súgó". A starts the steps again (nothing is made twice: journals that exist show as "megvan"); B brings the card back',generalTail,{cur:'general'}),
+  againGeneral:spage('See it again, in 0.7.2: a "Bemutató" row at the bottom of Általános, under "Súgó". A starts the steps again (nothing is made twice: journals that exist are listed under "Meglévő naplóid" and left out of the suggestions); B brings the card back',generalTail,{cur:'general'}),
   againAbout:spage('See it again, from 0.8: the row moves to the planned Névjegy tab, next to the version and Újdonságok',aboutTab,{cur:'about',about:1}),
 };
 Object.assign(S,S2);
