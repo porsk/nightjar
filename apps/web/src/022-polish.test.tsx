@@ -201,6 +201,8 @@ describe('022-polish: greeting, brand row and loading', () => {
       stubApi(entryRoutes(1000))
       renderApp('/entries/e1')
       await tick(50)
+      await vi.dynamicImportSettled()
+      await tick(50)
       expect(screen.getByText('Back')).toBeInTheDocument()
       expect(busyRegion()).toBeNull()
       await tick(250)
@@ -221,6 +223,7 @@ describe('022-polish: greeting, brand row and loading', () => {
       }))
       stubApi(entryRoutes(1000))
       renderApp('/entries/e1')
+      await vi.dynamicImportSettled()
       await tick(300)
       const pane = document.querySelector('.read') as HTMLElement
       expect(pane.querySelector('[aria-busy="true"]')).not.toBeNull()

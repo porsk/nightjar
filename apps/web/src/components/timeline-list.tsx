@@ -15,7 +15,7 @@ import { TimelineSkeleton } from './skeletons.tsx'
 import { ErrorNotice } from './error-notice.tsx'
 
 /** Cards drawn at first, and added per step after that. */
-const firstDraw = 12
+const firstDraw = 8
 const drawStep = 40
 
 interface TimelineListProps {

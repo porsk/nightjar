@@ -230,6 +230,12 @@ describe('005-search: search screen', () => {
     await pass(350)
     fireEvent.click(screen.getByRole('link', { name: /Went on/ }))
     await pass(50)
-    expect(screen.getByText('The opened entry text')).toBeInTheDocument()
+    await vi.dynamicImportSettled()
+    await vi.waitFor(
+      () => {
+        expect(screen.getByText('The opened entry text')).toBeInTheDocument()
+      },
+      { timeout: 5000 },
+    )
   })
 })
