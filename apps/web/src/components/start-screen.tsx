@@ -8,15 +8,16 @@ const startDelayMs = 300
 export function StartScreen() {
   const { t } = useTranslation()
   const late = useDelayed(true, startDelayMs)
-  if (!late) return <div className="start-page" />
+  if (!late) return <main className="start-page" />
   return (
-    <div className="start-page">
+    <main className="start-page">
       <div className="start">
+        <h1 className="visually-hidden">Nightjar</h1>
         <Brand />
         <span className="visually-hidden" role="status">
           {t('common.loading')}
         </span>
       </div>
-    </div>
+    </main>
   )
 }

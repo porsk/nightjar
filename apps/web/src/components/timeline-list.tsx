@@ -113,7 +113,7 @@ export function TimelineList({
     return () => {
       observer.disconnect()
     }
-  }, [hasNextPage, isFetchingNextPage, items.length, fetchNextPage])
+  }, [hasNextPage, isFetchingNextPage, items.length, allItems.length, fetchNextPage])
 
   if (timeline.isError && !journalGone) return <ErrorNotice />
 
@@ -166,7 +166,9 @@ export function TimelineList({
       <p className="hint" role="status">
         {isFetchingNextPage ? t('timeline.loadingMore') : ''}
       </p>
-      {hasNextPage ? <div ref={end} aria-hidden="true" /> : null}
+      {hasNextPage && items.length === allItems.length ? (
+        <div ref={end} aria-hidden="true" />
+      ) : null}
     </section>
   )
 }

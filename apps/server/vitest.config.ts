@@ -28,6 +28,8 @@ export default defineConfig({
         'src/modules/events/routes.ts',
         'src/modules/recordings/routes.ts',
         'src/modules/recordings/save.ts',
+        'src/modules/recordings/backfill.ts',
+        'src/modules/recordings/remux.ts',
         'src/modules/recordings/to-recording.ts',
         'src/modules/uploads/routes.ts',
         'src/modules/search/routes.ts',

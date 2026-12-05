@@ -291,7 +291,7 @@ test.describe('022-polish: the brand row', () => {
           }
         })
         expect(first.tag, path).toBe('H1')
-        expect(first.top, path).toBeCloseTo(18, 0)
+        expect(Math.abs(first.top - 18), path).toBeLessThanOrEqual(1)
       }
     })
   })

@@ -336,7 +336,7 @@ describe('022-polish: greeting, brand row and loading', () => {
       expect(document.querySelector('.start')).toBeNull()
       expect(screen.queryByText('Nightjar')).toBeNull()
       await tick(100)
-      expect(screen.getByText('Nightjar')).toBeInTheDocument()
+      expect(document.querySelector('.start .brand')).not.toBeNull()
       expect(screen.getByRole('status')).toHaveTextContent('Loading…')
       await tick(800)
       expect(document.querySelector('.start')).toBeNull()
