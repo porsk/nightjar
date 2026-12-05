@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { greetingEn } from './accounts.ts'
 import { fakeTexts } from '../../apps/server/src/modules/transcription/fake-transcriber.ts'
 import {
   adminUsername,
@@ -18,7 +19,7 @@ async function signIn(page: Page) {
   await page.getByLabel('Username').fill(adminUsername)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: /on your mind/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
 }
 
 const timer = (page: Page) => page.getByRole('timer', { name: 'Elapsed time' })
@@ -102,7 +103,7 @@ export function defineVoiceTests(language: 'hu' | 'en') {
 
       await page.getByRole('button', { name: 'Discard' }).click()
       await dialog.getByRole('button', { name: 'Discard' }).click()
-      await expect(page.getByRole('heading', { name: /on your mind/ })).toBeVisible()
+      await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
       expect(uploads).toEqual([])
       expect(await readRecordings()).toHaveLength(0)
     })
