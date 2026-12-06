@@ -29,7 +29,7 @@ describe('015-journals: Settings > Journals', () => {
     vi.unstubAllGlobals()
   })
 
-  it('AC-21: a basic user sees General, Journals and Account, an admin all five', async () => {
+  it('AC-21: a basic user sees General, Journals, Stats and Account, an admin all six', async () => {
     stubApi({
       ...signedInIn(),
       'GET /api/v1/me': () => json({ ...me, isAdmin: false, currentJournalId: null }),
@@ -37,10 +37,10 @@ describe('015-journals: Settings > Journals', () => {
     })
     renderApp('/settings/journals')
     await screen.findByRole('button', { name: 'New journal' })
-    expect(tabNames()).toEqual(['General', 'Journals', 'Account'])
+    expect(tabNames()).toEqual(['General', 'Journals', 'Stats', 'Account'])
   })
 
-  it('AC-21: an admin sees General, Journals, Transcription, Users and Account', async () => {
+  it('AC-21: an admin sees General, Journals, Stats, Transcription, Users and Account', async () => {
     stubApi({
       ...signedInIn(),
       ...journalsRoute(),
@@ -48,7 +48,14 @@ describe('015-journals: Settings > Journals', () => {
     })
     renderApp('/settings/journals')
     await screen.findByRole('button', { name: 'New journal' })
-    expect(tabNames()).toEqual(['General', 'Journals', 'Transcription', 'Users', 'Account'])
+    expect(tabNames()).toEqual([
+      'General',
+      'Journals',
+      'Stats',
+      'Transcription',
+      'Users',
+      'Account',
+    ])
   })
 
   it('AC-21: the list shows emoji or the book icon, the name, the default chip and the count, with the privacy and rule lines', async () => {

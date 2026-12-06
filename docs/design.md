@@ -96,6 +96,16 @@ Polish from the owner's screenshots (D-111). The owner picked the recommended op
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/025/` and `026/`. Review page (git-ignored): `design/review/0.7.2.html`.
 
+## 0.7.4 mockups (owner answers 2026-12-06)
+
+User stats and fun comparisons (S-28). The owner picked the Stats tab, last sign-in in the list with the numbers in the edit dialog, the next-book style, and written plus spoken words (D-119 to D-124). Spec 025.
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/027-stats.html` | Own stats in a Settings tab (A) or a card on Ma (B); admin numbers in the Users list (A) or in the edit dialog (B); book comparison as a multiplier (A), next book (B) or bars (C), at five journal sizes, Hungarian and English book lists; empty state for a new user; transcription off | owner picked: Stats tab A, admin B, next book B, words written + spoken (D-119 to D-124; spec 025) |
+
+Book list and sources in `docs/research/stats-comparisons.md`.
+
 ## Direction feedback
 
 | Round | Feedback |

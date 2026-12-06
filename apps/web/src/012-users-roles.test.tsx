@@ -15,6 +15,7 @@ const owner = {
   username: 'owner',
   isAdmin: true,
   createdAt: '2026-11-12T10:00:00.000Z',
+  lastSignInAt: null,
 }
 const anna = {
   id: 'u2',
@@ -22,6 +23,7 @@ const anna = {
   username: 'anna',
   isAdmin: false,
   createdAt: '2026-11-20T10:00:00.000Z',
+  lastSignInAt: null,
 }
 const bence = {
   id: 'u3',
@@ -29,6 +31,7 @@ const bence = {
   username: 'bence.k',
   isAdmin: false,
   createdAt: '2026-11-27T10:00:00.000Z',
+  lastSignInAt: null,
 }
 
 const signedIn = (user: object = me) => ({
@@ -36,7 +39,28 @@ const signedIn = (user: object = me) => ({
   'GET /api/v1/me': () => json(user),
 })
 
-const list = (...users: object[]) => ({ [usersRoute]: () => json({ users }) })
+const statsOf = {
+  memberSince: '2026-11-12T10:00:00.000Z',
+  lastSignInAt: null,
+  journals: 1,
+  entries: 0,
+  voiceEntries: 0,
+  writtenEntries: 0,
+  recordings: 0,
+  recordingMs: 0,
+  wordsWritten: 0,
+  wordsSpoken: 0,
+}
+
+const statsRoutes = (...users: { id: string }[]) =>
+  Object.fromEntries(
+    users.map((user) => [`GET /api/v1/admin/users/${user.id}/stats`, () => json(statsOf)]),
+  )
+
+const list = (...users: object[]) => ({
+  [usersRoute]: () => json({ users }),
+  ...statsRoutes(...(users as { id: string }[])),
+})
 
 const bodyOf = (calls: { key: string; body: unknown }[], key: string) =>
   calls.find((call) => call.key === key)?.body
@@ -61,7 +85,7 @@ describe('012-users-roles: users tab', () => {
     expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
   })
 
-  it('AC-3: lists every user oldest first with their role and date, You on the own row, and the rules', async () => {
+  it('AC-3: lists every user oldest first with their role and last sign-in, You on the own row, and the rules', async () => {
     stubApi({ ...signedIn(), ...list(owner, anna, bence) })
     renderApp('/settings/users')
     const rows = await screen.findAllByRole('button', { name: /^Edit / })
@@ -74,7 +98,7 @@ describe('012-users-roles: users tab', () => {
     expect(own.getByText('You')).toBeInTheDocument()
     expect(own.getByText('owner')).toBeInTheDocument()
     expect(own.getByText('Admin')).toBeInTheDocument()
-    expect(own.getByText('Created Nov 12, 2026')).toBeInTheDocument()
+    expect(own.getByText("Hasn't signed in yet")).toBeInTheDocument()
     const second = within(rows[1]?.closest('.urow') as HTMLElement)
     expect(second.queryByText('You')).not.toBeInTheDocument()
     expect(second.getByText('User')).toBeInTheDocument()
@@ -83,19 +107,19 @@ describe('012-users-roles: users tab', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        "Everyone sees only their own entries. Admins can't read other people's entries either.",
+        "Only totals show here. Admins can't see other people's entries or journal names either.",
       ),
     ).toBeInTheDocument()
     expect(screen.getByText('There is always at least one admin.')).toBeInTheDocument()
   })
 
-  it('AC-3: in Hungarian the date reads like 2026. nov. 12. and the rows say Szerkesztés', async () => {
+  it('AC-3: in Hungarian a user who never signed in reads Még nem lépett be and the rows say Szerkesztés', async () => {
     stubApi({ ...signedIn({ ...me, uiLanguage: 'hu' }), ...list(owner, anna) })
     renderApp('/settings/users')
     const row = (await screen.findByRole('button', { name: 'Örs szerkesztése' })).closest(
       '.urow',
     ) as HTMLElement
-    expect(within(row).getByText('Létrehozva: 2026. nov. 12.')).toBeInTheDocument()
+    expect(within(row).getByText('Még nem lépett be')).toBeInTheDocument()
     expect(within(row).getByText('Rendszergazda')).toBeInTheDocument()
     expect(screen.getByText('Mindig marad legalább egy rendszergazda.')).toBeInTheDocument()
   })

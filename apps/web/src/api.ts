@@ -48,6 +48,12 @@ import {
   type Photo,
 } from '@nightjar/shared/photos'
 import { searchResponseSchema, type SearchResponse } from '@nightjar/shared/search'
+import {
+  ownStatsSchema,
+  userStatsSchema,
+  type OwnStats,
+  type UserStats,
+} from '@nightjar/shared/stats'
 import { clearPendingUploads } from './pending-upload.ts'
 import { infiniteQueryOptions, queryOptions, type QueryClient } from '@tanstack/react-query'
 
@@ -403,6 +409,21 @@ export const usersQuery = queryOptions({
   queryFn: async (): Promise<AdminUser[]> =>
     parse(adminUsersResponseSchema, await request('GET', '/api/v1/admin/users')).users,
 })
+
+export const ownStatsQuery = queryOptions({
+  queryKey: ['me', 'stats'],
+  queryFn: async (): Promise<OwnStats> =>
+    parse(ownStatsSchema, await request('GET', '/api/v1/me/stats')),
+  staleTime: 0,
+})
+
+export const userStatsQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['admin', 'user-stats', id],
+    queryFn: async (): Promise<UserStats> =>
+      parse(userStatsSchema, await request('GET', `/api/v1/admin/users/${id}/stats`)),
+    staleTime: 0,
+  })
 
 export const createUser = async (input: CreateUser): Promise<AdminUser> =>
   parse(adminUserSchema, await request('POST', '/api/v1/admin/users', input))

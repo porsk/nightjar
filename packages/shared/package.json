@@ -9,7 +9,8 @@
     "./photos": "./src/photos.ts",
     "./words": "./src/words.ts",
     "./recordings": "./src/recordings.ts",
-    "./search": "./src/search.ts"
+    "./search": "./src/search.ts",
+    "./stats": "./src/stats.ts"
   },
   "scripts": {
     "typecheck": "tsc",

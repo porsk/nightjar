@@ -34,6 +34,7 @@ const toAdminUser = (row: UserRow): AdminUser =>
     username: row.username,
     isAdmin: row.isAdmin,
     createdAt: row.createdAt.toISOString(),
+    lastSignInAt: row.lastSignInAt?.toISOString() ?? null,
   })
 
 const isUniqueViolation = (error: unknown) => {

@@ -150,7 +150,7 @@ test.describe('015-journals: the switcher and moving', () => {
 })
 
 test.describe('015-journals: Settings > Journals', () => {
-  test('AC-21: a basic user sees three tabs and an admin five, with the list and its lines', async ({
+  test('AC-21: a basic user sees four tabs and an admin six, with the list and its lines', async ({
     page,
     browser,
   }) => {
@@ -160,7 +160,14 @@ test.describe('015-journals: Settings > Journals', () => {
       return links.allTextContents()
     }
     await page.goto('/settings/journals')
-    expect(await tabs(page)).toEqual(['General', 'Journals', 'Transcription', 'Users', 'Account'])
+    expect(await tabs(page)).toEqual([
+      'General',
+      'Journals',
+      'Stats',
+      'Transcription',
+      'Users',
+      'Account',
+    ])
     await expect(
       page.getByText("Only you see your journals and favourites, admins don't either."),
     ).toBeVisible()
@@ -176,7 +183,7 @@ test.describe('015-journals: Settings > Journals', () => {
     const second = await context.newPage()
     await signInAs(second, username, secondPassword)
     await second.goto('/settings/journals')
-    expect(await tabs(second)).toEqual(['General', 'Journals', 'Account'])
+    expect(await tabs(second)).toEqual(['General', 'Journals', 'Stats', 'Account'])
     await context.close()
   })
 

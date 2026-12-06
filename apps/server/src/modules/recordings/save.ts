@@ -67,6 +67,7 @@ export async function saveRecording(dependencies: SaveDependencies, request: Sav
             userId: user.id,
             journalId,
             entryDate: request.entryDate ?? todayIn(user.timeZone, now()),
+            wordCount: 0,
           })
           .returning({ id: entries.id })
         if (!created) throw new Error('entry was not created')

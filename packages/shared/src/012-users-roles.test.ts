@@ -11,7 +11,14 @@ const valid = { name: 'Bence', username: ' Bence.K ', isAdmin: false, password: 
 
 describe('012-users-roles: shared schemas', () => {
   it('AC-4: the admin view of a user is strict, with no room for anything else', () => {
-    const user = { id: '1', name: 'A', username: 'a', isAdmin: false, createdAt: 'x' }
+    const user = {
+      id: '1',
+      name: 'A',
+      username: 'a',
+      isAdmin: false,
+      createdAt: 'x',
+      lastSignInAt: null,
+    }
     expect(adminUserSchema.safeParse(user).success).toBe(true)
     expect(adminUserSchema.safeParse({ ...user, email: 'a@b.c' }).success).toBe(false)
   })

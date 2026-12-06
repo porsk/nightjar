@@ -2241,7 +2241,7 @@ svg.fc.tint .mo {
   .uth,
   .urow {
     display: grid;
-    grid-template-columns: 42px minmax(0, 1.3fr) minmax(0, 1fr) 150px 120px 24px;
+    grid-template-columns: 42px minmax(0, 1.3fr) minmax(0, 1fr) 150px 160px 24px;
     gap: 16px;
   }
 
@@ -3249,5 +3249,342 @@ svg.fc.tint .mo {
 @media (min-width: 900px) {
   .bare-in:has(.intro) {
     width: 540px;
+  }
+}
+
+.stlead {
+  color: var(--muted);
+  margin: -4px 0 14px;
+  font-size: 15px;
+}
+
+.acct2 {
+  margin-bottom: 20px;
+}
+
+.vrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  flex-wrap: wrap;
+}
+
+.vrow:last-child {
+  border-bottom: 0;
+}
+
+.vrow > span:first-child {
+  font-weight: 700;
+}
+
+.vrow > span:last-child {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0 0;
+}
+
+.tile {
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  border-radius: 20px;
+  padding: 12px 12px 12px 14px;
+  min-width: 0;
+}
+
+.tile.hero {
+  grid-column: span 2;
+}
+
+.tile b {
+  display: block;
+  font: 600 25px/1.1 var(--serif);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tile .l {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.3;
+  margin-top: 4px;
+}
+
+.tile small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+.tile.off b {
+  color: var(--muted);
+}
+
+.vt {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 10px 0 8px;
+  background: var(--surface2);
+  gap: 2px;
+}
+
+.vt i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.vt i.w {
+  background: color-mix(in srgb, var(--accent) 38%, var(--surface2));
+}
+
+.vtl {
+  display: flex;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.vtl span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.vtl svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent-text);
+}
+
+.stsec {
+  margin-top: 26px;
+}
+
+.stsec > .hint {
+  margin: -2px 0 12px;
+}
+
+.privnote {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.privnote svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  flex: none;
+}
+
+.lad {
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  border-radius: 22px;
+  padding: 14px 16px 16px;
+  margin-bottom: 10px;
+}
+
+.lad h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.lad h3 svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent-text);
+}
+
+.lad h3 .tot {
+  margin-left: auto;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lad .pl3 {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 10px 0 6px;
+}
+
+.passed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.pb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px 0 8px;
+  border-radius: 16px;
+  background: var(--surface2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pb svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent-text);
+}
+
+.nx {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin: 10px 0 8px;
+}
+
+.nx b {
+  font: 600 17px/1.3 var(--serif);
+  min-width: 0;
+}
+
+.nx b small {
+  display: block;
+  font: 500 13px var(--sans);
+  color: var(--muted);
+}
+
+.nx .p {
+  font: 700 20px var(--serif);
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.progress i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 5px;
+}
+
+.nxs {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.done2 {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface2);
+  font-size: 15px;
+}
+
+.done2 svg {
+  color: var(--accent-text);
+  margin-top: 1px;
+  flex: none;
+}
+
+.ov {
+  background: var(--surface2);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin: 0 0 18px;
+}
+
+.ov h3 {
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ov h3 svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent-text);
+}
+
+.ov dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 0;
+}
+
+.ov dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ov dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov dd small {
+  display: block;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ov .hint {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.ui .uc.never,
+.urow > .uc.never {
+  font-style: italic;
+}
+
+@media (min-width: 900px) {
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .tile b {
+    font-size: 28px;
   }
 }

@@ -5,6 +5,7 @@ import {
   updateTranscriptSchema,
   type RecordingStatus,
 } from '@nightjar/shared/recordings'
+import { countWords } from '@nightjar/shared/words'
 import { and, asc, eq, inArray } from 'drizzle-orm'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
@@ -129,6 +130,7 @@ export function registerRecordingRoutes(
         .update(transcripts)
         .set({
           text: parsed.data.text,
+          wordCount: countWords(parsed.data.text),
           isUserEdited: true,
           wordTimes: realignWordTimes(
             current.text,

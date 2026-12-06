@@ -3,6 +3,10 @@
 Status: done
 Milestone: 0.5
 
+Changed in 0.7.4 by spec 025 (D-121): admins now see totals for each user (last sign-in in the list; member
+since, journals, entries, recording time and words in the edit dialog). Never entry text, transcripts, titles or
+journal names. The lines below that say otherwise carry a note.
+
 ## Why
 The owner wants family members on the same install (S-14, D-63). There is no public sign-up, so an admin creates the
 accounts. Each person's journal stays private, also from admins.
@@ -15,7 +19,7 @@ In (mockups: `design/alkony/011-settings-users.html`, screens `users`, `usersen`
   csak a saját bejegyzéseit látja. A rendszergazdák sem olvashatják másokét." / "Mindig marad legalább egy
   rendszergazda.").
 - **List:** every user with name (plus a "Te" chip on your own row), username, role ("Rendszergazda" / "Felhasználó"),
-  created date. Phone: one card row per user; desktop: a table-like grid with column heads. Oldest first. A row opens
+  created date (spec 025: last sign-in instead; the created date moves to the edit dialog). Phone: one card row per user; desktop: a table-like grid with column heads. Oldest first. A row opens
   the edit dialog.
 - **Create:** name, username, role (Felhasználó default / Rendszergazda), starting password set by the admin. The user
   is not forced to change it.
@@ -26,7 +30,7 @@ In (mockups: `design/alkony/011-settings-users.html`, screens `users`, `usersen`
 - **Rules:** there is always at least one admin. Nobody can remove the admin role from the last admin or delete them;
   the UI shows the control disabled with the reason. An admin can't delete themselves from Users (O-10) and can remove their own admin role only while another admin exists (O-10).
 - **Privacy:** admins can't read other users' entries anywhere. No "view as", no impersonation, no counts or activity
-  of other users. Every admin route is checked on the server.
+  of other users (spec 025: admins now see totals only, D-121). Every admin route is checked on the server.
 - **Password reset by an admin** ends all of that user's sessions (O-12).
 - API: `GET/POST /api/v1/admin/users`, `PATCH/DELETE /api/v1/admin/users/:id`.
 
@@ -36,7 +40,7 @@ Out (not now): public sign-up or invites, email, forcing a password change at ne
   icon + "Felhő". The provider is still named for basic users in Settings > General (spec 011), so they know who
   receives their audio. This is display only; the API is unchanged.
 account, roles other than user / admin, per-journal sharing between users, an audit log screen, changing usernames
-(O-9), bulk actions, showing another user's storage use or entry count.
+(O-9), bulk actions, showing another user's storage use or entry count (spec 025 adds entry counts and other totals).
 
 ## Better Auth: plugin or own routes
 
@@ -73,7 +77,7 @@ Routes (all need a session and `is_admin`, read fresh from the database on each 
 
 | Route | Body | Answer |
 |---|---|---|
-| `GET /api/v1/admin/users` | | `{ users: [{ id, name, username, isAdmin, createdAt }] }`, oldest first. Nothing else about other users |
+| `GET /api/v1/admin/users` | | `{ users: [{ id, name, username, isAdmin, createdAt }] }`, oldest first. Nothing else about other users (spec 025 adds `lastSignInAt` and a stats route) |
 | `POST /api/v1/admin/users` | `{ name, username, isAdmin, password }` | 201 with the user. 409 `username_taken` |
 | `PATCH /api/v1/admin/users/:id` | any of `{ name, isAdmin, password }` | 200 with the user. 409 `last_admin`; 400 `use_account_password` for your own id with `password` (O-11); 404 `user_not_found` |
 | `DELETE /api/v1/admin/users/:id` | `{ confirmUsername }` | 204. 400 `confirmation_mismatch`; 409 `cannot_delete_self` (O-10); 409 `last_admin`; 404 `user_not_found` |
@@ -151,8 +155,8 @@ Access
 - **AC-2** Given an admin whose admin role was just removed by another admin, when they call an admin route with their existing session, then it answers 403 (the flag is read fresh, not from the session).
 
 List
-- **AC-3** Given three users (the signed-in admin, a user, a second user), when the admin opens `/settings/users`, then the list shows each name, username, role and created date (`hu` "2026. nov. 12.", `en` "Nov 12, 2026"), oldest first, with "Te" on the admin's own row, the intro line and the two rule lines.
-- **AC-4** Given `GET /api/v1/admin/users`, then each item has exactly `id`, `name`, `username`, `isAdmin`, `createdAt`: no email, hash, sessions, settings, counts or activity.
+- **AC-3** Given three users (the signed-in admin, a user, a second user), when the admin opens `/settings/users`, then the list shows each name, username, role and created date (`hu` "2026. nov. 12.", `en` "Nov 12, 2026"; spec 025 AC-12: last sign-in instead of the created date), oldest first, with "Te" on the admin's own row, the intro line and the two rule lines.
+- **AC-4** Given `GET /api/v1/admin/users`, then each item has exactly `id`, `name`, `username`, `isAdmin`, `createdAt` (spec 025 AC-4 adds `lastSignInAt`): no email, hash, sessions, settings, counts or activity.
 
 Create
 - **AC-5** Given the create dialog with name "Bence", username " Bence.K ", role Felhasználó and an 8+ character password, when the admin presses "Létrehozás", then the API answers 201, the user is stored with username `bence.k`, `is_admin` false, an Argon2id credential, `ui_language` and `entry_language` `en`, the admin's time zone and theme `system`; the row appears; that person can sign in with that username and password and lands on Home, and is not asked to change the password.
@@ -234,7 +238,7 @@ New keys, in both `hu` and `en`.
 | `users.you` | Te | You |
 | `users.role.admin` / `.user` | Rendszergazda / Felhasználó | Admin / User |
 | `users.roleHint` | A rendszergazda kezeli a felhasználókat és az átírást. Mások bejegyzéseit ő sem látja. | Admins manage users and transcription. They can't see other people's entries either. |
-| `users.rules.private` | Mindenki csak a saját bejegyzéseit látja. A rendszergazdák sem olvashatják másokét. | Everyone sees only their own entries. Admins can't read other people's entries either. |
+| `users.rules.private` | Mindenki csak a saját bejegyzéseit látja. A rendszergazdák sem olvashatják másokét. | Everyone sees only their own entries. Admins can't read other people's entries either. (Spec 025 changes this text.) |
 | `users.rules.oneAdmin` | Mindig marad legalább egy rendszergazda. | There is always at least one admin. |
 | `users.edit` | {{name}} szerkesztése | Edit {{name}} |
 | `users.create.title` / `.submit` | Új felhasználó / Létrehozás | New user / Create |
@@ -260,7 +264,8 @@ New keys, in both `hu` and `en`.
 ## Privacy & data
 - Stored: users, credential accounts and sessions as in spec 001. No new columns.
 - An admin sees other users' name, username, role and created date only. No entry, recording, transcript, file, count
-  or activity of another user is returned to anyone.
+  or activity of another user is returned to anyone. (Spec 025: admins also see each user's totals and last sign-in,
+  never content.)
 - Delete is a hard delete of the user's rows and files, plus the vendor copies through the spec 010 cleanup. Backups
   made before the delete still hold the data (backup guide, spec 008).
 - Logs name users by id only; names, usernames and passwords never appear.

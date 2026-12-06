@@ -22,6 +22,7 @@ import {
 } from '../api.ts'
 import { Icon } from '../components/icon.tsx'
 import { JournalsSettings } from '../components/journals-settings.tsx'
+import { StatsSettings } from '../components/stats-settings.tsx'
 import { Segmented } from '../components/segmented.tsx'
 import { TextField } from '../components/text-field.tsx'
 import { TranscriptionSettings } from '../components/transcription-settings.tsx'
@@ -32,7 +33,7 @@ import { timeZoneOptions } from '../time-zones.ts'
 
 type Failure = 'settings.saveFailed' | 'error.invalid_time_zone'
 
-const tabs = ['general', 'journals', 'transcription', 'users', 'account'] as const
+const tabs = ['general', 'journals', 'stats', 'transcription', 'users', 'account'] as const
 type Tab = (typeof tabs)[number]
 
 const adminOnly: Tab[] = ['transcription', 'users']
@@ -451,6 +452,7 @@ export function SettingsPage() {
       </nav>
       {current === 'general' ? <GeneralSettings me={me} /> : null}
       {current === 'journals' ? <JournalsSettings /> : null}
+      {current === 'stats' ? <StatsSettings me={me} /> : null}
       {current === 'transcription' ? <TranscriptionSettings /> : null}
       {current === 'users' ? <UsersSettings me={me} /> : null}
       {current === 'account' ? <AccountSettings me={me} /> : null}
