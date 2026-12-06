@@ -192,6 +192,8 @@ try {
   for (const fixture of fixtures) {
     await api('/api/v1/entries', { method: 'POST', body: fixture, cookie: oldCookie })
   }
+  // a release with the first-login intro starts this account on it; older ones mark it seen in the migration
+  await api('/api/v1/me/intro/seen', { method: 'POST', cookie: oldCookie }).catch(() => undefined)
   const before = await listEntries(oldCookie)
   if (before.length !== fixtures.length) {
     throw new Error(`expected ${String(fixtures.length)} entries, got ${String(before.length)}`)
