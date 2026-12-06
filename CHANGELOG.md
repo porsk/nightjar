@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.4](https://github.com/porsk/nightjar/compare/nightjar-v0.7.3...nightjar-v0.7.4) (2026-12-06)
+
+
+### Features
+
+* user stats and next-book progress ([#86](https://github.com/porsk/nightjar/issues/86)) ([40994ef](https://github.com/porsk/nightjar/commit/40994ef966f3bc7aac681e05a98e72fe16b6286a))
+
 ## [0.7.3](https://github.com/porsk/nightjar/compare/nightjar-v0.7.2...nightjar-v0.7.3) (2026-12-06)
 
 
