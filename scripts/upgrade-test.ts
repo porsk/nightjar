@@ -216,6 +216,22 @@ try {
     insert into transcripts (user_id, recording_id, model, language, text)
     select user_id, id, 'fake', 'en', 'An old transcript from before word times' from r`,
   )
+  // a release that already has the seek-index column made this row seekable by default; the migration did not
+  docker(
+    'exec',
+    `${run}-db`,
+    'psql',
+    '-U',
+    'nightjar',
+    '-d',
+    'nightjar',
+    '-c',
+    `do $$ begin
+      if exists (select 1 from information_schema.columns where table_name = 'recordings' and column_name = 'seekable')
+      then update recordings set seekable = false where file_path = 'media/old/recordings/old.webm';
+      end if;
+    end $$`,
+  )
   docker('rm', '-f', `${run}-old`)
 
   startApp(`${run}-new`, newImage)
