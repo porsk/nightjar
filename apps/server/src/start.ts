@@ -9,6 +9,7 @@ import { remuxForSeeking } from './audio/ffmpeg.ts'
 import { remuxPrefix } from './modules/recordings/remux.ts'
 import { createAudioBackfillHandler } from './modules/recordings/backfill.ts'
 import { createUploadExpireHandler, resetJoiningUploads } from './modules/uploads/routes.ts'
+import { createWordCountBackfillHandler } from './modules/stats/backfill.ts'
 import { removeOrphanMedia } from './modules/users/orphan-media.ts'
 import { createCopyCleaner, createCleanupHandler } from './modules/transcription/cloud/cleanup.ts'
 import type { CloudProvider } from './modules/transcription/cloud/provider.ts'
@@ -182,6 +183,7 @@ export async function start({
         transcribe,
         cleanup: createCleanupHandler({ cleaner, logger }),
         expireUpload: createUploadExpireHandler({ database, storage }),
+        wordCountBackfill: createWordCountBackfillHandler({ database, logger }),
         audioBackfill: createAudioBackfillHandler({
           database,
           storage,

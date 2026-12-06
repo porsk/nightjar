@@ -29,3 +29,10 @@ export function currentWordIndex(times: readonly number[], ms: number): number {
   }
   return found
 }
+
+/** Words in a text: pieces between whitespace that hold at least one letter or digit. Same rule for every language. */
+export function countWords(text: string): number {
+  let total = 0
+  for (const piece of text.split(/\s+/u)) if (/[\p{L}\p{N}]/u.test(piece)) total++
+  return total
+}

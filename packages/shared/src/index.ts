@@ -111,6 +111,7 @@ export const adminUserSchema = z.strictObject({
   username: z.string(),
   isAdmin: z.boolean(),
   createdAt: z.string(),
+  lastSignInAt: z.string().nullable(),
 })
 export type AdminUser = z.infer<typeof adminUserSchema>
 

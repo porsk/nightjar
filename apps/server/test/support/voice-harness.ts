@@ -32,6 +32,7 @@ import { createTranscribeHandler } from '../../src/modules/transcription/transcr
 import type { TranscriberFactory } from '../../src/modules/transcription/transcriber.ts'
 import type { Remux } from '../../src/modules/recordings/remux.ts'
 import { createStorage } from '../../src/storage.ts'
+import { createWordCountBackfillHandler } from '../../src/modules/stats/backfill.ts'
 import { createUploadExpireHandler } from '../../src/modules/uploads/routes.ts'
 import { startWorker } from '../../src/worker.ts'
 import { captureLogs } from './log-capture.ts'
@@ -228,6 +229,7 @@ export function createVoiceHarness(context: {
       cleanup: createCleanupHandler({ cleaner, logger: test.logger }),
       expireUpload: createUploadExpireHandler({ database, storage }),
       audioBackfill: () => Promise.resolve(),
+      wordCountBackfill: createWordCountBackfillHandler({ database, logger: test.logger }),
     })
     await test.app.ready()
     await transcription.resume()

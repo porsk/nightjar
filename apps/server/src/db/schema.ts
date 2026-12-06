@@ -50,6 +50,8 @@ export const users = pgTable(
     introSeenAt: timestamp('intro_seen_at', { withTimezone: true }),
     /** True for accounts an admin made in Settings. */
     createdByAdmin: boolean('created_by_admin').notNull().default(false),
+    /** Set by a successful sign-in. Null when none is known. */
+    lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -155,6 +157,8 @@ export const entries = pgTable(
     mood: smallint('mood'),
     journalId: uuid('journal_id').notNull(),
     isFavourite: boolean('is_favourite').notNull().default(false),
+    /** Words in `body_md`. Null until counted. */
+    wordCount: integer('word_count'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -223,6 +227,7 @@ export const recordings = pgTable(
   (table) => [
     index('recordings_entry_idx').on(table.entryId),
     index('recordings_status_idx').on(table.status),
+    index('recordings_user_idx').on(table.userId),
   ],
 )
 
@@ -243,12 +248,17 @@ export const transcripts = pgTable(
     /** `[start0, end0, start1, end1, ...]` in ms, two per word of `text`. `null` means no timings. */
     wordTimes: integer('word_times').array(),
     isUserEdited: boolean('is_user_edited').notNull().default(false),
+    /** Words in `text`. Null until counted. */
+    wordCount: integer('word_count'),
     /** When the engine wrote the text. Hand edits do not change it. */
     transcribedAt: timestamp('transcribed_at', { withTimezone: true }).notNull().defaultNow(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [index('transcripts_model_time_idx').on(table.model, table.transcribedAt)],
+  (table) => [
+    index('transcripts_model_time_idx').on(table.model, table.transcribedAt),
+    index('transcripts_user_idx').on(table.userId),
+  ],
 )
 
 export const photos = pgTable(
@@ -266,7 +276,10 @@ export const photos = pgTable(
     sizeBytes: integer('size_bytes').notNull(),
     createdAt: createdAt(),
   },
-  (table) => [index('photos_entry_idx').on(table.entryId, table.createdAt, table.id)],
+  (table) => [
+    index('photos_entry_idx').on(table.entryId, table.createdAt, table.id),
+    index('photos_user_idx').on(table.userId),
+  ],
 )
 
 /** An audio upload in parts. The parts are files under `media/<user>/uploads/<id>/`, not rows. */

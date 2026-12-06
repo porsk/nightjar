@@ -1,4 +1,5 @@
 import type { FailureCode, RecordingStatus } from '@nightjar/shared/recordings'
+import { countWords } from '@nightjar/shared/words'
 import { and, eq } from 'drizzle-orm'
 import { extname } from 'node:path'
 import { ffmpegFormatFor } from '../../audio/sniff.ts'
@@ -165,6 +166,7 @@ export function createTranscribeHandler({
             model: modelId,
             language: result.language,
             text: result.text,
+            wordCount: countWords(result.text),
             wordTimes,
             transcribedAt: new Date(),
           })
@@ -174,6 +176,7 @@ export function createTranscribeHandler({
               model: modelId,
               language: result.language,
               text: result.text,
+              wordCount: countWords(result.text),
               wordTimes,
               transcribedAt: new Date(),
               ...(replaceEdited ? { isUserEdited: false } : {}),

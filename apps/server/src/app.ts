@@ -25,6 +25,7 @@ import { registerUploadRoutes } from './modules/uploads/routes.ts'
 import { registerPhotoRoutes } from './modules/photos/routes.ts'
 import { registerJournalRoutes } from './modules/journals/routes.ts'
 import { registerSearchRoutes } from './modules/search/routes.ts'
+import { registerStatsRoutes } from './modules/stats/routes.ts'
 import { registerUserRoutes } from './modules/users/routes.ts'
 import { registerTranscriptionRoutes } from './modules/transcription/routes.ts'
 import type { CloudProvider } from './modules/transcription/cloud/provider.ts'
@@ -161,9 +162,9 @@ export async function buildApp({
     brotliOptions: { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } },
     zlibOptions: { level: 6 },
   })
-  registerAuthRoutes(app, { database, getAuth, transcription, events })
-  registerSettingsRoutes(app, { database })
   const clock = now ?? (() => new Date())
+  registerAuthRoutes(app, { database, getAuth, transcription, events, now: clock })
+  registerSettingsRoutes(app, { database })
   registerEntryRoutes(app, { database, storage, now: clock })
   registerRecordingRoutes(app, {
     database,
@@ -189,6 +190,7 @@ export async function buildApp({
   registerJournalRoutes(app, { database, storage, queueCloudCleanup })
   registerSearchRoutes(app, { database })
   registerUserRoutes(app, { database, storage, events, queueCloudCleanup })
+  registerStatsRoutes(app, { database })
   registerTranscriptionRoutes(app, { transcription, providers })
   registerEventRoutes(app, { events })
 

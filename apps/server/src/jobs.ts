@@ -9,6 +9,8 @@ export const uploadExpireQueue = 'upload-expire'
 
 export const audioBackfillQueue = 'audio-backfill'
 
+export const wordCountBackfillQueue = 'word-count-backfill'
+
 export interface UploadExpireJobData {
   userId: string
   uploadId: string
@@ -82,6 +84,11 @@ export function createJobs(databaseUrl: string, logger: Logger, options: JobsOpt
         retryLimit: 0,
         expireInSeconds: 6 * 60 * 60,
       })
+      await boss.createQueue(wordCountBackfillQueue, {
+        policy: 'short',
+        retryLimit: 0,
+        expireInSeconds: 6 * 60 * 60,
+      })
     },
 
     stop: () => boss.stop({ graceful: true, timeout: 10_000 }),
@@ -102,6 +109,11 @@ export function createJobs(databaseUrl: string, logger: Logger, options: JobsOpt
     /** Queued at every start. Two of them never run at once. */
     enqueueAudioBackfill: async () => {
       await boss.send(audioBackfillQueue, {}, { singletonKey: audioBackfillQueue })
+    },
+
+    /** Queued at every start. Two of them never run at once. */
+    enqueueWordCountBackfill: async () => {
+      await boss.send(wordCountBackfillQueue, {}, { singletonKey: wordCountBackfillQueue })
     },
 
     /** Deletes an unfinished upload at `startAfter`. The delayed job lives in Postgres, so it survives restarts. */

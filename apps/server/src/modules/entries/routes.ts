@@ -8,6 +8,7 @@ import {
   updateEntrySchema,
   type Entry,
 } from '@nightjar/shared'
+import { countWords } from '@nightjar/shared/words'
 import { and, eq } from 'drizzle-orm'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
@@ -39,7 +40,7 @@ const entryColumns = {
   updatedAt: entries.updatedAt,
 }
 
-type EntryRow = Omit<typeof entries.$inferSelect, 'searchText'>
+type EntryRow = Omit<typeof entries.$inferSelect, 'searchText' | 'wordCount'>
 
 const toEntry = (row: EntryRow): Entry =>
   entryResponseSchema.parse({
@@ -104,6 +105,7 @@ export function registerEntryRoutes(
         userId: user.id,
         entryDate: parsed.data.entryDate ?? todayIn(user.timeZone, now()),
         bodyMd: parsed.data.bodyMd ?? '',
+        wordCount: countWords(parsed.data.bodyMd ?? ''),
         mood: parsed.data.mood ?? null,
         journalId,
       })
@@ -157,7 +159,9 @@ export function registerEntryRoutes(
       .update(entries)
       .set({
         updatedAt: new Date(),
-        ...(parsed.data.bodyMd !== undefined ? { bodyMd: parsed.data.bodyMd } : {}),
+        ...(parsed.data.bodyMd !== undefined
+          ? { bodyMd: parsed.data.bodyMd, wordCount: countWords(parsed.data.bodyMd) }
+          : {}),
         ...(parsed.data.entryDate !== undefined ? { entryDate: parsed.data.entryDate } : {}),
         ...(parsed.data.mood !== undefined ? { mood: parsed.data.mood } : {}),
         ...(parsed.data.journalId !== undefined ? { journalId: parsed.data.journalId } : {}),
