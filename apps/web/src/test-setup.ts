@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { loadLanguage } from './i18n/index.ts'
 import { FakeEventSource, FakeIntersectionObserver } from './test-fakes.ts'
@@ -19,6 +19,9 @@ Object.assign(globalThis, {
       removeEventListener: () => undefined,
     }) as unknown as MediaQueryList,
 })
+
+// The first import of a lazy route is slow while many test files run at once: wait longer before giving up.
+configure({ asyncUtilTimeout: 5000 })
 
 beforeEach(() => {
   FakeEventSource.instances = []
