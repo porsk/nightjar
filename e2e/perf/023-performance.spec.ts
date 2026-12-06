@@ -460,35 +460,37 @@ test.describe('023-performance: the app against the real image', () => {
     }
   })
 
-  test('AC-15: the stats routes answer within 100 ms at p95', async () => {
-    const cookie = `${env.cookie.name}=${env.cookie.value}`
-    const me = (await (
-      await fetch(`${env.base}/api/v1/me`, { headers: { cookie, origin: env.base } })
-    ).json()) as { id: string }
-    const routes: [string, string][] = [
-      ['me stats', '/api/v1/me/stats'],
-      ['admin user stats', `/api/v1/admin/users/${me.id}/stats`],
-    ]
-    for (const [name, route] of routes) {
-      const times: number[] = []
-      for (let run = 0; run < 52; run++) {
-        const started = performance.now()
-        const response = await fetch(`${env.base}${route}`, {
-          headers: { cookie, origin: env.base },
+  test.describe('025-user-stats: speed', () => {
+    test('AC-15: the stats routes answer within 100 ms at p95', async () => {
+      const cookie = `${env.cookie.name}=${env.cookie.value}`
+      const me = (await (
+        await fetch(`${env.base}/api/v1/me`, { headers: { cookie, origin: env.base } })
+      ).json()) as { id: string }
+      const routes: [string, string][] = [
+        ['me stats', '/api/v1/me/stats'],
+        ['admin user stats', `/api/v1/admin/users/${me.id}/stats`],
+      ]
+      for (const [name, route] of routes) {
+        const times: number[] = []
+        for (let run = 0; run < 52; run++) {
+          const started = performance.now()
+          const response = await fetch(`${env.base}${route}`, {
+            headers: { cookie, origin: env.base },
+          })
+          await response.arrayBuffer()
+          expect(response.status).toBe(200)
+          if (run >= 2) times.push(performance.now() - started)
+        }
+        check({
+          ac: 'AC-15',
+          what: `${name} p95 over 50 requests`,
+          value: percentile(times, 0.95),
+          budget: 100,
+          unit: 'ms',
+          kind: 'time',
         })
-        await response.arrayBuffer()
-        expect(response.status).toBe(200)
-        if (run >= 2) times.push(performance.now() - started)
       }
-      check({
-        ac: 'AC-15',
-        what: `${name} p95 over 50 requests`,
-        value: percentile(times, 0.95),
-        budget: 100,
-        unit: 'ms',
-        kind: 'time',
-      })
-    }
+    })
   })
 
   test('AC-12: on the slow profile every screen shows a placeholder or its content, never a blank area', async ({

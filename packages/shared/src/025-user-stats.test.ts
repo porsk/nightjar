@@ -17,6 +17,17 @@ describe('025-user-stats: word counting and stats shapes', () => {
     expect(countWords(text)).toBe(expected)
   })
 
+  it('AC-1: the examples of the spec', () => {
+    expect([
+      countWords(''),
+      countWords('  '),
+      countWords('Ma reggel korán keltem.'),
+      countWords('Duna-parton 2026-ban ő is ott volt'),
+      countWords('# Cím\n\n- **jó** nap – tényleg'),
+      countWords('https://example.com/a?b=1 link'),
+    ]).toEqual([0, 0, 4, 6, 4, 2])
+  })
+
   it('AC-5: the stats shapes are strict and the own stats add photos and favourites', () => {
     const stats = {
       memberSince: 'x',

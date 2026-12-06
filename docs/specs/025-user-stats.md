@@ -1,6 +1,6 @@
 # 025 User stats
 
-Status: draft
+Status: done
 Milestone: 0.7.4
 
 ## Why

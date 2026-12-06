@@ -2,7 +2,7 @@
 
 **Now:** 0.7.3 released 2026-12-06 (background glow reaches the bottom on screens without the tab bar). 0.7.2 released 2026-12-06 (polish, faster app, first-login intro; PR #78). 0.7.1 released (chunked, resumable audio uploads; default upload date from the file). 0.7.0 released (photos, "has photos" filter, word-highlight playback, calmer phone glow). 0.8 is designed: calendar and stats, look-backs, prompts (mockups 019 to 021, branch `design/0.8`) and what's new after an update (mockup 023, branch `design/whats-new`, owner answers in `docs/research/whats-new.md`).
 0.7.2 notes: perf AC-8 (first visit, slow) sits at 1.95 to 2.2 s against 2 s locally (CI only reports times). Backup test not re-run after the review fixes (CI upgrade and perf jobs green).
-**Next:** owner reviews spec 025 (user stats, 0.7.4: Stats tab, last sign-in and totals for admins, next-book progress; owner answers D-119 to D-124, branch `design/stats`), then build and release 0.7.4 before 0.8. Then owner answers the 10 questions for calendar, look-backs and prompts, then 0.8 specs and build (small agents, one spec or part each). Owner to decide: add a "fast uploads at home (split DNS, Let's Encrypt DNS challenge)" section to `docs/self-hosting.md`? Dependabot PR #70 (7 npm updates) to look at. Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and /readyz db_down; CI flake in api `010-cloud-transcription` AC-20 (a copy left by a stopped server, saw an extra `sf-left`, passed on rerun). Later: a smaller main script (vendor chunk, lazy markdown) to give perf AC-8 margin.
+**Next:** 0.7.4 user stats (spec 025, branch `feat/0.7.4`) is built: CI, PR and release before 0.8. Then owner answers the 10 questions for calendar, look-backs and prompts, then 0.8 specs and build (small agents, one spec or part each). Owner to decide: add a "fast uploads at home (split DNS, Let's Encrypt DNS challenge)" section to `docs/self-hosting.md`? Dependabot PR #70 (7 npm updates) to look at. Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and /readyz db_down; CI flake in api `010-cloud-transcription` AC-20 (a copy left by a stopped server, saw an extra `sf-left`, passed on rerun). Later: a smaller main script (vendor chunk, lazy markdown) to give perf AC-8 margin.
 
 Legend: `[ ]` todo, `[~]` in progress, `[x]` done. Each milestone ends with something usable.
 
@@ -93,11 +93,11 @@ Scope D-111 (owner, 2026-12-05). Mockups `design/alkony/025-polish.html`, `026-o
 - [x] First-login intro (spec 024): 4 steps, journals from suggestions, "Bemutató" in Settings
 
 ### 0.7.4 User stats
-Scope S-28, owner answers D-119 to D-124 (2026-12-06), data and rules D-125. Mockup `design/alkony/027-stats.html`, book list `docs/research/stats-comparisons.md`. Spec 025 draft, waiting for the owner.
-- [ ] 025 Data: `users.last_sign_in_at`, stored word counts on entries and transcripts with a backfill job, `user_id` indexes on recordings, transcripts, photos
-- [ ] 025 API: `GET /api/v1/me/stats`, admin-only `GET /api/v1/admin/users/:id/stats`, `lastSignInAt` in the users list
-- [ ] 025 Settings › Statisztika: own totals and next-book progress (Hungarian or world classics by UI language), empty and transcription-off states
-- [ ] 025 Settings › Felhasználók: last sign-in in the list, "Áttekintés" totals in the edit dialog
+Scope S-28, owner answers D-119 to D-124 (2026-12-06), data and rules D-125. Mockup `design/alkony/027-stats.html`, book list `docs/research/stats-comparisons.md`. Spec 025 approved and built on `feat/0.7.4`, waiting for CI, the PR and the release.
+- [x] 025 Data: `users.last_sign_in_at`, stored word counts on entries and transcripts with a backfill job, `user_id` indexes on recordings, transcripts, photos
+- [x] 025 API: `GET /api/v1/me/stats`, admin-only `GET /api/v1/admin/users/:id/stats`, `lastSignInAt` in the users list
+- [x] 025 Settings › Statisztika: own totals and next-book progress (Hungarian or world classics by UI language), empty and transcription-off states
+- [x] 025 Settings › Felhasználók: last sign-in in the list, "Áttekintés" totals in the edit dialog
 
 ### 0.8 Reflect
 - [x] Calendar + gentle stats (mood over time)

@@ -16,12 +16,13 @@ import { useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError, createUser, deleteUser, meQuery, updateUser, usersQuery } from '../api.ts'
-import { formatShortDate } from '../format.ts'
+import { formatWhen } from '../stats/format.ts'
 import { useMediaQuery } from '../use-media-query.ts'
 import { Dialog } from './dialog.tsx'
 import { Icon } from './icon.tsx'
 import { Segmented } from './segmented.tsx'
 import { TextField } from './text-field.tsx'
+import { UserOverview } from './user-overview.tsx'
 import { useErrorText } from './use-error-text.ts'
 
 type Role = 'user' | 'admin'
@@ -51,7 +52,14 @@ function UserRow({
   onOpen: () => void
 }) {
   const { t, i18n } = useTranslation()
-  const created = formatShortDate(new Date(user.createdAt), i18n.language as Language, me.timeZone)
+  const signedIn = formatWhen(
+    user.lastSignInAt,
+    new Date(),
+    i18n.language as Language,
+    me.timeZone,
+    t,
+  )
+  const never = user.lastSignInAt === null
   const you = user.id === me.id ? <span className="you">{t('users.you')}</span> : null
   const open = (
     <button
@@ -80,7 +88,7 @@ function UserRow({
           <span>
             <RolePill isAdmin={user.isAdmin} />
           </span>
-          <span className="uc">{created}</span>
+          <span className={never ? 'uc never' : 'uc'}>{signedIn}</span>
         </>
       ) : (
         <span className="ui">
@@ -91,7 +99,9 @@ function UserRow({
           <span className="un">{user.username}</span>
           <span className="rl">
             <RolePill isAdmin={user.isAdmin} />
-            <span className="uc">{t('users.createdOn', { date: created })}</span>
+            <span className={never ? 'uc never' : 'uc'}>
+              {never ? signedIn : t('users.signedIn', { when: signedIn })}
+            </span>
           </span>
         </span>
       )}
@@ -336,6 +346,7 @@ function EditDialog({
     <Dialog role="dialog" title={t('users.editTitle', { name: user.name })} wide onClose={onClose}>
       <form noValidate onSubmit={(event) => void save(event)}>
         <div style={{ marginTop: 16 }}>
+          <UserOverview userId={user.id} me={me} />
           <TextField
             id="edit-name"
             label={t('users.columns.name')}
@@ -575,7 +586,7 @@ export function UsersSettings({ me }: { me: Me }) {
             <span>{t('users.columns.name')}</span>
             <span>{t('users.columns.username')}</span>
             <span>{t('users.columns.role')}</span>
-            <span>{t('users.columns.created')}</span>
+            <span>{t('users.columns.lastSignIn')}</span>
             <span />
           </div>
         ) : null}
