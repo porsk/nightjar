@@ -462,6 +462,9 @@ test.describe('023-performance: the app against the real image', () => {
 
   test.describe('025-user-stats: speed', () => {
     test('AC-15: the stats routes answer within 100 ms at p95', async () => {
+      // AC-11 already used most of the 300 requests a minute an address gets, so start a fresh window
+      test.setTimeout(150_000)
+      await new Promise((resolve) => setTimeout(resolve, 61_000))
       const cookie = `${env.cookie.name}=${env.cookie.value}`
       const me = (await (
         await fetch(`${env.base}/api/v1/me`, { headers: { cookie, origin: env.base } })
