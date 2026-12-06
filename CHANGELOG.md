@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.3](https://github.com/porsk/nightjar/compare/nightjar-v0.7.2...nightjar-v0.7.3) (2026-12-06)
+
+
+### Bug Fixes
+
+* **web:** background glow reaches the bottom on screens without the tab bar ([#83](https://github.com/porsk/nightjar/issues/83)) ([c4a19c6](https://github.com/porsk/nightjar/commit/c4a19c6295edae684b5d073c76c3359730e7e541))
+
 ## [0.7.2](https://github.com/porsk/nightjar/compare/nightjar-v0.7.1...nightjar-v0.7.2) (2026-12-06)
 
 
