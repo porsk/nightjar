@@ -1,8 +1,8 @@
 # Roadmap
 
-**Now:** 0.7.2 (polish, performance, first-login intro) built, reviewed and review fixes in, on branch `feat/0.7.2`. Owner said (2026-12-06): skip local tests, let CI on GitHub be the check, then release 0.7.2 on green CI. 0.7.1 released (chunked, resumable audio uploads; default upload date from the file). 0.7.0 released (photos, "has photos" filter, word-highlight playback, calmer phone glow). 0.8 is designed: calendar and stats, look-backs, prompts (mockups 019 to 021, branch `design/0.8`) and what's new after an update (mockup 023, branch `design/whats-new`, owner answers in `docs/research/whats-new.md`).
-0.7.2 polish, performance and first-login intro: specs 022, 023, 024 are `done` (D-111 to D-118). Known: the last local verify had 2 e2e timeouts (webkit 002 AC-3, chromium 018 visual AC-33 dark-1280-hu), not checked if load or real; perf AC-8 (first visit, slow) sits at 1.95 to 2.2 s against 2 s locally (CI only reports times); the CI `perf` job is new and untested on GitHub; backup and upgrade tests passed before the review fixes, not after.
-**Next:** PR for `feat/0.7.2`, fix CI until green, squash-merge with `Release-As: 0.7.2` in the body (feat commits would make release-please propose 0.8.0), release, delete the branch and worktree. Then owner answers the 10 questions for calendar, look-backs and prompts, then 0.8 specs and build. Owner to decide: add a "fast uploads at home (split DNS, Let's Encrypt DNS challenge)" section to `docs/self-hosting.md`? Dependabot PR #70 (7 npm updates) to look at. Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and /readyz db_down. Later: a smaller main script (vendor chunk, lazy markdown) to give perf AC-8 margin.
+**Now:** 0.7.2 released 2026-12-06 (polish, faster app, first-login intro; PR #78). 0.7.1 released (chunked, resumable audio uploads; default upload date from the file). 0.7.0 released (photos, "has photos" filter, word-highlight playback, calmer phone glow). 0.8 is designed: calendar and stats, look-backs, prompts (mockups 019 to 021, branch `design/0.8`) and what's new after an update (mockup 023, branch `design/whats-new`, owner answers in `docs/research/whats-new.md`).
+0.7.2 notes: perf AC-8 (first visit, slow) sits at 1.95 to 2.2 s against 2 s locally (CI only reports times). Backup test not re-run after the review fixes (CI upgrade and perf jobs green).
+**Next:** owner answers the 10 questions for calendar, look-backs and prompts, then 0.8 specs and build (small agents, one spec or part each). Owner to decide: add a "fast uploads at home (split DNS, Let's Encrypt DNS challenge)" section to `docs/self-hosting.md`? Dependabot PR #70 (7 npm updates) to look at. Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and /readyz db_down. Later: a smaller main script (vendor chunk, lazy markdown) to give perf AC-8 margin.
 
 Legend: `[ ]` todo, `[~]` in progress, `[x]` done. Each milestone ends with something usable.
 
@@ -82,7 +82,7 @@ Mockup `design/alkony/024-upload-resume.html` approved and spec 021 approved on 
 - [x] 021 Chunked, resumable audio upload (8 MiB parts, retries, resume after a reload by picking the file again, 24 h expiry; the recorder uses it too; the upload screen's default day comes from the recording time in the file)
 
 ### 0.7.2 polish
-Scope D-111 (owner, 2026-12-05). Mockups `design/alkony/025-polish.html`, `026-onboarding.html` approved 2026-12-05 (D-112). Specs 022, 023, 024 built (`feat/0.7.2`).
+Scope D-111 (owner, 2026-12-05). Mockups `design/alkony/025-polish.html`, `026-onboarding.html` approved 2026-12-05 (D-112). Specs 022, 023, 024 built and released as 0.7.2 on 2026-12-06.
 - [x] Photo viewer fit: a portrait photo fits inside the screen on desktop, below the top bar
 - [x] Tab bar: sits on the bottom edge (safe area, no fixed padding), proper pressed state instead of the blue tap box
 - [x] Ma spacing: more room around the record button
