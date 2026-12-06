@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { greetingEn } from './accounts.ts'
 import { fakeTexts } from '../../apps/server/src/modules/transcription/fake-transcriber.ts'
 import {
-  adminUsername,
+  account,
+  createAccount,
   createAdmin,
   password,
   readRecordings,
@@ -16,7 +17,7 @@ import {
 
 async function signIn(page: Page) {
   await page.goto('/login')
-  await page.getByLabel('Username').fill(adminUsername)
+  await page.getByLabel('Username').fill(account.username)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
@@ -33,12 +34,10 @@ const barHeights = (page: Page) =>
 export function defineVoiceTests(language: 'hu' | 'en') {
   const languageName = language === 'hu' ? 'Magyar' : 'English'
 
-  serial.describe(`003-voice-entries: recording with the ${languageName} clip`, () => {
+  test.describe(`003-voice-entries: recording with the ${languageName} clip`, () => {
     test.beforeEach(async ({ context, page }) => {
-      await resetDatabase()
-      const headers = { 'x-forwarded-for': uniqueIp() }
-      await context.setExtraHTTPHeaders(headers)
-      await createAdmin(headers)
+      await context.setExtraHTTPHeaders({ 'x-forwarded-for': uniqueIp() })
+      await createAccount()
       await setEntryLanguage(language)
       await signIn(page)
     })
@@ -126,6 +125,17 @@ export function defineVoiceTests(language: 'hu' | 'en') {
       const saved = await readRecordings()
       expect(new Set(saved.map((row) => row.entry_id)).size).toBe(1)
       expect(saved.map((row) => row.language)).toEqual([language, language])
+    })
+  })
+
+  serial.describe(`003-voice-entries: transcribing the ${languageName} clip`, () => {
+    test.beforeEach(async ({ context, page }) => {
+      await resetDatabase()
+      const headers = { 'x-forwarded-for': uniqueIp() }
+      await context.setExtraHTTPHeaders(headers)
+      await createAdmin(headers)
+      await setEntryLanguage(language)
+      await signIn(page)
     })
 
     test('AC-12: the recording is transcribed in the background and the text appears without a reload', async ({

@@ -1,16 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { signInAs } from './support/accounts.ts'
 import { fakeMic } from './support/fake-mic.ts'
-import { createAdmin, resetDatabase, serial, uniqueIp } from './support/server.ts'
+import { createAccount, uniqueIp } from './support/server.ts'
 
 test.use({ ...fakeMic('en-sample.wav'), serviceWorkers: 'block' })
 
-serial.describe('013-mood: right after a recording', () => {
+test.describe('013-mood: right after a recording', () => {
   test.beforeEach(async ({ context, page }) => {
-    await resetDatabase()
-    const headers = { 'x-forwarded-for': uniqueIp() }
-    await context.setExtraHTTPHeaders(headers)
-    await createAdmin(headers)
+    await context.setExtraHTTPHeaders({ 'x-forwarded-for': uniqueIp() })
+    await createAccount()
     await signInAs(page)
     await page.getByRole('link', { name: 'Start recording' }).click()
     await expect(page.getByRole('timer', { name: 'Elapsed time' })).not.toHaveText('00:00', {
