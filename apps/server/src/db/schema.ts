@@ -46,6 +46,10 @@ export const users = pgTable(
       .notNull()
       .default('system'),
     currentJournalId: uuid('current_journal_id'),
+    /** When the first-login intro first ended. Null until then. */
+    introSeenAt: timestamp('intro_seen_at', { withTimezone: true }),
+    /** True for accounts an admin made in Settings. */
+    createdByAdmin: boolean('created_by_admin').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -199,6 +203,8 @@ export const recordings = pgTable(
     status: text('status', {
       enum: ['pending', 'transcribing', 'done', 'failed', 'skipped'],
     }).notNull(),
+    /** False for a webm without a seek index and duration, until the backfill has fixed it. */
+    seekable: boolean('seekable').notNull().default(true),
     /** A confirmed "transcribe again" replaces a transcript the user edited. Kept here so a restart does not lose it. */
     replaceEdited: boolean('replace_edited').notNull().default(false),
     /** Why the last attempt failed, when a cloud provider caused it. Set together with `failed`. */

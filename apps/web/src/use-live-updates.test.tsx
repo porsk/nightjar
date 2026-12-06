@@ -28,12 +28,12 @@ describe('live updates', () => {
     vi.useRealTimers()
   })
 
-  it('keeps one connection and refreshes the timeline on recording.updated and on open', () => {
+  it('keeps one connection, and the first open only refreshes the entry queries', () => {
     const { invalidate } = mount()
     expect(open()).toHaveLength(1)
     act(() => open()[0]?.emit('open', {}))
-    act(() => open()[0]?.emit('recording.updated', {}))
-    expect(invalidate).toHaveBeenCalledTimes(2)
+    expect(invalidate).toHaveBeenCalledTimes(1)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['entries'] })
     expect(open()).toHaveLength(1)
   })
 

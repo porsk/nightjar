@@ -30,6 +30,7 @@ import {
 import { createTranscriptionService } from '../../src/modules/transcription/service.ts'
 import { createTranscribeHandler } from '../../src/modules/transcription/transcribe-job.ts'
 import type { TranscriberFactory } from '../../src/modules/transcription/transcriber.ts'
+import type { Remux } from '../../src/modules/recordings/remux.ts'
 import { createStorage } from '../../src/storage.ts'
 import { createUploadExpireHandler } from '../../src/modules/uploads/routes.ts'
 import { startWorker } from '../../src/worker.ts'
@@ -105,6 +106,7 @@ export function createVoiceHarness(context: {
     /** Size of one upload part. Small by default so tests do not need big files. */
     uploadPartBytes?: number
     rateLimitMax?: number
+    remux?: Remux
     uploadPartIdleTimeoutMs?: number
     uploadPartsPerAddress?: number
     dataDir?: string
@@ -183,6 +185,7 @@ export function createVoiceHarness(context: {
       maxUploadBytes: options.maxUploadBytes,
       uploadPartBytes: options.uploadPartBytes ?? 64 * 1024,
       rateLimitMax: options.rateLimitMax,
+      remux: options.remux,
       uploadPartIdleTimeoutMs: options.uploadPartIdleTimeoutMs,
       uploadPartsPerAddress: options.uploadPartsPerAddress,
       queueCloudCleanup: jobs.enqueueCloudCleanup,
@@ -224,6 +227,7 @@ export function createVoiceHarness(context: {
       transcribe: handler,
       cleanup: createCleanupHandler({ cleaner, logger: test.logger }),
       expireUpload: createUploadExpireHandler({ database, storage }),
+      audioBackfill: () => Promise.resolve(),
     })
     await test.app.ready()
     await transcription.resume()
@@ -354,7 +358,7 @@ export function createVoiceHarness(context: {
       const controller = new AbortController()
       streams.push(controller)
       const response = await fetch(`${base}/api/v1/events`, {
-        headers: { cookie: user.cookie },
+        headers: { cookie: user.cookie, 'accept-encoding': 'br, gzip' },
         signal: controller.signal,
       })
       const seen: LiveEvent[] = []
@@ -386,6 +390,7 @@ export function createVoiceHarness(context: {
         state,
         status: response.status,
         contentType: response.headers.get('content-type'),
+        contentEncoding: response.headers.get('content-encoding'),
       }
     }
 

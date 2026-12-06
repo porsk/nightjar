@@ -227,6 +227,9 @@ importers:
 
   apps/server:
     dependencies:
+      '@fastify/compress':
+        specifier: 9.3.1
+        version: 9.3.1
       '@fastify/helmet':
         specifier: 13.2.0
         version: 13.2.0
@@ -1498,6 +1501,9 @@ packages:
 
   '@fastify/busboy@3.2.6':
     resolution: {integrity: sha512-UPXdyAMbz/gNvjS8HONpJR2TDaHM3wQKMtSRPFkoh2LTeRRtnm+ICVYKgBYkTwlPOVzDNynOd34EH8qapwfelQ==}
+
+  '@fastify/compress@9.3.1':
+    resolution: {integrity: sha512-xEjBCGneDI9unbs4dSU+S00/62huhd+I1C0WZaMnLIw6tkT/pdaYIaUEh6VhU81htFkMqZG4QqZgQn+Ngibpzw==}
 
   '@fastify/deepmerge@3.2.4':
     resolution: {integrity: sha512-kc8GQq5gX9RRhw0rov3DMrN8wS8yRlxJRdDzsYwwdBV/wazuVgc/1K7CKL90tlvu3RlHan6Y0R0aE3nJtBz2eQ==}
@@ -3886,6 +3892,10 @@ packages:
   micromark@4.0.3:
     resolution: {integrity: sha512-oGYfQzHSG5dOMovQcJ3fyTmZlWAWpi0XA0sJwJs+i6OT88o1+Jtw/8z0CmdowSLxGhhFK89rQ/oXph/wN02PNw==}
 
+  mime-db@1.54.0:
+    resolution: {integrity: sha512-aU5EJuIN2WDemCcAp2vFBfp/m4EAhWJnUNSSw0ixs7/kXbd6Pg64EmwJkNdFhB8aWt1sH2CTXrLxo/iAGV3oPQ==}
+    engines: {node: '>= 0.6'}
+
   mime@3.0.0:
     resolution: {integrity: sha512-jSCU7/VB1loIWBZe14aEYHU/+1UMEHoaO7qxCOVJOw9GgH72VAWppxNcjU+x9a2k3GSIBXNKxXQFqRvvZ7vr3A==}
     engines: {node: '>=10.0.0'}
@@ -6074,6 +6084,12 @@ snapshots:
       fast-uri: 4.2.4
 
   '@fastify/busboy@3.2.6': {}
+
+  '@fastify/compress@9.3.1':
+    dependencies:
+      '@fastify/accept-negotiator': 2.1.2
+      fastify-plugin: 6.0.1
+      mime-db: 1.54.0
 
   '@fastify/deepmerge@3.2.4': {}
 
@@ -8411,6 +8427,8 @@ snapshots:
       micromark-util-types: 2.0.3
     transitivePeerDependencies:
       - supports-color
+
+  mime-db@1.54.0: {}
 
   mime@3.0.0: {}
 

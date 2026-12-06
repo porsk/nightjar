@@ -19,8 +19,21 @@ export const combos = ['en-US', 'hu-HU'].flatMap((locale) =>
   ),
 )
 
+/** Waits for fades and transitions to end, so axe never reads half-transparent text. Endless loops are left alone. */
+async function settleAnimations(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  )
+}
+
 /** No axe violations, no layout problems, and a screenshot kept with the report. */
 export async function checkScreen(page: Page, testInfo: TestInfo, state: string, tag: string) {
+  await settleAnimations(page)
   const results = await new AxeBuilder({ page }).analyze()
   expect(results.violations, `${state} ${tag}`).toEqual([])
   await expectLayout(page, `${state} ${tag}`)

@@ -7,6 +7,7 @@ import {
   type Me,
   type Theme,
 } from '@nightjar/shared'
+import { BusyButton } from '../components/busy-button.tsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -25,7 +26,8 @@ import { Segmented } from '../components/segmented.tsx'
 import { TextField } from '../components/text-field.tsx'
 import { TranscriptionSettings } from '../components/transcription-settings.tsx'
 import { UsersSettings } from '../components/users-settings.tsx'
-import { browserLanguage } from '../i18n/index.ts'
+import { browserLanguage, setLanguage } from '../i18n/index.ts'
+import { forgetUserData } from '../session.ts'
 import { timeZoneOptions } from '../time-zones.ts'
 
 type Failure = 'settings.saveFailed' | 'error.invalid_time_zone'
@@ -172,6 +174,17 @@ function GeneralSettings({ me }: { me: Me }) {
           </div>
         </div>
         {me.isAdmin ? null : <TranscriptionInfo />}
+      </div>
+      <h2 className="sec">{t('settings.help.title')}</h2>
+      <div className="group">
+        <Link to="/intro" className="srow help-row">
+          <Icon name="star" />
+          <span>
+            <b>{t('settings.help.intro')}</b>
+            <span className="hint">{t('settings.help.introText')}</span>
+          </span>
+          <Icon name="next" />
+        </Link>
       </div>
     </>
   )
@@ -354,10 +367,15 @@ function PasswordForm() {
             </div>
           ) : null}
           <div className="actions">
-            <button type="submit" className="btn" disabled={busy}>
-              <Icon name="lock" />
+            <BusyButton
+              type="submit"
+              className="btn"
+              busy={busy}
+              busyLabel={t('busy.saving')}
+              icon={<Icon name="lock" />}
+            >
               {t('settings.password.submit')}
-            </button>
+            </BusyButton>
           </div>
           {done ? (
             <p className="okmsg" role="status">
@@ -372,13 +390,14 @@ function PasswordForm() {
 }
 
 function AccountSettings({ me }: { me: Me }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
   const logout = async () => {
     await signOut()
-    await i18n.changeLanguage(browserLanguage())
+    await setLanguage(browserLanguage())
+    forgetUserData(queryClient)
     queryClient.removeQueries({ queryKey: meQuery.queryKey })
     await navigate('/login', { replace: true })
   }

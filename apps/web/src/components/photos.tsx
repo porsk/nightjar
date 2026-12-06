@@ -1,4 +1,5 @@
 import type { Photo } from '@nightjar/shared/photos'
+import { BusyButton } from './busy-button.tsx'
 import { useEffect, useEffectEvent, useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { photoDownloadUrl, photoUrl, thumbUrl } from '../api.ts'
@@ -64,6 +65,7 @@ function Viewer({
   const [index, setIndex] = useState(start)
   const [confirming, setConfirming] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const swipe = useRef<{ x: number; at: number } | null>(null)
   const shown = Math.min(index, photos.length - 1)
@@ -125,11 +127,14 @@ function Viewer({
 
   const remove = async () => {
     setFailed(false)
+    setDeleting(true)
     try {
       await onDelete(photo)
       setConfirming(false)
     } catch {
       setFailed(true)
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -233,9 +238,14 @@ function Viewer({
             </div>
           ) : null}
           <div className="actions">
-            <button type="button" className="btn danger block" onClick={() => void remove()}>
+            <BusyButton
+              className="btn danger block"
+              busy={deleting}
+              busyLabel={t('busy.deleting')}
+              onClick={() => void remove()}
+            >
               {t('entry.delete')}
-            </button>
+            </BusyButton>
             <button
               type="button"
               className="btn line block"

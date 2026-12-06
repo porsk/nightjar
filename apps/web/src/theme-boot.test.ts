@@ -14,6 +14,7 @@ describe('011-settings-tabs: theme boot script', () => {
     vi.restoreAllMocks()
     localStorage.clear()
     delete document.documentElement.dataset['theme']
+    delete (window as unknown as Record<string, unknown>)['__nightjarMe']
   })
 
   it.each(['light', 'dark'])(

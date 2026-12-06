@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { greetingHu } from './support/accounts.ts'
 import { en } from '../apps/web/src/i18n/en.ts'
 import { hu } from '../apps/web/src/i18n/hu.ts'
 import { expectLayout } from './support/layout.ts'
@@ -119,7 +120,7 @@ test.describe('006-settings: language, time zone and account', () => {
     const other = await browser.newContext({ extraHTTPHeaders: headers, locale: 'en-US' })
     const otherPage = await other.newPage()
     await signIn(otherPage)
-    await expect(otherPage.getByRole('heading', { name: /Mi járt a fejedben/ })).toBeVisible()
+    await expect(otherPage.getByRole('heading', { name: greetingHu })).toBeVisible()
     await other.close()
 
     await choose(uiLanguageGroup(page), 'English')

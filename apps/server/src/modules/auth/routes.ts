@@ -6,7 +6,7 @@ import {
   usernameSchema,
   type Me,
 } from '@nightjar/shared'
-import { count, eq, sql } from 'drizzle-orm'
+import { and, count, eq, isNull, sql } from 'drizzle-orm'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
@@ -64,6 +64,8 @@ export const toMe = (user: {
   timeZone?: string | null | undefined
   theme?: string | null | undefined
   currentJournalId?: string | null | undefined
+  introSeenAt?: Date | null | undefined
+  createdByAdmin?: boolean | null | undefined
 }): Me =>
   meResponseSchema.parse({
     id: user.id,
@@ -75,6 +77,8 @@ export const toMe = (user: {
     timeZone: user.timeZone,
     theme: user.theme,
     currentJournalId: user.currentJournalId ?? null,
+    introSeen: user.introSeenAt !== null && user.introSeenAt !== undefined,
+    createdByAdmin: user.createdByAdmin ?? false,
   })
 
 const signInBodySchema = z.object({ username: usernameSchema, password: z.string() })
@@ -216,6 +220,16 @@ export function registerAuthRoutes(
   })
 
   app.get(`${apiPrefix}/me`, (request) => request.me)
+
+  app.post(`${apiPrefix}/me/intro/seen`, async (request, reply) => {
+    const me = request.me
+    if (!me) throw new AppError(401, 'unauthorized')
+    await db
+      .update(users)
+      .set({ introSeenAt: sql`now()` })
+      .where(and(eq(users.id, me.id), isNull(users.introSeenAt)))
+    return reply.code(204).send()
+  })
 
   app.post(`${apiPrefix}/me/password`, passwordRoute, async (request, reply) => {
     const me = request.me

@@ -3,7 +3,7 @@
 @import '@fontsource-variable/fraunces/wght-italic.css';
 
 :root {
-  --tabs-h: 79px;
+  --tabs-h: calc(64px + env(safe-area-inset-bottom));
   color-scheme: dark;
   --bg: #14122b;
   --bg2: #1c1940;
@@ -153,7 +153,8 @@ svg.icon {
 .app::before {
   content: '';
   position: fixed;
-  inset: 0 0 var(--tabs-h) 0;
+  /* ends where the tab bar starts: 4px, a 56px tab, the bottom padding and the 1px line */
+  inset: 0 0 calc(61px + max(6px, env(safe-area-inset-bottom))) 0;
   z-index: -1;
   pointer-events: none;
   opacity: 0.7;
@@ -204,6 +205,10 @@ svg.icon {
 .sec {
   font: 600 18px var(--serif);
   margin: 12px 0 8px;
+}
+
+.today .sec {
+  margin-top: 28px;
 }
 
 .hint {
@@ -490,7 +495,8 @@ svg.icon {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  padding: 24px 20px 28px;
+  padding: calc(24px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 28px
+    calc(20px + env(safe-area-inset-left));
 }
 
 .bare-in {
@@ -511,28 +517,41 @@ svg.icon {
 
 .shell main {
   flex: 1;
-  padding: 24px 20px 28px;
+  padding: calc(24px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 28px
+    calc(20px + env(safe-area-inset-left));
+}
+
+/* without the brand row a page starts with its title, 18px under the top */
+@media (max-width: 899px) {
+  .shell main.headless {
+    padding-top: calc(18px + env(safe-area-inset-top));
+  }
 }
 
 .shell .side {
   display: none;
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
 .tabs {
   box-sizing: border-box;
-  height: var(--tabs-h);
   position: sticky;
   bottom: 0;
   display: flex;
-  justify-content: space-around;
-  padding: 8px 8px 22px;
+  gap: 2px;
+  padding: 4px 6px max(6px, env(safe-area-inset-bottom));
   background: var(--surface);
   border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
 }
 
 .tabs a {
-  min-height: 48px;
-  min-width: 72px;
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  border-radius: 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -542,6 +561,33 @@ svg.icon {
   color: var(--muted);
   text-decoration: none;
   font-weight: 500;
+  transition: background-color 150ms;
+}
+
+.tabs a svg {
+  transition: transform 150ms;
+}
+
+.tabs a:active {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text);
+  transition: none;
+}
+
+.tabs a:active svg {
+  transform: scale(0.92);
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs a,
+  .tabs a svg {
+    transition: none;
+  }
+
+  .tabs a:active svg {
+    transform: none;
+  }
 }
 
 .tabs a[aria-current] {
@@ -949,7 +995,7 @@ svg.icon {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 22px 0 20px;
+  margin: 46px 0 34px;
 }
 
 .rec {
@@ -974,7 +1020,7 @@ svg.icon {
 }
 
 .rec-label {
-  margin-top: 34px;
+  margin-top: 40px;
   font-weight: 600;
   font-size: 17px;
 }
@@ -1072,6 +1118,7 @@ svg.icon {
   margin-top: 0;
 }
 
+/* the bars under a list while the next page loads */
 .sk {
   height: 10px;
   border-radius: 5px;
@@ -1086,14 +1133,220 @@ svg.icon {
   margin-top: 0;
 }
 
+/* loading placeholders: quiet bars in the card colours, a slow shimmer */
+.skb {
+  display: block;
+  max-width: 100%;
+  height: 14px;
+  border-radius: 7px;
+  margin: 0 0 10px;
+  background: linear-gradient(
+    90deg,
+    var(--surface2) 0%,
+    color-mix(in srgb, var(--line) 75%, var(--surface2)) 50%,
+    var(--surface2) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2.4s ease-in-out infinite;
+}
+
 @keyframes shimmer {
   to {
     background-position: -200% 0;
   }
 }
 
+.skel {
+  pointer-events: none;
+}
+
+.skel .skline {
+  height: 15px;
+  margin-bottom: 14px;
+}
+
+.skel .skday {
+  width: 38%;
+  height: 14px;
+  margin: 18px 0 12px;
+}
+
+.skel > .skday:first-child {
+  margin-top: 4px;
+}
+
+.skel .card,
+.skel .row {
+  pointer-events: none;
+}
+
+.skel .card .skb:last-child,
+.skel .row .skb:last-child {
+  margin-bottom: 4px;
+}
+
+.skel .skplay {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border-radius: 50%;
+  flex: none;
+}
+
+.skel .skpill {
+  border-radius: 22px;
+  margin-top: 6px;
+}
+
+.skel .skdate {
+  margin: 10px 0 16px;
+}
+
+.skel .sktext {
+  margin-top: 20px;
+}
+
+.skel .sktrack {
+  flex: 1;
+  margin: 0;
+}
+
+.skel .skpaper {
+  margin-top: 18px;
+  padding: 24px 22px 10px;
+  border-radius: 22px;
+  background: var(--surface);
+}
+
+.skel .skrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.skel .skcol {
+  flex: 1;
+  min-width: 0;
+}
+
+.skel .skrow .skplay {
+  margin: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sk {
+  .sk,
+  .skb {
+    animation: none;
+  }
+}
+
+/* an 18px ring in the text colour, for buttons and the search box */
+.spin {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  border: 2.5px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  animation: rotate 0.9s linear infinite;
+}
+
+.spin.sm {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+
+@keyframes rotate {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation-duration: 2.4s;
+  }
+}
+
+.btn[aria-busy='true'] {
+  cursor: progress;
+}
+
+.btn.sm .busy-label .spin {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+
+/* a button keeps its width while it says "Saving…" */
+.busy-label {
+  display: inline-grid;
+}
+
+.busy-label > * {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.count.busy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sbox .inp .spin {
+  color: var(--muted);
+}
+
+.stale {
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+
+/* first screen while /me is on its way */
+.start-page {
+  min-height: 100dvh;
+}
+
+.start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 100dvh;
+  color: var(--muted);
+  animation: fade-in 0.4s ease both;
+}
+
+.start svg {
+  width: 56px;
+  height: 56px;
+  color: var(--accent-text);
+}
+
+.start .brand {
+  font-size: 24px;
+  color: var(--text);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start {
     animation: none;
   }
 }
@@ -1373,6 +1626,10 @@ mark {
     background: var(--surface);
     color: var(--text);
     font-weight: 600;
+  }
+
+  .today .sec {
+    margin-top: 0;
   }
 
   .today {
@@ -2828,5 +3085,168 @@ svg.fc.tint .mo {
 
   .stabs.fade {
     mask-image: none;
+  }
+}
+
+/* first-login intro */
+.intro-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.intro-top .dots {
+  display: flex;
+  gap: 6px;
+}
+
+.intro-top .dots i {
+  width: 24px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--surface2);
+}
+
+.intro-top .dots i.on {
+  background: var(--accent);
+}
+
+.intro-top .n {
+  flex: 1;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.intro-mark svg {
+  width: 56px;
+  height: 56px;
+  color: var(--accent-text);
+}
+
+.intro h1:focus {
+  outline: none;
+}
+
+.intro-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 12px 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.intro-existing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.intro-has {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+
+.intro-sub {
+  font: 600 16px var(--serif);
+  margin: 18px 0 10px;
+}
+
+.intro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.intro-chips .chip.pick {
+  min-height: 44px;
+}
+
+.intro-chips .chip.dashed {
+  border-style: dashed;
+}
+
+.intro-chips .chip[aria-checked='true'] {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: var(--accent);
+}
+
+.intro-own {
+  margin-top: 14px;
+}
+
+.intro-tips {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.intro-tips li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.intro-tips .ti {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--surface2);
+  color: var(--accent-text);
+}
+
+.intro-tips .tt {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.tag-admin {
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 1px 7px;
+  background: var(--surface2);
+  color: var(--muted);
+}
+
+.intro-later {
+  text-align: center;
+}
+
+.help-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.help-row > span {
+  flex: 1;
+}
+
+.help-row .hint {
+  display: block;
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .bare-in:has(.intro) {
+    width: 540px;
   }
 }

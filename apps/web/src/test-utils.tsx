@@ -1,8 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { act, render, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
 import { MemoryRouter, useLocation } from 'react-router'
 import { App } from './app.tsx'
+import { createQueryClient } from './query-client.ts'
 import { FakeXhr, recording, uploadState } from './test-browser.ts'
 
 type Handler = () => Response | Promise<Response>
@@ -22,6 +23,8 @@ export const me = {
   timeZone: 'Europe/Budapest',
   theme: 'system',
   currentJournalId: null,
+  introSeen: true,
+  createdByAdmin: false,
 }
 
 /** Answers fetch calls by "METHOD /path". Returns the calls made so tests can check bodies. */
@@ -56,11 +59,10 @@ function LocationProbe() {
 
 type Place = string | { pathname: string; state: unknown }
 
-/** Renders the app at a path. Several paths make a history, and the last one is shown. */
-export function renderApp(path: Place | Place[]) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+/** Renders the app at a path. Several paths make a history, and the last one is shown. Pass a client to keep the cache between renders. */
+export function renderApp(path: Place | Place[], client = createQueryClient()) {
   const history = Array.isArray(path) ? path : [path]
-  return render(
+  const rendered = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={history} initialIndex={history.length - 1}>
         <LocationProbe />
@@ -68,7 +70,14 @@ export function renderApp(path: Place | Place[]) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  return Object.assign(rendered, { client })
 }
+
+/** The greeting heading of Ma in any language and at any hour of the day. */
+export const greeting = /^(Good (morning|afternoon|evening)|Jó (reggelt|napot|estét))/
+
+/** The Hungarian greeting heading at any hour. */
+export const greetingHu = /^Jó (reggelt|napot|estét)/
 
 /** The upload routes of a one-part upload that works. Tests replace single routes to break them. */
 export const uploadRoutes = (state: object = uploadState()): Record<string, Handler> => ({

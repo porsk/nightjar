@@ -120,6 +120,9 @@ audio, and the entry page shows typed text and recordings together. Search and A
 | Settings in tabs (General, Transcription, Users, Account), one URL each; appearance System / Light / Dark per user; change own password (spec 011) | 0.5 |
 | Users: admin creates, edits and deletes accounts (no public sign-up), at least one admin, admins can't read other users' entries (spec 012) | 0.5 |
 | Download a recording from its menu (spec 014) | 0.5 |
+| First-login intro: 4 short steps (welcome, journals from suggestions, tips, done), once per user, again from Settings > General > Help (spec 024) | 0.7.2 |
+| Loading placeholders after 200 ms, busy buttons, a quiet start screen; polished viewer, tab bar and greeting (spec 022) | 0.7.2 |
+| Faster: compression and caching of the app, a seek index for recorded audio, a lighter timeline, lazy routes (spec 023) | 0.7.2 |
 | Edit and delete entries (hard delete with media) | M1 |
 | Logs, health checks, metrics | M1 |
 

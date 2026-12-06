@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { collectDefaultMetrics, Gauge, Histogram, Registry } from 'prom-client'
+import { collectDefaultMetrics, Counter, Gauge, Histogram, Registry } from 'prom-client'
 
 export function createMetrics() {
   const registry = new Registry()
@@ -31,6 +31,12 @@ export function createMetrics() {
     buckets: [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30],
     registers: [registry],
   })
+  const audioRemux = new Counter({
+    name: 'nightjar_audio_remux_total',
+    help: 'Recordings given a seek index, by where it happened and the result',
+    labelNames: ['source', 'result'],
+    registers: [registry],
+  })
   const queueDepthSource = { read: () => Promise.resolve<Record<string, number>>({}) }
   new Gauge({
     name: 'nightjar_queue_depth',
@@ -49,6 +55,7 @@ export function createMetrics() {
     jobDuration,
     transcriptionRtf,
     photoProcessing,
+    audioRemux,
     /** The worker tells the gauge where to read queue lengths from. */
     setQueueDepthSource: (read: () => Promise<Record<string, number>>) => {
       queueDepthSource.read = read

@@ -1,15 +1,22 @@
-import { todayIn, type EntryFilters } from '@nightjar/shared'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
+import { todayIn, type EntryFilters, type Language } from '@nightjar/shared'
+import { useInfiniteQuery, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { meQuery, timelineQuery } from '../api.ts'
+import { isJournalGone, meQuery, prefetchEntry, timelineQuery } from '../api.ts'
 import { dayHeading } from '../dates.ts'
 import { activeKinds, type UrlFilters } from '../filters.ts'
-import { useJournals } from '../journals.ts'
+import { useJournals, useRefreshMeWhenJournalGone } from '../journals.ts'
+import { flattenPages, freshMs, headRefresh, takeHeadStale } from '../timeline-cache.ts'
 import { rememberScroll, takeScroll } from '../timeline-scroll.ts'
 import { EntryCard } from './entry-card.tsx'
 import { Icon } from './icon.tsx'
+import { Skeleton } from './loading.tsx'
+import { TimelineSkeleton } from './skeletons.tsx'
 import { ErrorNotice } from './error-notice.tsx'
+
+/** Cards drawn at first, and added per step after that. */
+const firstDraw = 12
+const drawStep = 40
 
 interface TimelineListProps {
   /** `card` on its own screen, `row` beside the reading pane. */
@@ -27,24 +34,71 @@ export function TimelineList({
   filters,
 }: TimelineListProps) {
   const { t, i18n } = useTranslation()
+  const queryClient = useQueryClient()
   const timeZone = useQuery(meQuery).data?.timeZone ?? 'UTC'
+  const language = i18n.language as Language
   const today = todayIn(timeZone, new Date())
   const journals = useJournals()
   const filtered = filters ? activeKinds(filters.url) > 0 : false
-  const timeline = useInfiniteQuery({
-    ...timelineQuery({ journal: journals.scope, ...(filters ? { filters: filters.api } : {}) }),
-    enabled: journals.ready,
+  const options = timelineQuery({
+    journal: journals.scope,
+    ...(filters ? { filters: filters.api } : {}),
   })
+  const timeline = useInfiniteQuery(options)
   const { hasNextPage, isFetchingNextPage, isPending, fetchNextPage } = timeline
-  const items = timeline.data?.pages.flatMap((page) => page.items) ?? []
+  const allItems = useMemo(() => flattenPages(timeline.data), [timeline.data])
+  // a long list is drawn in steps, so opening the screen never blocks on hundreds of cards at once
+  const [limit, setLimit] = useState(firstDraw)
+  const items = useMemo(() => allItems.slice(0, limit), [allItems, limit])
+  useEffect(() => {
+    if (limit >= allItems.length) return undefined
+    const timer = setTimeout(() => {
+      setLimit(limit + drawStep)
+    }, 0)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [limit, allItems.length])
   const end = useRef<HTMLDivElement>(null)
   const total = timeline.data?.pages[0]?.total
+  const journalGone = isJournalGone(timeline.error)
+  useRefreshMeWhenJournalGone(timeline.error)
 
+  // shown again with data that is a while old, or that live events left behind: only the top is fetched
+  const keyId = JSON.stringify(options.queryKey)
+  useEffect(() => {
+    const queryKey = JSON.parse(keyId) as QueryKey
+    const state = queryClient.getQueryState(queryKey)
+    if (!state?.dataUpdatedAt || state.isInvalidated || state.fetchStatus !== 'idle') return
+    const behind = takeHeadStale(queryKey)
+    if (behind || Date.now() - state.dataUpdatedAt > freshMs) {
+      void headRefresh(queryClient, queryKey).catch(() => undefined)
+    }
+  }, [queryClient, keyId])
+
+  const open = useCallback(
+    (id: string) => {
+      if (variant === 'card') rememberScroll()
+      prefetchEntry(queryClient, id)
+    },
+    [queryClient, variant],
+  )
+
+  const wanted = useRef<number>(undefined)
   useLayoutEffect(() => {
-    if (!restoreScroll || isPending) return
-    const position = takeScroll()
-    if (position > 0) window.scrollTo(0, position)
-  }, [restoreScroll, isPending])
+    if (!restoreScroll || isPending || items.length === 0) return
+    wanted.current ??= takeScroll()
+    const position = wanted.current
+    if (position <= 0) return
+    // scroll as soon as the part drawn so far is tall enough
+    if (
+      items.length === allItems.length ||
+      document.documentElement.scrollHeight >= position + window.innerHeight
+    ) {
+      window.scrollTo(0, position)
+      wanted.current = 0
+    }
+  }, [restoreScroll, isPending, items.length, allItems.length])
 
   useEffect(() => {
     const element = end.current
@@ -56,16 +110,17 @@ export function TimelineList({
     return () => {
       observer.disconnect()
     }
-  }, [hasNextPage, isFetchingNextPage, items.length, fetchNextPage])
+  }, [hasNextPage, isFetchingNextPage, items.length, allItems.length, fetchNextPage])
 
-  if (timeline.isError) return <ErrorNotice />
+  if (timeline.isError && !journalGone) return <ErrorNotice />
 
   const countLine =
-    filtered && typeof total === 'number' && items.length > 0 ? (
+    filtered && typeof total === 'number' && allItems.length > 0 ? (
       <p className="count" role="status">
         {t('filters.count', { count: total })}
       </p>
     ) : null
+  const showJournal = journals.multiple && journals.scope === undefined
 
   return (
     <section className={variant === 'row' ? 'list' : 'timeline'} aria-label={t('timeline.title')}>
@@ -73,17 +128,20 @@ export function TimelineList({
       {items.map((item, index) => (
         <Fragment key={item.id}>
           {item.entryDate !== items[index - 1]?.entryDate ? (
-            <h2 className="day">{dayHeading(item.entryDate, today, i18n.language, t)}</h2>
+            <h2 className="day">{dayHeading(item.entryDate, today, language, t)}</h2>
           ) : null}
           <EntryCard
             item={item}
             variant={variant}
+            timeZone={timeZone}
+            language={language}
+            journal={showJournal ? journals.byId(item.journalId) : undefined}
             current={item.id === currentId}
-            {...(variant === 'card' ? { onOpen: rememberScroll } : {})}
+            onOpen={open}
           />
         </Fragment>
       ))}
-      {!isPending && items.length === 0 ? (
+      {!isPending && !journalGone && allItems.length === 0 ? (
         filtered && filters ? (
           <EmptyResults filters={filters} />
         ) : (
@@ -93,7 +151,10 @@ export function TimelineList({
           </div>
         )
       ) : null}
-      {isPending || isFetchingNextPage ? (
+      <Skeleton when={isPending || journalGone}>
+        <TimelineSkeleton variant={variant} />
+      </Skeleton>
+      {isFetchingNextPage ? (
         <>
           <div className="sk" aria-hidden="true" />
           <div className="sk short" aria-hidden="true" />
@@ -102,7 +163,9 @@ export function TimelineList({
       <p className="hint" role="status">
         {isFetchingNextPage ? t('timeline.loadingMore') : ''}
       </p>
-      {hasNextPage ? <div ref={end} aria-hidden="true" /> : null}
+      {hasNextPage && items.length === allItems.length ? (
+        <div ref={end} aria-hidden="true" />
+      ) : null}
     </section>
   )
 }

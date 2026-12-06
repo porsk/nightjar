@@ -7,6 +7,8 @@ export const cleanupQueue = 'cloud-cleanup'
 
 export const uploadExpireQueue = 'upload-expire'
 
+export const audioBackfillQueue = 'audio-backfill'
+
 export interface UploadExpireJobData {
   userId: string
   uploadId: string
@@ -75,6 +77,11 @@ export function createJobs(databaseUrl: string, logger: Logger, options: JobsOpt
         retryLimit: 3,
         retryDelay: 600,
       })
+      await boss.createQueue(audioBackfillQueue, {
+        policy: 'short',
+        retryLimit: 0,
+        expireInSeconds: 6 * 60 * 60,
+      })
     },
 
     stop: () => boss.stop({ graceful: true, timeout: 10_000 }),
@@ -90,6 +97,11 @@ export function createJobs(databaseUrl: string, logger: Logger, options: JobsOpt
     /** Deletes copies left at cloud providers. The queue holds at most one waiting job. */
     enqueueCloudCleanup: async () => {
       await boss.send(cleanupQueue, {})
+    },
+
+    /** Queued at every start. Two of them never run at once. */
+    enqueueAudioBackfill: async () => {
+      await boss.send(audioBackfillQueue, {}, { singletonKey: audioBackfillQueue })
     },
 
     /** Deletes an unfinished upload at `startAfter`. The delayed job lives in Postgres, so it survives restarts. */

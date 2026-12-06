@@ -17,7 +17,9 @@ import { Icon } from '../components/icon.tsx'
 import { JournalMark } from '../components/journal-mark.tsx'
 import { JournalOptions } from '../components/journal-options.tsx'
 import { PhotoSection } from '../components/photos.tsx'
+import { Skeleton } from '../components/loading.tsx'
 import { Panel } from '../components/panel.tsx'
+import { WriterSkeleton } from '../components/skeletons.tsx'
 import { MoodPicker } from '../components/mood-picker.tsx'
 import { clockTime, dateLabel } from '../dates.ts'
 import { useJournals } from '../journals.ts'
@@ -31,8 +33,30 @@ type Status = { kind: 'idle' } | { kind: 'saved'; time: string } | { kind: 'fail
 export function WriterPage() {
   const { id } = useParams()
   const entry = useQuery({ ...entryQuery(id ?? ''), enabled: Boolean(id) })
-  if (id && !entry.data) return entry.isError ? <EntryError error={entry.error} /> : null
+  if (id && !entry.data) {
+    return entry.isError ? <EntryError error={entry.error} /> : <WriterLoading />
+  }
   return <Writer initial={entry.data} />
+}
+
+/** The top bar of the writer and a placeholder for the paper while an entry loads. */
+function WriterLoading() {
+  const { t } = useTranslation()
+  return (
+    <>
+      <div className="wr-top" aria-hidden="true">
+        <span className="back">
+          <Icon name="back" />
+          {t('common.back')}
+        </span>
+        <span className="btn sm">{t('writer.done')}</span>
+      </div>
+      <h1 className="visually-hidden">{t('common.loading')}</h1>
+      <Skeleton when>
+        <WriterSkeleton />
+      </Skeleton>
+    </>
+  )
 }
 
 function Writer({ initial }: { initial: Entry | undefined }) {

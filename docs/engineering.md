@@ -15,7 +15,7 @@ don't go from memory. Dependabot keeps us current after that.
 | Postgres | 19 (`postgres:19` image) |
 | Docker base image | `node:26` slim, Debian trixie |
 | Server | Fastify 5.12, Zod 4.6, Drizzle ORM 0.45 + drizzle-kit 0.31, pg-boss 12.40, Better Auth 1.7 (+ @node-rs/argon2 2.2 for Argon2id), pino 10, prom-client 15.1 |
-| Server plugins | @fastify/helmet 13, @fastify/rate-limit 11, @fastify/multipart 10, @fastify/static 10 |
+| Server plugins | @fastify/helmet 13, @fastify/rate-limit 11, @fastify/multipart 10, @fastify/static 10, @fastify/compress 9.3 (MIT) |
 | Media / speech | sherpa-onnx-node 2.0, sharp 0.35.6 (prebuilt libvips for linux x64 / arm64 glibc, no install script), ffmpeg (Debian package) |
 | Text | diff 9.0.0 (jsdiff, BSD-3-Clause), used to re-align word times after a transcript edit |
 | AI / MCP | @anthropic-ai/sdk 1.14, @modelcontextprotocol/sdk 1.32 |
@@ -109,6 +109,9 @@ cheaper model (Sonnet) with the spec as the brief, then reviewed.
 | API | `apps/server/test/*.test.ts`, Testcontainers starts `postgres:19` (needs Docker and the `docker` CLI on the PATH, some tests stop and start the container) | `pnpm test:api` |
 | E2E | `e2e/*.spec.ts`, config in `playwright.config.ts`. Playwright starts the server (with its own Postgres container from Testcontainers) and the built web app via `vite preview`, on free ports picked per run, so two runs in different worktrees do not clash. Projects: `chromium` and `webkit-mobile` (iPhone 15) for the parallel tests, `chromium-serial` and `webkit-mobile-serial` for the `@serial` ones (see "E2E isolation"). Will target the Docker image once it exists | `pnpm test:e2e` |
 
+- **Perf suite (spec 023):** `pnpm test:perf` (`e2e/perf/run.ts`, `playwright.perf.config.ts`, Chromium only, one worker; not part of `pnpm verify`). It builds the Docker image (or takes `PERF_IMAGE`), starts it with Postgres 19 from `e2e/perf/compose.yaml`, makes the owner through the setup API, seeds 1,461 entries (`e2e/perf/seed.sql`), makes a 15-minute cue-less webm in the container with ffmpeg (once seeded for the backfill, once uploaded through the API for the remux on save), restarts the app so the backfill runs, and then runs the specs against the real image. Profiles: phone (CPU 4x, +100 ms), slow (6x, +200 ms, 500 KB/s), desktop (2x). Timings are the median of 3 runs. `NIGHTJAR_PERF_SLACK` multiplies time budgets; `NIGHTJAR_PERF_TIMES=report` only reports missed time budgets. Results: `perf-results/` (git-ignored). `PERF_KEEP=1` leaves the stack running. Run it before a PR that touches `apps/web` or `apps/server`.
+- **Compression:** `@fastify/compress` runs for the whole app (br quality 5, gzip 6, over 1 KB, text types). Tests send `accept-encoding` to `inject`.
+- **First-login intro in e2e:** accounts made by `createAccount`, `createAdmin` and the global setup are marked seen in the database; `signInAs` presses × when a user who has not seen it lands on the intro. Pass `false` as the last argument of `createAccount` / `createAdmin` to test the intro itself.
 - **E2E isolation (parallel runs):** one app server and one database serve every worker, so tests must not share state.
   - `e2e/support/global-setup.ts` resets the instance once per run and makes the first admin (`owner`) through the setup API.
   - A parallel test calls `createAccount(language)` in its `beforeEach`: that makes a fresh admin user through the admin API
@@ -232,6 +235,7 @@ No extra services. Tests cover redaction, both health endpoints and the metrics 
 | `api` | `pnpm test:api` | needs Docker (Testcontainers) |
 | `e2e-chromium` | `pnpm exec playwright test --project=chromium --project=chromium-serial` | only this browser is installed and cached |
 | `e2e-webkit` | `pnpm exec playwright test --project=webkit-mobile --project=webkit-mobile-serial` | only WebKit is installed and cached |
+| `perf` | `pnpm test:perf` | builds the image with the shared cache. Request counts, bytes and headers block; time budgets run with `NIGHTJAR_PERF_SLACK=1.5` and are only reported (`NIGHTJAR_PERF_TIMES=report`) until the runners have proven stable |
 
 `pnpm verify` still runs all of it in one go locally. The `setup` composite action (`.github/actions/setup`) does the
 shared pnpm + Node install with the pnpm store cached.

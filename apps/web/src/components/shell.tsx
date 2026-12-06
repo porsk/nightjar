@@ -1,5 +1,8 @@
 import { useTranslation } from 'react-i18next'
+import { useEffect, useLayoutEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
+import { warmUpRoutes } from '../routes/lazy.tsx'
+import { markNavigation } from './loading.tsx'
 import { useLiveUpdates } from '../use-live-updates.ts'
 import { useMediaQuery } from '../use-media-query.ts'
 import { useJournals } from '../journals.ts'
@@ -30,10 +33,28 @@ export function Shell() {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   useLiveUpdates()
+  useLayoutEffect(() => {
+    markNavigation()
+  }, [pathname])
+  useEffect(() => {
+    // the recorder and writer are one tap away on Ma: fetch them once nothing else is going on
+    if (typeof requestIdleCallback !== 'function') {
+      const timer = setTimeout(warmUpRoutes, 2_000)
+      return () => {
+        clearTimeout(timer)
+      }
+    }
+    const handle = requestIdleCallback(warmUpRoutes)
+    return () => {
+      cancelIdleCallback(handle)
+    }
+  }, [])
   const { multiple } = useJournals()
   const wide = useMediaQuery('(min-width: 900px)')
+  // on the phone only Ma has the brand row, the other pages start with their title
+  const showBrand = pathname === '/'
   const headerExtra =
-    pathname !== '/' || (multiple && wide) ? null : multiple ? <JournalPill /> : <TodayDate />
+    !showBrand || (multiple && wide) ? null : multiple ? <JournalPill /> : <TodayDate />
   const focused = focusedPaths.includes(pathname) || pathname.startsWith('/entries/')
   const links = (className?: string) =>
     items.map(({ to, icon, label }) => (
@@ -63,12 +84,14 @@ export function Shell() {
           </Link>
         )}
       </nav>
-      <main>
+      <main className={showBrand || focused ? undefined : 'headless'}>
         <div className="col">
-          <div className="page-head">
-            <Brand />
-            {headerExtra}
-          </div>
+          {showBrand ? (
+            <div className="page-head">
+              <Brand />
+              {headerExtra}
+            </div>
+          ) : null}
           <Outlet />
         </div>
       </main>

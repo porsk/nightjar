@@ -232,7 +232,9 @@ describe('010-cloud-transcription: engines in Settings', () => {
     await user.click(rowOf('Gladia').getByRole('button', { name: 'Add API key' }))
     await user.type(rowOf('Gladia').getByLabelText('API key'), 'typed-key')
     await user.click(rowOf('Gladia').getByRole('button', { name: 'Check key' }))
-    expect(rowOf('Gladia').getByRole('button', { name: 'Checking…' })).toBeDisabled()
+    // disabled at once, the label says what is going on once the wait lasts 200 ms
+    expect(rowOf('Gladia').getByRole('button', { name: 'Check key' })).toBeDisabled()
+    expect(await rowOf('Gladia').findByRole('button', { name: 'Checking…' })).toBeDisabled()
     act(() => {
       release()
     })

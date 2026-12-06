@@ -1,15 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { thumbUrl } from '../api.ts'
-import { useJournals } from '../journals.ts'
+import type { Journal } from '@nightjar/shared/journals'
 import { Icon } from './icon.tsx'
 import { JournalMark } from './journal-mark.tsx'
 
-/** The journal of a card, shown only while all journals are listed and there is more than one. */
-export function CardJournal({ journalId }: { journalId: string }) {
+/** The journal line of a card. The list decides when it shows. */
+export function CardJournal({ journal }: { journal: Journal }) {
   const { t } = useTranslation()
-  const journals = useJournals()
-  const journal = journals.byId(journalId)
-  if (!journals.multiple || journals.scope !== undefined || !journal) return null
   return (
     <span className="mp">
       <span className="sep" aria-hidden="true">
