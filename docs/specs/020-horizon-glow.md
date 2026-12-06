@@ -25,6 +25,7 @@ Out: other variants (B, C), changes to colours or to the desktop look.
 - **AC-2** The recorder screen has the same fixed glow, reaching the bottom of the screen.
 - **AC-3** The desktop glow looks the same as before (same gradient, covering the page).
 - **AC-4** Text contrast over the glow still passes axe AA in both themes on Ma, the empty Idővonal and the recorder.
+- **AC-5** On screens without a tab bar (intro, setup, login), the glow layer reaches the bottom of the screen.
 
 ## Test plan
 | AC | Unit | UI | E2E | Notes |
@@ -33,3 +34,4 @@ Out: other variants (B, C), changes to colours or to the desktop look.
 | AC-2 | | | the same check on the recorder, bottom edge at the viewport bottom | |
 | AC-3 | | | computed style at 1280: fixed, covers the viewport | existing visual specs stay green |
 | AC-4 | | | axe on the three screens at 390 and 1280, light and dark | |
+| AC-5 | | | on `/intro` at 390, the `.app::before` bottom edge is the viewport bottom | |

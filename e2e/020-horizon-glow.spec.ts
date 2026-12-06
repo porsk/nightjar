@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { signInAs } from './support/accounts.ts'
-import { createAccount, uniqueIp } from './support/server.ts'
+import { account, createAccount, password, uniqueIp } from './support/server.ts'
 import { viewports } from './support/visual.ts'
 
 test.use({ timezoneId: 'Europe/Budapest', serviceWorkers: 'block' })
@@ -100,3 +100,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   })
 }
+
+test.describe('020-horizon-glow: screens without a tab bar', () => {
+  test.use({ viewport: viewports[390] })
+  test.skip(({ browserName }) => browserName !== 'chromium', 'one browser is enough')
+
+  test('AC-5: the intro glow reaches the bottom of the screen', async ({ context, page }) => {
+    await context.setExtraHTTPHeaders({ 'x-forwarded-for': uniqueIp() })
+    await createAccount('en', false)
+    await page.goto('/login')
+    await page.getByRole('textbox', { name: /Username/i }).fill(account.username)
+    await page.locator('#password').fill(password)
+    await page.locator('button[type=submit]').click()
+    await expect(page).toHaveURL(/\/intro$/)
+    const intro = await glow(page)
+    expect(intro.tabsTop).toBeNull()
+    expect(intro.bottom).toBe(0)
+  })
+})
