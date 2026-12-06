@@ -9,6 +9,12 @@ Newest at the bottom. To change a decision, add a new entry that replaces the ol
 | O-6 | Model folders of a model that a later release removes from `models.json` stay on disk with no Delete button | Leave, or list and delete unknown folders in Settings. Decide when a model is first dropped |
 | O-8 | After a timeout the cloud job gives up on a copy it could not delete, and cleanup retries stop after about 7 minutes. The copy stays at the vendor until the next restart (the start-up cleanup deletes it) | Leave (rare), or add a daily cleanup run. Decide if it ever shows up |
 | O-5 | Speech recognition approach | Round 2 done (150 FLEURS sentences/lang, fairer scoring, `eval/reports/public-round2-2026-11-26.md`): Whisper turbo HU 15.5% / EN 5.2% WER at RTF 0.39; large-v3 13.6% and BuzzASR 12.4% HU but ~6x slower (RTF 2.2, 5 GB RAM); Canary 16.3%; Parakeet 30.9%. Lean: turbo. Owner decides after own clips + Soniox yardstick |
+| O-28 | S-28: where does "my stats" live? | A: a new "Statisztika" tab in Settings, between Naplók and Átírás (recommended: Ma stays calm next to the 0.8 prompt and look-backs). B: an "Eddigi számaid" card at the bottom of Ma that opens a full page |
+| O-29 | S-28: how does the admin see the numbers? | A: extra columns in Settings > Users (two quiet lines per user on the phone). B: the list only gains "last sign-in", the numbers sit at the top of the user's edit dialog (recommended: the list stays readable on the phone, no new screen) |
+| O-30 | S-28: which numbers does an admin see about others? This replaces the spec 012 line "no counts or activity of other users" | A: your list: member since, last sign-in, journals, entries (voice / written), recording time, words (recommended). B: fewer: last sign-in, entries, recording time. C: everything the user sees, photos and favourites too. Never the books, entries or journal names |
+| O-31 | S-28: which style for the book comparison? | A: a multiplier ("2,8 × Egri csillagok"). B: books already passed plus progress to the next one (recommended: works for a 3-day-old journal too, always something to reach). C: bars next to the closest books |
+| O-32 | S-28: which words count for the books? | A: written and spoken together (recommended: one number, and people who mostly write get it too). B: spoken words only (transcripts), as in the request. Recording time is compared with audiobooks either way |
+| O-33 | S-28: which release? | A: in 0.8, next to the calendar stats (0.8 may add the word count per transcript anyway). B: its own small release right after 0.8 (recommended: 0.8 is already big) |
 
 ## Requirements the owner asked for
 
@@ -53,6 +59,7 @@ Owner's answer (2026-11-26): **in scope** S-1, S-4, S-5, S-6, S-7, S-8, S-9. **B
 | S-24 | Transcribe all recordings again in bulk (for example after switching to Large-v3) | suggested (not in spec 009) |
 | S-25 | Check the host's free RAM and warn before switching to a heavy model like Large-v3 | suggested (not in spec 009) |
 | S-26 | Cloud providers for the AI features (M3), reusing the provider registry and the encrypted key store | suggested (not in spec 010) |
+| S-28 | User stats and fun comparisons. Owner (2026-12-06): "As admin I'd like to see basic details and stats about the users: last log in, number of journals, number of entries, total length of recordings, total words recorded, etc. Everyone should also see this about themselves. Add something fun too, like comparing the amount of text (transcripts) and audio to something like well-known books." Admins see totals only, never entries, journal names or titles. **Decided (owner, 2026-12-06):** the book list follows the UI language: Hungarian UI uses Hungarian classics mixed with world classics, English UI uses world classics only. Mockup `design/alkony/027-stats.html`, book list `docs/research/stats-comparisons.md`. Open: O-28 to O-33 | suggested, waiting for the owner |
 
 ## Decided
 
