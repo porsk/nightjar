@@ -192,6 +192,8 @@ try {
   for (const fixture of fixtures) {
     await api('/api/v1/entries', { method: 'POST', body: fixture, cookie: oldCookie })
   }
+  // a release with the first-login intro starts this account on it; older ones mark it seen in the migration
+  await api('/api/v1/me/intro/seen', { method: 'POST', cookie: oldCookie }).catch(() => undefined)
   const before = await listEntries(oldCookie)
   if (before.length !== fixtures.length) {
     throw new Error(`expected ${String(fixtures.length)} entries, got ${String(before.length)}`)
@@ -213,6 +215,22 @@ try {
       from entries where id = '${firstEntry}' returning id, user_id)
     insert into transcripts (user_id, recording_id, model, language, text)
     select user_id, id, 'fake', 'en', 'An old transcript from before word times' from r`,
+  )
+  // a release that already has the seek-index column made this row seekable by default; the migration did not
+  docker(
+    'exec',
+    `${run}-db`,
+    'psql',
+    '-U',
+    'nightjar',
+    '-d',
+    'nightjar',
+    '-c',
+    `do $$ begin
+      if exists (select 1 from information_schema.columns where table_name = 'recordings' and column_name = 'seekable')
+      then update recordings set seekable = false where file_path = 'media/old/recordings/old.webm';
+      end if;
+    end $$`,
   )
   docker('rm', '-f', `${run}-old`)
 

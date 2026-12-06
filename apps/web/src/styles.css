@@ -172,7 +172,8 @@ svg.icon {
     );
 }
 
-.app.focused::before {
+.app.focused::before,
+.app:has(> .bare)::before {
   bottom: 0;
 }
 
