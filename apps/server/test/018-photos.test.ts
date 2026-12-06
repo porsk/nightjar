@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { Client, Pool } from 'pg'
 import sharp from 'sharp'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -690,6 +690,12 @@ describe('018-photos: photos API against a real Postgres', () => {
           select ${app.bob.id}::uuid, ${bobJournal}::uuid, date '2026-01-01' + (i % 300), 'e',
                  now() - (i * interval '1 minute')
           from generate_series(1, 1000) as i`)
+        // many older photos of the same user, so the plan has to stay with the page and not the user
+        await database.db.execute(sql`
+          insert into entries (user_id, journal_id, entry_date, body_md, created_at)
+          select ${app.alice.id}::uuid, ${journal}::uuid, date '2020-01-01' + i, 'old',
+                 now() - interval '1 year' - (i * interval '1 minute')
+          from generate_series(1, 1000) as i`)
       } finally {
         await database.db.execute(sql`alter table entries enable trigger entries_search_text`)
       }
@@ -747,7 +753,7 @@ describe('018-photos: photos API against a real Postgres', () => {
           await database.db
             .select({ id: entries.id })
             .from(entries)
-            .where(eq(entries.userId, app.alice.id))
+            .where(and(eq(entries.userId, app.alice.id), eq(entries.bodyMd, 'e')))
         ).map((row) => row.id)
         await plan('summary', photoSummaryStatement(database, app.alice.id, pageIds).toSQL())
         await plan(
