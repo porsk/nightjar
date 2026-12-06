@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.2](https://github.com/porsk/nightjar/compare/nightjar-v0.7.1...nightjar-v0.7.2) (2026-12-06)
+
+
+### Features
+
+* polish, faster app and a first-login intro ([#78](https://github.com/porsk/nightjar/issues/78)) ([9bc5b05](https://github.com/porsk/nightjar/commit/9bc5b05520c6ac5d655b4dc073dd09f45688bd21))
+
 ## [0.7.1](https://github.com/porsk/nightjar/compare/nightjar-v0.7.0...nightjar-v0.7.1) (2026-12-04)
 
 
