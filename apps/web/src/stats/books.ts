@@ -82,7 +82,7 @@ export const roundAudioMinutes = (minutes: number) => Math.round(minutes / 5) * 
 export const wordsToGo = (words: number) => Math.max(100, Math.round(words / 100) * 100)
 
 /** Minutes still to go: whole hours from two hours up, otherwise 5-minute steps and never under 5. */
-export const audioToGo = (minutes: number) =>
-  minutes >= 120
-    ? { hours: Math.round(minutes / 60) }
-    : { minutes: Math.max(5, Math.round(minutes / 5) * 5) }
+export const audioToGo = (minutes: number) => {
+  const steps = Math.max(5, Math.round(minutes / 5) * 5)
+  return steps >= 120 ? { hours: Math.round(minutes / 60) } : { minutes: steps }
+}

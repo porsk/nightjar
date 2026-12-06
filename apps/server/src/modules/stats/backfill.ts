@@ -1,5 +1,5 @@
 import { countWords } from '@nightjar/shared/words'
-import { asc, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, isNull, sql } from 'drizzle-orm'
 import type { Database } from '../../database.ts'
 import { entries, transcripts } from '../../db/schema.ts'
 import type { Logger } from '../../logger.ts'
@@ -36,7 +36,7 @@ export function createWordCountBackfillHandler({
             tx
               .update(entries)
               .set({ wordCount: countWords(row.text), updatedAt: sql`${entries.updatedAt}` })
-              .where(eq(entries.id, row.id)),
+              .where(and(eq(entries.id, row.id), isNull(entries.wordCount))),
           ),
         ),
       )
@@ -60,7 +60,7 @@ export function createWordCountBackfillHandler({
             tx
               .update(transcripts)
               .set({ wordCount: countWords(row.text), updatedAt: sql`${transcripts.updatedAt}` })
-              .where(eq(transcripts.id, row.id)),
+              .where(and(eq(transcripts.id, row.id), isNull(transcripts.wordCount))),
           ),
         ),
       )
