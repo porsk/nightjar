@@ -130,12 +130,12 @@ export async function createAdmin(
   if (introSeen) await markIntroSeen(adminUsername)
 }
 
-/** When the current account's intro first ended, as text, or null while it has not. */
-export async function readIntroSeenAt() {
+/** When an account's intro first ended, as text, or null while it has not. */
+export async function readIntroSeenAt(username = account.username) {
   return withDatabase(async (client) => {
     const result = await client.query<{ at: string | null }>(
       'select intro_seen_at::text as at from users where username = $1',
-      [account.username],
+      [username],
     )
     return result.rows[0]?.at ?? null
   })

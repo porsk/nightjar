@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { account, password } from './server.ts'
+import { account, password, readIntroSeenAt } from './server.ts'
 
 export const secondPassword = 'second user password'
 
@@ -8,15 +8,13 @@ export const secondPassword = 'second user password'
  * (one an admin just made) lands on it first, and presses × like a user who wants to get on.
  */
 export async function signInAs(page: Page, username = account.username, secret = password) {
+  const seesIntro = (await readIntroSeenAt(username)) === null
   await page.goto('/login')
   await page.getByRole('textbox', { name: /Felhasználónév|Username/i }).fill(username)
   await page.locator('#password').fill(secret)
   await page.locator('button[type=submit]').click()
-  // the app sends a user who has not seen the intro there, a moment after Ma
-  await page.waitForFunction(
-    () => location.pathname === '/intro' || document.querySelector('.greet') !== null,
-  )
-  if (page.url().endsWith('/intro')) {
+  if (seesIntro) {
+    await expect(page).toHaveURL(/\/intro$/)
     await page.getByRole('button', { name: /Close the intro|Bemutató bezárása/ }).click()
   }
   await expect(page).toHaveURL(/\/$/)
