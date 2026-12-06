@@ -233,7 +233,7 @@ test.describe('024-first-login-intro: the screens', () => {
                 skip: 'Skip for now',
               }
         await expect(page).toHaveURL(/\/intro$/)
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await expect(page.getByRole('button', { name: words.start })).toBeVisible()
         await shot('welcome')
         await page.getByRole('button', { name: words.start }).click()
         await page.getByRole('button', { name: words.own }).click()

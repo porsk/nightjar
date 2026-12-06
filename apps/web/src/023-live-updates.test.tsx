@@ -89,12 +89,13 @@ describe('023-performance: live events and the lists', () => {
     vi.unstubAllGlobals()
   })
 
-  it('AC-15: the first open refetches nothing', async () => {
+  it('AC-15: the first open refetches no list, only the entry queries that are on screen', async () => {
     const { calls, invalidate } = setup({})
     act(() => source()?.emit('open', {}))
     await act(() => vi.advanceTimersByTimeAsync(50))
     expect(calls).toHaveLength(0)
-    expect(invalidate).not.toHaveBeenCalled()
+    expect(invalidate).toHaveBeenCalledTimes(1)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['entries'] })
   })
 
   it('AC-15: an entry on page 4 refetches page 4 only, with its own cursor, and that entry’s queries', async () => {

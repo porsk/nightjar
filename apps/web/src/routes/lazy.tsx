@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
+import { BareLayout } from '../components/bare-layout.tsx'
 import { RouteLoading } from '../components/loading.tsx'
 
 export const loadSettings = () => import('./settings.tsx')
@@ -16,9 +17,23 @@ export const IntroPage = lazy(async () => ({ default: (await loadIntro()).IntroP
 export const SetupPage = lazy(async () => ({ default: (await loadSetup()).SetupPage }))
 
 /** The page area while a route's code loads. */
-export function Lazy({ page: Page }: { page: ComponentType }): ReactNode {
+export function Lazy({
+  page: Page,
+  bare = false,
+}: {
+  page: ComponentType
+  /** The page brings its own layout, so the fallback gets one too (and its main landmark). */
+  bare?: boolean
+}): ReactNode {
+  const fallback = bare ? (
+    <BareLayout>
+      <RouteLoading />
+    </BareLayout>
+  ) : (
+    <RouteLoading />
+  )
   return (
-    <Suspense fallback={<RouteLoading />}>
+    <Suspense fallback={fallback}>
       <Page />
     </Suspense>
   )

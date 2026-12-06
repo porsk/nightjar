@@ -66,12 +66,14 @@ export function useLiveUpdates() {
       })
       current.addEventListener('open', () => {
         retryMs = firstRetryMs
-        // the first open comes right after the screens loaded their data, so there is nothing to catch up on
         if (connectedBefore) {
           eachList((queryKey) => headRefresh(queryClient, queryKey))
           void queryClient.invalidateQueries({
             predicate: ({ queryKey }) => !isTimelinePages(queryKey),
           })
+        } else {
+          // an entry page may have loaded before the stream opened, and a change in between is not replayed
+          void queryClient.invalidateQueries({ queryKey: ['entries'] })
         }
         connectedBefore = true
       })

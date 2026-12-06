@@ -45,7 +45,7 @@ function SignedOutRoutes() {
   if (setup.data.needed) {
     return (
       <Routes>
-        <Route path="/setup" element={<Lazy page={SetupPage} />} />
+        <Route path="/setup" element={<Lazy page={SetupPage} bare />} />
         <Route path="*" element={<Navigate to="/setup" replace />} />
       </Routes>
     )
@@ -97,7 +97,7 @@ export function App() {
     <Routes>
       <Route path="/setup" element={<Navigate to="/" replace />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/intro" element={<Lazy page={IntroPage} />} />
+      <Route path="/intro" element={<Lazy page={IntroPage} bare />} />
       <Route element={<SignedInShell />}>
         <Route index element={<HomePage />} />
         <Route path="timeline" element={<TimelinePage />} />
