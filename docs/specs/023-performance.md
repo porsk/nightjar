@@ -273,7 +273,7 @@ Behaviour
 - **AC-14** Given a mounted timeline list with data under 60 s old, then going back or focusing the window sends
   no request; with older data going back sends one page-1 request; after an edit made on this device the list
   refetches all its loaded pages.
-- **AC-15** Given the live events stream, then its first `open` refetches nothing; a reconnect does one head
+- **AC-15** Given the live events stream, then its first `open` refetches no list, only the entry queries on screen (an event can land before the stream opens); a reconnect does one head
   refresh per mounted list and refetches the other queries; `recording.updated` for an entry on page 4 refetches
   page 4 only (with page 4's cursor) and that entry's queries, for an entry not loaded it refetches page 1 only, and
   a list that isn't mounted refetches nothing until its next mount.
