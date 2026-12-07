@@ -1,5 +1,5 @@
 import { todayIn } from '@nightjar/shared'
-import { dayEntriesQuery, journalsQuery, meQuery, timelineQuery } from './api.ts'
+import { dayEntriesQuery, journalsQuery, meQuery, promptQuery, timelineQuery } from './api.ts'
 import { createQueryClient } from './query-client.ts'
 
 /**
@@ -19,7 +19,9 @@ queryClient
     if (location.pathname === '/timeline' && location.search === '') {
       queryClient.infiniteQuery(timelineQuery({ journal })).catch(ignore)
     } else if (location.pathname === '/') {
-      queryClient.query(dayEntriesQuery(todayIn(me.timeZone, new Date()), journal)).catch(ignore)
+      const today = todayIn(me.timeZone, new Date())
+      queryClient.query(dayEntriesQuery(today, journal)).catch(ignore)
+      if (me.dailyPrompt) queryClient.query(promptQuery(today)).catch(ignore)
     } else {
       return
     }

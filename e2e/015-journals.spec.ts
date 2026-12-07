@@ -150,7 +150,7 @@ test.describe('015-journals: the switcher and moving', () => {
 })
 
 test.describe('015-journals: Settings > Journals', () => {
-  test('AC-21: a basic user sees four tabs and an admin six, with the list and its lines', async ({
+  test('AC-21: a basic user sees six tabs and an admin eight, with the list and its lines', async ({
     page,
     browser,
   }) => {
@@ -164,6 +164,7 @@ test.describe('015-journals: Settings > Journals', () => {
       'General',
       'Journals',
       'Stats',
+      'Questions',
       'Transcription',
       'Users',
       'Account',
@@ -184,7 +185,14 @@ test.describe('015-journals: Settings > Journals', () => {
     const second = await context.newPage()
     await signInAs(second, username, secondPassword)
     await second.goto('/settings/journals')
-    expect(await tabs(second)).toEqual(['General', 'Journals', 'Stats', 'Account', 'About'])
+    expect(await tabs(second)).toEqual([
+      'General',
+      'Journals',
+      'Stats',
+      'Questions',
+      'Account',
+      'About',
+    ])
     await context.close()
   })
 

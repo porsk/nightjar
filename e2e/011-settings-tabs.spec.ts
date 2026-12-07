@@ -44,7 +44,7 @@ const appearance = (page: Page, name: string) =>
 
 test.describe('011-settings-tabs: tabs', () => {
   for (const width of [390, 1280]) {
-    test(`AC-1: Settings opens General with seven tabs in order and stays current in the navigation at ${String(width)} px`, async ({
+    test(`AC-1: Settings opens General with eight tabs in order and stays current in the navigation at ${String(width)} px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 844 })
@@ -100,7 +100,7 @@ test.describe('011-settings-tabs: tabs', () => {
     }
   })
 
-  test('AC-3: a basic user has five tabs and every other address lands on General', async ({
+  test('AC-3: a basic user has six tabs and every other address lands on General', async ({
     page,
     browser,
   }) => {
@@ -115,6 +115,7 @@ test.describe('011-settings-tabs: tabs', () => {
       'General',
       'Journals',
       'Stats',
+      'Questions',
       'Account',
       'About',
     ])

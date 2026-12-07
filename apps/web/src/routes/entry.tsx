@@ -270,6 +270,15 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
           <span>{t('error.generic')}</span>
         </div>
       ) : null}
+      {entry.data.promptText ? (
+        <p className="pask">
+          <Icon name="bulb" />
+          <span>
+            <span className="visually-hidden">{t('prompt.entryLabel')}</span>
+            {entry.data.promptText}
+          </span>
+        </p>
+      ) : null}
       <div
         className="body-text md"
         data-testid="entry-body"

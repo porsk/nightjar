@@ -418,6 +418,7 @@ describe('010-cloud-transcription: recording cards', () => {
         mood: null,
         journalId: 'j1',
         isFavourite: false,
+        promptText: null,
         photoCount: 0,
         firstPhotoId: null,
         createdAt: '2026-11-26T19:42:00.000Z',

@@ -2,7 +2,7 @@ import { entryDateSchema, todayIn, type Entry, type Mood } from '@nightjar/share
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import {
   createEntry,
   deleteEntry,
@@ -59,6 +59,8 @@ function WriterLoading() {
   )
 }
 
+const questionOf = (state: unknown) => (state as { prompt?: string } | null)?.prompt
+
 /** The day a new entry starts on: the `date` of the URL when it is a real day that is not in the future, else today. */
 function wantedDay(date: string | null, today: string) {
   return date !== null && entryDateSchema.safeParse(date).success && date <= today ? date : today
@@ -67,6 +69,7 @@ function wantedDay(date: string | null, today: string) {
 function Writer({ initial }: { initial: Entry | undefined }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
   const queryClient = useQueryClient()
   const timeZone = useQuery(meQuery).data?.timeZone ?? 'UTC'
   const today = todayIn(timeZone, new Date())
@@ -76,6 +79,9 @@ function Writer({ initial }: { initial: Entry | undefined }) {
   const [params] = useSearchParams()
   const [day, setDay] = useState(initial?.entryDate ?? wantedDay(params.get('date'), today))
   const [mood, setMood] = useState<Mood | null>(initial?.mood ?? null)
+  const [question, setQuestion] = useState<string | null>(
+    () => initial?.promptText ?? (initial ? null : questionOf(location.state)) ?? null,
+  )
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [dialog, setDialog] = useState<'date' | 'delete' | null>(null)
   const journals = useJournals()
@@ -87,13 +93,18 @@ function Writer({ initial }: { initial: Entry | undefined }) {
 
   const entryId = useRef(initial?.id)
   const [currentId, setCurrentId] = useState(initial?.id)
-  const latest = useRef({ text, day, mood })
+  const latest = useRef({ text, day, mood, question })
   const journalRef = useRef(journalId)
   useEffect(() => {
     journalRef.current = journalId
   }, [journalId])
   const savedJournal = useRef(initial?.journalId)
-  const saved = useRef({ text: initial?.bodyMd, day: initial?.entryDate, mood: initial?.mood })
+  const saved = useRef({
+    text: initial?.bodyMd,
+    day: initial?.entryDate,
+    mood: initial?.mood,
+    question: initial?.promptText ?? null,
+  })
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   const mounted = useRef(false)
@@ -111,6 +122,7 @@ function Writer({ initial }: { initial: Entry | undefined }) {
           bodyMd: draft.text,
           entryDate: draft.day,
           ...(draft.mood === null ? {} : { mood: draft.mood }),
+          ...(draft.question === null ? {} : { promptText: draft.question }),
           ...(journalRef.current ? { journalId: journalRef.current } : {}),
         })
         entryId.current = created.id
@@ -129,12 +141,23 @@ function Writer({ initial }: { initial: Entry | undefined }) {
           ...(draft.text !== saved.current.text ? { bodyMd: draft.text } : {}),
           ...(draft.day !== saved.current.day ? { entryDate: draft.day } : {}),
           ...(draft.mood !== saved.current.mood ? { mood: draft.mood } : {}),
+          ...(draft.question === null && saved.current.question !== null
+            ? { promptText: null }
+            : {}),
         }
         if (Object.keys(changes).length === 0) return true
         queryClient.setQueryData(entryQuery(id).queryKey, await updateEntry(id, changes))
         if (movedTo) savedJournal.current = movedTo
       }
-      saved.current = { text: draft.text, day: draft.day, mood: draft.mood }
+      if (draft.question !== saved.current.question) {
+        void queryClient.invalidateQueries({ queryKey: ['prompt'] })
+      }
+      saved.current = {
+        text: draft.text,
+        day: draft.day,
+        mood: draft.mood,
+        question: draft.question,
+      }
       setStatus({ kind: 'saved', time: clockTime(new Date(), timeZone, i18n.language) })
       return true
     } catch {
@@ -166,6 +189,14 @@ function Writer({ initial }: { initial: Entry | undefined }) {
   }).data
 
   useEffect(() => {
+    if (questionOf(location.state)) {
+      void navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
+    }
+    // runs once: the question is kept in state, a reload starts without it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
     mounted.current = true
     return () => {
       mounted.current = false
@@ -180,7 +211,7 @@ function Writer({ initial }: { initial: Entry | undefined }) {
     latest.current = { ...latest.current, ...next }
     clearTimeout(timer.current)
     if (next.text !== undefined) timer.current = setTimeout(() => void save(), autosaveDelayMs)
-    else if (entryId.current) void save()
+    else if (entryId.current || next.question !== undefined) void save()
   }
 
   /** Saves and goes to the entry. Photos that are still uploading carry on there. */
@@ -272,6 +303,26 @@ function Writer({ initial }: { initial: Entry | undefined }) {
           </span>
         ) : null}
       </div>
+      {question === null ? null : (
+        <div className="pline">
+          <Icon name="bulb" />
+          <p>
+            <small>{t('prompt.today')}</small>
+            {question}
+          </p>
+          <button
+            type="button"
+            className="icbtn"
+            aria-label={t('prompt.remove')}
+            onClick={() => {
+              setQuestion(null)
+              change({ question: null })
+            }}
+          >
+            <Icon name="x" />
+          </button>
+        </div>
+      )}
       <textarea
         className="paper"
         aria-label={t('writer.textLabel')}

@@ -47,7 +47,7 @@ describe('011-settings-tabs: tabs', () => {
     vi.unstubAllGlobals()
   })
 
-  it('AC-1: /settings opens General with seven tabs in order and Settings current in the main navigation', async () => {
+  it('AC-1: /settings opens General with eight tabs in order and Settings current in the main navigation', async () => {
     stubApi(signedIn())
     renderApp('/settings')
     await screen.findByRole('radiogroup', { name: 'App language' })
@@ -56,6 +56,7 @@ describe('011-settings-tabs: tabs', () => {
       'General',
       'Journals',
       'Stats',
+      'Questions',
       'Transcription',
       'Users',
       'Account',
@@ -128,14 +129,14 @@ describe('011-settings-tabs: tabs', () => {
     expect(location()).toBe(path)
   })
 
-  it('AC-3: a basic user has General, Journals, Stats, Account and About only, and admin or unknown tabs land on General', async () => {
+  it('AC-3: a basic user has General, Journals, Stats, Questions, Account and About only, and admin or unknown tabs land on General', async () => {
     stubApi({
       ...signedIn(basicUser),
       ...availability('off', { id: 'whisper-large-v3-turbo-int8', kind: 'local' }),
     })
     renderApp('/settings/general')
     await screen.findByRole('radiogroup', { name: 'App language' })
-    expect(tabNames()).toEqual(['General', 'Journals', 'Stats', 'Account', 'About'])
+    expect(tabNames()).toEqual(['General', 'Journals', 'Stats', 'Questions', 'Account', 'About'])
   })
 
   it.each(['/settings/transcription', '/settings/users', '/settings/nope'])(

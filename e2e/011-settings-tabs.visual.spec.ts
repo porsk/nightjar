@@ -31,7 +31,7 @@ test.describe('011-settings-tabs: every tab state is accessible and fits the scr
 
         await page.goto('/settings/general')
         await expect(page.getByRole('radiogroup').first()).toBeVisible()
-        await expect(tabs.getByRole('link')).toHaveCount(7)
+        await expect(tabs.getByRole('link')).toHaveCount(8)
         await checkScreen(page, testInfo, 'general admin', tag)
 
         await page.goto('/settings/transcription')
@@ -75,7 +75,7 @@ test.describe('011-settings-tabs: every tab state is accessible and fits the scr
               exact: true,
             })
             .getByRole('link'),
-        ).toHaveCount(5)
+        ).toHaveCount(6)
         await checkScreen(annaPage, testInfo, 'general basic', tag)
         await other.close()
       })

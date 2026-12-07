@@ -23,6 +23,7 @@ import {
 import { Icon } from '../components/icon.tsx'
 import { AboutSettings } from '../components/about-settings.tsx'
 import { JournalsSettings } from '../components/journals-settings.tsx'
+import { PromptsSettings } from '../components/prompts-settings.tsx'
 import { StatsSettings } from '../components/stats-settings.tsx'
 import { Segmented } from '../components/segmented.tsx'
 import { TextField } from '../components/text-field.tsx'
@@ -30,11 +31,19 @@ import { TranscriptionSettings } from '../components/transcription-settings.tsx'
 import { UsersSettings } from '../components/users-settings.tsx'
 import { browserLanguage, setLanguage } from '../i18n/index.ts'
 import { forgetUserData } from '../session.ts'
+import { useSaveSettings } from '../use-save-settings.ts'
 import { timeZoneOptions } from '../time-zones.ts'
 
-type Failure = 'settings.saveFailed' | 'error.invalid_time_zone'
-
-const tabs = ['general', 'journals', 'stats', 'transcription', 'users', 'account', 'about'] as const
+const tabs = [
+  'general',
+  'journals',
+  'stats',
+  'prompts',
+  'transcription',
+  'users',
+  'account',
+  'about',
+] as const
 type Tab = (typeof tabs)[number]
 
 const adminOnly: Tab[] = ['transcription', 'users']
@@ -71,30 +80,8 @@ function TranscriptionInfo() {
 
 function GeneralSettings({ me }: { me: Me }) {
   const { t } = useTranslation()
-  const queryClient = useQueryClient()
-  const [failure, setFailure] = useState<Failure>()
+  const { save, failure } = useSaveSettings(me)
   const timeZones = useMemo(() => timeZoneOptions(new Date(), me.timeZone), [me.timeZone])
-
-  const save = useMutation({
-    mutationFn: updateSettings,
-    onMutate: (patch) => {
-      setFailure(undefined)
-      const previous = queryClient.getQueryData(meQuery.queryKey)
-      queryClient.setQueryData(meQuery.queryKey, { ...me, ...patch })
-      return { previous }
-    },
-    onError: (error, _patch, context) => {
-      queryClient.setQueryData(meQuery.queryKey, context?.previous)
-      setFailure(
-        error instanceof ApiError && error.code === 'invalid_time_zone'
-          ? 'error.invalid_time_zone'
-          : 'settings.saveFailed',
-      )
-    },
-    onSuccess: (saved) => {
-      queryClient.setQueryData(meQuery.queryKey, saved)
-    },
-  })
 
   const entryLanguages: { value: EntryLanguage; label: string }[] = [
     ...uiLanguages,
@@ -464,6 +451,7 @@ export function SettingsPage() {
       {current === 'general' ? <GeneralSettings me={me} /> : null}
       {current === 'journals' ? <JournalsSettings /> : null}
       {current === 'stats' ? <StatsSettings me={me} /> : null}
+      {current === 'prompts' ? <PromptsSettings me={me} /> : null}
       {current === 'transcription' ? <TranscriptionSettings /> : null}
       {current === 'users' ? <UsersSettings me={me} /> : null}
       {current === 'account' ? <AccountSettings me={me} /> : null}

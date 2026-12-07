@@ -75,7 +75,7 @@ describe('025-user-stats: the Stats tab', () => {
     await i18n.changeLanguage('hu')
   })
 
-  it('AC-8: a basic user has Általános, Naplók, Statisztika, Fiók, Névjegy in that order', async () => {
+  it('AC-8: a basic user has Általános, Naplók, Statisztika, Kérdések, Fiók, Névjegy in that order', async () => {
     stubApi({
       ...meRoute({ isAdmin: false }),
       ...availability('ready'),
@@ -83,10 +83,17 @@ describe('025-user-stats: the Stats tab', () => {
     })
     renderApp('/settings/stats')
     await screen.findByText('Tag vagy')
-    expect(tabNames()).toEqual(['Általános', 'Naplók', 'Statisztika', 'Fiók', 'Névjegy'])
+    expect(tabNames()).toEqual([
+      'Általános',
+      'Naplók',
+      'Statisztika',
+      'Kérdések',
+      'Fiók',
+      'Névjegy',
+    ])
   })
 
-  it('AC-8: an admin has Általános, Naplók, Statisztika, Átírás, Felhasználók, Fiók, Névjegy', async () => {
+  it('AC-8: an admin has Általános, Naplók, Statisztika, Kérdések, Átírás, Felhasználók, Fiók, Névjegy', async () => {
     stubApi({ ...meRoute(), ...availability('ready'), ...ownRoute(dora) })
     renderApp('/settings/stats')
     await screen.findByText('Tag vagy')
@@ -94,6 +101,7 @@ describe('025-user-stats: the Stats tab', () => {
       'Általános',
       'Naplók',
       'Statisztika',
+      'Kérdések',
       'Átírás',
       'Felhasználók',
       'Fiók',

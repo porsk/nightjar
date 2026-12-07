@@ -83,6 +83,8 @@ function closeSession(session: Session) {
   void session.wakeLock?.release()
 }
 
+const promptOf = (state: unknown) => (state as { prompt?: string } | null)?.prompt
+
 export function RecorderPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
@@ -92,6 +94,9 @@ export function RecorderPage() {
   const me = useQuery(meQuery).data
   const entryId = params.get('entry') ?? undefined
   const { newEntryJournalId } = useJournals()
+  const [prompt, setPrompt] = useState<string | null>(() =>
+    entryId ? null : (promptOf(location.state) ?? null),
+  )
 
   const [phase, setPhase] = useState<Phase>('recording')
   const [elapsed, setElapsed] = useState(0)
@@ -104,6 +109,14 @@ export function RecorderPage() {
   const session = useRef<Session | undefined>(undefined)
   const saved = useRef<Blob | undefined>(undefined)
   const uploadId = useRef<string | undefined>(undefined)
+
+  useEffect(() => {
+    if (promptOf(location.state)) {
+      void navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
+    }
+    // runs once: the question is kept in state, a reload starts without it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -159,6 +172,7 @@ export function RecorderPage() {
               entryId,
               entryDate: entryId ? undefined : todayIn(me.timeZone, new Date()),
               journalId: entryId ? undefined : newEntryJournalId,
+              promptText: prompt ?? undefined,
             },
             {
               uploadId: uploadId.current,
@@ -172,6 +186,7 @@ export function RecorderPage() {
             },
           )
           void queryClient.invalidateQueries({ queryKey: ['entries', result.entryId] })
+          if (prompt) void queryClient.invalidateQueries({ queryKey: ['prompt'] })
           await navigate(`/entries/${result.entryId}`, { replace: true, state: { askMood: true } })
           return
         } catch (error) {
@@ -193,7 +208,7 @@ export function RecorderPage() {
         }
       }
     },
-    [me, entryId, newEntryJournalId, navigate, queryClient],
+    [me, entryId, newEntryJournalId, prompt, navigate, queryClient],
   )
 
   const stop = async () => {
@@ -269,6 +284,26 @@ export function RecorderPage() {
           {phase === 'paused' ? t('recorder.paused') : t('recorder.recording')}
         </span>
       </div>
+      {prompt ? (
+        <div className="precq">
+          <small>
+            <Icon name="bulb" />
+            {t('prompt.today')}
+          </small>
+          <p>{prompt}</p>
+          <button
+            type="button"
+            className="btn text"
+            disabled={!active}
+            onClick={() => {
+              setPrompt(null)
+            }}
+          >
+            <Icon name="x" />
+            {t('home.prompt.skip')}
+          </button>
+        </div>
+      ) : null}
       {entryId ? null : <JournalDestination />}
       <div className="timer" role="timer" aria-label={t('recorder.elapsed')}>
         {formatTimer(elapsed)}

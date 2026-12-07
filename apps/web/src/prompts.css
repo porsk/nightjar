@@ -1,0 +1,245 @@
+/* daily question on Ma */
+.pgreet-l {
+  font: italic 400 17px var(--serif);
+  color: var(--muted);
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pgreet-l svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent-text);
+  flex: none;
+}
+
+.greet-block .greet {
+  overflow-wrap: anywhere;
+}
+
+.greet.pg {
+  max-width: 16ch;
+  margin-top: 4px;
+}
+
+.greet:focus-visible {
+  outline: none;
+}
+
+.greet-sk {
+  margin-top: 14px;
+  width: 320px;
+  max-width: calc(100vw - 40px);
+}
+
+.greet-sk .skb {
+  height: 28px;
+  margin: 0 0 8px;
+}
+
+.pb-acts {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 4px 0 0 -12px;
+}
+
+.pb-acts .btn.text {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.pb-err {
+  margin-top: 8px;
+}
+
+@media (min-width: 900px) {
+  .pgreet-l {
+    justify-content: center;
+  }
+
+  .greet.pg {
+    max-width: 18ch;
+  }
+
+  .pb-acts {
+    justify-content: center;
+    margin: 8px 0 0;
+  }
+}
+
+/* the question above the writer, the recorder and the entry */
+.pline {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 4px 10px 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  margin-top: 14px;
+}
+
+.pline > svg {
+  color: var(--accent-text);
+  margin-top: 3px;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.pline p {
+  font: italic 400 18px/1.4 var(--serif);
+  flex: 1;
+  min-width: 0;
+  padding-top: 1px;
+  overflow-wrap: anywhere;
+}
+
+.pline small {
+  display: block;
+  font: 700 13px var(--sans);
+  color: var(--accent-text);
+  font-style: normal;
+  margin-bottom: 2px;
+}
+
+.pline .icbtn {
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+  flex: none;
+  margin-top: -4px;
+}
+
+.pask {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font: italic 400 18px/1.4 var(--serif);
+  color: var(--muted);
+  margin: 16px 0 -4px;
+  overflow-wrap: anywhere;
+}
+
+.pask svg {
+  width: 20px;
+  height: 20px;
+  color: var(--accent-text);
+  margin-top: 3px;
+  flex: none;
+}
+
+.precq {
+  font: italic 400 20px/1.4 var(--serif);
+  text-align: center;
+  max-width: 24ch;
+  margin: 22px auto 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.precq small {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font: 700 13px var(--sans);
+  color: var(--accent-text);
+  font-style: normal;
+  margin-bottom: 6px;
+}
+
+.precq small svg {
+  width: 16px;
+  height: 16px;
+}
+
+.precq p {
+  margin: 0;
+}
+
+.precq .btn.text {
+  min-height: 44px;
+  font: 600 15px var(--sans);
+  margin-top: 2px;
+}
+
+/* Settings > Questions */
+.urow.prow {
+  display: flex;
+}
+
+.prow .pt {
+  font: 400 17px/1.4 var(--serif);
+  overflow-wrap: anywhere;
+}
+
+.prow .ui {
+  flex: 1;
+  min-width: 0;
+}
+
+.libbtn {
+  margin: 6px 0 0 -12px;
+}
+
+.pta {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+  background: var(--surface);
+  color: var(--text);
+  font: 400 18px/1.45 var(--serif);
+  resize: none;
+}
+
+.pta:focus-visible {
+  outline: none;
+}
+
+.pta[aria-invalid='true'] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 30%, transparent);
+}
+
+.cnt2 {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: right;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.libsec + .libsec {
+  margin-top: 16px;
+}
+
+.libsec h3 {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.libsec ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.libsec li {
+  font: 400 17px/1.4 var(--serif);
+  padding: 9px 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.libsec li:last-child {
+  border-bottom: 0;
+}
