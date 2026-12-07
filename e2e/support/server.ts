@@ -12,6 +12,7 @@ import {
   type TestInfo,
 } from '@playwright/test'
 import { Client } from 'pg'
+import sharp from '../../apps/server/node_modules/sharp/dist/index.mjs'
 import { modelFilesOf, testModelId } from '../../apps/server/test/support/model-server.ts'
 import { e2eServerFiles } from './server-files.ts'
 
@@ -103,6 +104,7 @@ export async function createAdmin(
   headers: Record<string, string>,
   uiLanguage: 'hu' | 'en' = 'en',
   transcriptionEnabled = false,
+  introSeen = true,
 ) {
   const api = await playwrightRequest.newContext({
     baseURL: `http://localhost:${process.env['NIGHTJAR_E2E_WEB_PORT'] ?? ''}`,
@@ -125,6 +127,25 @@ export async function createAdmin(
     await api.dispose()
   }
   account.username = adminUsername
+  if (introSeen) await markIntroSeen(adminUsername)
+}
+
+/** When an account's intro first ended, as text, or null while it has not. */
+export async function readIntroSeenAt(username = account.username) {
+  return withDatabase(async (client) => {
+    const result = await client.query<{ at: string | null }>(
+      'select intro_seen_at::text as at from users where username = $1',
+      [username],
+    )
+    return result.rows[0]?.at ?? null
+  })
+}
+
+/** Most tests are not about the intro, so the accounts they sign in with have already seen it. */
+async function markIntroSeen(username: string) {
+  await withDatabase((client) =>
+    client.query('update users set intro_seen_at = now() where username = $1', [username]),
+  )
 }
 
 let bootstrapAdmin: Promise<APIRequestContext> | undefined
@@ -148,7 +169,7 @@ function signedInBootstrapAdmin() {
 }
 
 /** A user of its own on the shared instance, so tests do not see each other's entries. An admin, like the first user. */
-export async function createAccount(uiLanguage: 'hu' | 'en' = 'en') {
+export async function createAccount(uiLanguage: 'hu' | 'en' = 'en', introSeen = true) {
   const username = uniqueUsername('user')
   const admin = await signedInBootstrapAdmin()
   const response = await admin.post('/api/v1/admin/users', {
@@ -167,6 +188,7 @@ export async function createAccount(uiLanguage: 'hu' | 'en' = 'en') {
     )
   }
   account.username = username
+  if (introSeen) await markIntroSeen(username)
 }
 
 /**
@@ -437,7 +459,14 @@ export async function seedRecording(options: {
   entryId: string
   status: 'pending' | 'transcribing' | 'done' | 'failed' | 'skipped'
   language?: 'hu' | 'en' | 'auto'
-  transcript?: { text: string; language: 'hu' | 'en'; isUserEdited?: boolean; model?: string }
+  transcript?: {
+    text: string
+    language: 'hu' | 'en'
+    isUserEdited?: boolean
+    model?: string
+    /** `[start0, end0, ...]` in ms, two per word. */
+    wordTimes?: number[]
+  }
   clip?: 'en-sample.wav' | 'hu-sample.wav'
   failure?:
     'api_key_invalid' | 'quota_exceeded' | 'provider_unavailable' | 'timeout' | 'audio_rejected'
@@ -474,8 +503,8 @@ export async function seedRecording(options: {
     )
     if (options.transcript) {
       await client.query(
-        `insert into transcripts (user_id, recording_id, model, language, text, is_user_edited)
-         values ($1, $2, $3, $4, $5, $6)`,
+        `insert into transcripts (user_id, recording_id, model, language, text, is_user_edited, word_times)
+         values ($1, $2, $3, $4, $5, $6, $7)`,
         [
           userId,
           id,
@@ -483,10 +512,77 @@ export async function seedRecording(options: {
           options.transcript.language,
           options.transcript.text,
           options.transcript.isUserEdited ?? false,
+          options.transcript.wordTimes ?? null,
         ],
       )
     }
     return { id, key }
+  })
+}
+
+/** Photos for an entry of the first user: a row and both files, copied from the sample fixtures. Oldest first. */
+export async function seedPhotos(entryId: string, count = 1, username?: string) {
+  return withDatabase(async (client) => {
+    const user = await client.query<{ id: string }>('select id from users where username = $1', [
+      username ?? account.username,
+    ])
+    const userId = user.rows[0]?.id
+    if (!userId) throw new Error('no user to seed photos for')
+    const ids: string[] = []
+    for (let index = 0; index < count; index++) {
+      const id = randomUUID()
+      const folder = path.join(e2eServerFiles.dataDir, 'media', userId, 'photos')
+      mkdirSync(folder, { recursive: true })
+      copyFileSync(path.join(fixtureFolder, 'photo-sample.jpg'), path.join(folder, `${id}.jpg`))
+      copyFileSync(
+        path.join(fixtureFolder, 'photo-sample.thumb.webp'),
+        path.join(folder, `${id}.thumb.webp`),
+      )
+      await client.query(
+        `insert into photos (id, user_id, entry_id, width, height, size_bytes, created_at)
+         values ($1, $2, $3, 800, 600, 1000, now() + $4 * interval '1 second')`,
+        [id, userId, entryId, index],
+      )
+      ids.push(id)
+    }
+    return ids
+  })
+}
+
+/** One photo of the given size, made with sharp (the server's own dependency), with a thumbnail. */
+export async function seedSizedPhoto(entryId: string, width: number, height: number) {
+  return withDatabase(async (client) => {
+    const user = await client.query<{ id: string }>('select id from users where username = $1', [
+      account.username,
+    ])
+    const userId = user.rows[0]?.id
+    if (!userId) throw new Error('no user to seed a photo for')
+    const id = randomUUID()
+    const folder = path.join(e2eServerFiles.dataDir, 'media', userId, 'photos')
+    mkdirSync(folder, { recursive: true })
+    const picture = sharp({
+      create: { width, height, channels: 3, background: { r: 200, g: 120, b: 60 } },
+    })
+    writeFileSync(path.join(folder, `${id}.jpg`), await picture.clone().jpeg().toBuffer())
+    writeFileSync(
+      path.join(folder, `${id}.thumb.webp`),
+      await picture.clone().resize({ width: 320, height: 320, fit: 'inside' }).webp().toBuffer(),
+    )
+    await client.query(
+      'insert into photos (id, user_id, entry_id, width, height, size_bytes) values ($1, $2, $3, $4, $5, 1000)',
+      [id, userId, entryId, width, height],
+    )
+    return id
+  })
+}
+
+export async function readPhotoCount(entryId: string) {
+  return withDatabase(async (client) => {
+    const result = await client.query<{ total: string }>(
+      'select count(*) as total from photos where entry_id = $1',
+      [entryId],
+    )
+    return Number(result.rows[0]?.total)
   })
 }
 

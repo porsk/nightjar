@@ -12,7 +12,16 @@ import {
   microphone,
   recording,
 } from '../test-browser.ts'
-import { json, me, renderApp, stubApi } from '../test-utils.tsx'
+import {
+  answerPart,
+  apiError,
+  greeting,
+  json,
+  me,
+  renderApp,
+  stubApi,
+  uploadRoutes,
+} from '../test-utils.tsx'
 
 const signedIn = {
   'GET /api/v1/setup': () => json({ needed: false }),
@@ -20,6 +29,7 @@ const signedIn = {
 }
 
 const entryPage = {
+  ...uploadRoutes(),
   'GET /api/v1/entries/e1': () => json(entryBody),
   'GET /api/v1/entries/e1/recordings': () => json([recording()]),
 }
@@ -97,7 +107,7 @@ describe('003-voice-entries: recorder', () => {
 
   it('AC-3: stopping uploads the audio for a new entry of today and opens the entry page', async () => {
     installRecorderFakes()
-    stubApi({ ...signedIn, ...entryPage })
+    const calls = stubApi({ ...signedIn, ...entryPage })
     const user = userEvent.setup({ advanceTimers: advance })
     renderApp('/record')
     await screen.findByText('Recording')
@@ -110,17 +120,18 @@ describe('003-voice-entries: recorder', () => {
       expect(FakeXhr.instances).toHaveLength(1)
     })
     const sent = FakeXhr.instances[0]
-    expect(sent?.method).toBe('POST')
-    expect(sent?.url).toBe('/api/v1/recordings')
-    expect(sent?.body?.get('language')).toBe('en')
-    expect(sent?.body?.get('entryDate')).toBe('2026-11-26')
-    expect(sent?.body?.get('entryId')).toBeNull()
-    expect(sent?.body?.get('file')).toBeInstanceOf(Blob)
-
-    await act(async () => {
-      sent?.respond(201, recording())
-      await Promise.resolve()
+    expect(sent?.method).toBe('PUT')
+    expect(sent?.url).toBe('/api/v1/uploads/u1/parts/0')
+    expect(sent?.body).toBeInstanceOf(Blob)
+    expect(calls.find((call) => call.key === 'POST /api/v1/uploads')?.body).toMatchObject({
+      language: 'en',
+      entryDate: '2026-11-26',
     })
+    expect(calls.find((call) => call.key === 'POST /api/v1/uploads')?.body).not.toHaveProperty(
+      'entryId',
+    )
+
+    await answerPart(0)
     expect(
       await screen.findByRole('heading', { name: 'Thursday, November 26, 2026' }),
     ).toBeInTheDocument()
@@ -130,7 +141,7 @@ describe('003-voice-entries: recorder', () => {
 
   it('AC-3: a recording started from an entry is added to that entry', async () => {
     installRecorderFakes()
-    stubApi({ ...signedIn, ...entryPage })
+    const calls = stubApi({ ...signedIn, ...entryPage })
     const user = userEvent.setup({ advanceTimers: advance })
     renderApp('/record?entry=e1')
     await screen.findByText('Recording')
@@ -142,8 +153,12 @@ describe('003-voice-entries: recorder', () => {
     await waitFor(() => {
       expect(FakeXhr.instances).toHaveLength(1)
     })
-    expect(FakeXhr.instances[0]?.body?.get('entryId')).toBe('e1')
-    expect(FakeXhr.instances[0]?.body?.get('entryDate')).toBeNull()
+    expect(calls.find((call) => call.key === 'POST /api/v1/uploads')?.body).toMatchObject({
+      entryId: 'e1',
+    })
+    expect(calls.find((call) => call.key === 'POST /api/v1/uploads')?.body).not.toHaveProperty(
+      'entryDate',
+    )
   })
 
   it('AC-3: at 3 hours the recorder stops by itself, says so and uploads', async () => {
@@ -189,7 +204,7 @@ describe('003-voice-entries: recorder', () => {
     await user.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Discard' }),
     )
-    expect(await screen.findByRole('heading', { name: /on your mind/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: greeting })).toBeInTheDocument()
     expect(FakeXhr.instances).toHaveLength(0)
     expect(fakes.track.stop).toHaveBeenCalled()
     expect(FakeMediaRecorder.instances[0]?.state).toBe('inactive')
@@ -208,13 +223,28 @@ describe('003-voice-entries: recorder', () => {
       expect(FakeMediaRecorder.instances).toHaveLength(0)
       expect(screen.queryByRole('timer')).not.toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Back' }))
-      expect(await screen.findByRole('heading', { name: /on your mind/ })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: greeting })).toBeInTheDocument()
     })
   }
 
-  it('AC-6: a failed upload keeps the audio and a retry uploads the same recording', async () => {
+  it('AC-28: a failed part is tried again by itself, with the retry line showing', async () => {
     installRecorderFakes()
     stubApi({ ...signedIn, ...entryPage })
+    const user = userEvent.setup({ advanceTimers: advance })
+    renderApp('/record')
+    await screen.findByText('Recording')
+    await waitFor(() => {
+      expect(FakeMediaRecorder.instances[0]?.state).toBe('recording')
+    })
+    await user.click(screen.getByRole('button', { name: 'Stop' }))
+    await answerPart(0, 503)
+    expect(await screen.findByText('Connection lost. Trying again… (attempt 1)')).toBeVisible()
+    expect(screen.getByText(/^Uploading: /)).toBeInTheDocument()
+  })
+
+  it('AC-6: when the tries run out the audio is kept, and Try again sends only what is missing of the same upload', async () => {
+    installRecorderFakes()
+    const calls = stubApi({ ...signedIn, ...entryPage })
     const user = userEvent.setup({ advanceTimers: advance })
     renderApp('/record')
     await screen.findByText('Recording')
@@ -225,10 +255,11 @@ describe('003-voice-entries: recorder', () => {
     await waitFor(() => {
       expect(FakeXhr.instances).toHaveLength(1)
     })
-    const firstFile = FakeXhr.instances[0]?.body?.get('file') as Blob
+    const firstSize = (FakeXhr.instances[0]?.body as Blob).size
 
+    // an upload that is cut off: a 4xx other than the ones that are tried again ends it at once
     await act(async () => {
-      FakeXhr.instances[0]?.respond(503, { error: { code: 'internal_error', message: 'x' } })
+      FakeXhr.instances[0]?.respond(403, { error: { code: 'forbidden', message: 'x' } })
       await Promise.resolve()
     })
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -239,18 +270,20 @@ describe('003-voice-entries: recorder', () => {
     await waitFor(() => {
       expect(FakeXhr.instances).toHaveLength(2)
     })
-    const secondFile = FakeXhr.instances[1]?.body?.get('file') as Blob
-    expect(secondFile.size).toBe(firstFile.size)
-    await act(async () => {
-      FakeXhr.instances[1]?.respond(201, recording())
-      await Promise.resolve()
-    })
+    expect((FakeXhr.instances[1]?.body as Blob).size).toBe(firstSize)
+    expect(calls.filter((call) => call.key === 'POST /api/v1/uploads')).toHaveLength(1)
+    expect(calls.filter((call) => call.key === 'GET /api/v1/uploads/u1')).toHaveLength(1)
+    await answerPart(1)
     expect(await screen.findByTestId('recording-card')).toBeInTheDocument()
   })
 
-  it('AC-6: a network error is treated the same way', async () => {
+  it('AC-28: Try again starts a new upload when the old one has expired', async () => {
     installRecorderFakes()
-    stubApi(signedIn)
+    const calls = stubApi({
+      ...signedIn,
+      ...entryPage,
+      'GET /api/v1/uploads/u1': () => apiError(404, 'upload_not_found'),
+    })
     const user = userEvent.setup({ advanceTimers: advance })
     renderApp('/record')
     await screen.findByText('Recording')
@@ -262,9 +295,32 @@ describe('003-voice-entries: recorder', () => {
       expect(FakeXhr.instances).toHaveLength(1)
     })
     await act(async () => {
-      FakeXhr.instances[0]?.fail()
+      FakeXhr.instances[0]?.respond(403, { error: { code: 'forbidden', message: 'x' } })
       await Promise.resolve()
     })
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+    await waitFor(() => {
+      expect(FakeXhr.instances).toHaveLength(2)
+    })
+    expect(calls.filter((call) => call.key === 'POST /api/v1/uploads')).toHaveLength(2)
+    await answerPart(1)
+    expect(await screen.findByTestId('recording-card')).toBeInTheDocument()
+  })
+
+  it('AC-6: a network error is treated the same way', async () => {
+    installRecorderFakes()
+    stubApi({
+      ...signedIn,
+      ...entryPage,
+      'POST /api/v1/uploads': () => apiError(500, 'internal_error'),
+    })
+    const user = userEvent.setup({ advanceTimers: advance })
+    renderApp('/record')
+    await screen.findByText('Recording')
+    await waitFor(() => {
+      expect(FakeMediaRecorder.instances[0]?.state).toBe('recording')
+    })
+    await user.click(screen.getByRole('button', { name: 'Stop' }))
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../i18n/index.ts'
-import { apiError, json, me, renderApp, stubApi } from '../test-utils.tsx'
+import { apiError, greeting, json, me, renderApp, stubApi } from '../test-utils.tsx'
 
 const entry = (overrides: object = {}) => ({
   id: 'e1',
@@ -12,6 +12,8 @@ const entry = (overrides: object = {}) => ({
   mood: null,
   journalId: 'j1',
   isFavourite: false,
+  photoCount: 0,
+  firstPhotoId: null,
   createdAt: '2026-11-26T20:30:00.000Z',
   updatedAt: '2026-11-26T20:30:00.000Z',
   ...overrides,
@@ -130,7 +132,7 @@ describe('002-text-entries: writer', () => {
     const calls = stubApi(signedIn())
     renderApp('/write')
     await setup().click(await screen.findByRole('button', { name: 'Done' }))
-    expect(await screen.findByRole('heading', { name: /What's on your mind/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: greeting })).toBeInTheDocument()
     expect(calls.some((call) => call.key.startsWith('POST'))).toBe(false)
   })
 

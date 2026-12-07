@@ -88,18 +88,46 @@ jobs:
       - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg)
       - run: pnpm test:api
 
+  # Each job has its own server and database. The @serial tests wipe the instance, so they get a job of their own
+  # (--no-deps: the serial project does not need the parallel project to run first).
   e2e:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: e2e-chromium, project: chromium, browser: chromium }
-          - { name: e2e-webkit, project: webkit-mobile, browser: webkit }
+          - {
+              name: e2e-chromium-1,
+              browser: chromium,
+              projects: --project=chromium,
+              shard: --shard=1/3,
+            }
+          - {
+              name: e2e-chromium-2,
+              browser: chromium,
+              projects: --project=chromium,
+              shard: --shard=2/3,
+            }
+          - {
+              name: e2e-chromium-3,
+              browser: chromium,
+              projects: --project=chromium,
+              shard: --shard=3/3,
+            }
+          - {
+              name: e2e-chromium-serial,
+              browser: chromium,
+              projects: --project=chromium-serial --no-deps,
+            }
+          - {
+              name: e2e-webkit,
+              browser: webkit,
+              projects: --project=webkit-mobile --project=webkit-mobile-serial,
+            }
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup
@@ -111,15 +139,42 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
-      - run: pnpm exec playwright test --project=${{ matrix.project }} --project=${{ matrix.project }}-serial
+      - run: pnpm exec playwright test ${{ matrix.projects }} ${{ matrix.shard }} --reporter=list,blob
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_DIR: blob-report
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-report-${{ matrix.name }}
+          path: blob-report/
+          retention-days: 7
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7.0.2
         if: failure()
         with:
-          name: ${{ matrix.name }}-reports
-          path: |
-            playwright-report/
-            test-results/
+          name: ${{ matrix.name }}-results
+          path: test-results/
           if-no-files-found: ignore
+
+  e2e-report:
+    needs: e2e
+    if: ${{ !cancelled() && needs.e2e.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+      - run: pnpm exec playwright merge-reports --reporter=html all-blob-reports
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: e2e-report
+          path: playwright-report/
+          retention-days: 7
 
   image:
     needs: [changes, checks, api, e2e]
@@ -172,6 +227,36 @@ jobs:
         with:
           name: upgrade-logs
           path: upgrade-logs/
+          if-no-files-found: ignore
+
+  # request counts, bytes and headers block; time budgets are only reported until the runners have proven stable
+  perf:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: docker/setup-buildx-action@v4.4.1
+      - uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          load: true
+          tags: nightjar-perf:ci
+          cache-from: type=gha,scope=edge
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:perf
+        env:
+          PERF_IMAGE: nightjar-perf:ci
+          NIGHTJAR_PERF_SLACK: '1.5'
+          NIGHTJAR_PERF_TIMES: report
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: perf-results
+          path: perf-results/
           if-no-files-found: ignore
 
   dockerhub-description:

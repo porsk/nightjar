@@ -1,4 +1,5 @@
 import type { Language } from '@nightjar/shared'
+import type { TimedPiece } from '../word-times.ts'
 import {
   audioForm,
   checkWith,
@@ -16,6 +17,18 @@ const stringField = (value: Record<string, unknown>, name: string) => {
   const field = value[name]
   if (typeof field !== 'string' || field === '') throw new ProviderError('provider_unavailable')
   return field
+}
+
+/** The tokens of a transcript as timed pieces. A token with no numeric times stays, with `null` times, so the text positions still line up. */
+export function piecesFromTokens(tokens: unknown): TimedPiece[] {
+  const pieces: TimedPiece[] = []
+  for (const token of Array.isArray(tokens) ? (tokens as unknown[]) : []) {
+    const { text, start_ms: start, end_ms: end } = (token ?? {}) as Record<string, unknown>
+    if (typeof text !== 'string') continue
+    const timed = typeof start === 'number' && typeof end === 'number'
+    pieces.push({ text, startMs: timed ? start : null, endMs: timed ? end : null })
+  }
+  return pieces
 }
 
 /** The language with the most token characters. A language that is not Hungarian counts as English. */
@@ -97,6 +110,7 @@ export function createSonioxProvider({
         state: 'done',
         text: typeof transcript.text === 'string' ? transcript.text : '',
         language: dominantLanguage(transcript.tokens),
+        pieces: piecesFromTokens(transcript.tokens),
       }
     },
 

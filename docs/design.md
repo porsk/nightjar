@@ -64,6 +64,48 @@ Round 2, after the owner's answers (D-71), approved as they are on 2026-11-29 (D
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/015/` and `016/`. Review page (git-ignored): `design/review/0.6-mockups.html`.
 
+## 0.7 mockups (approved 2026-12-04)
+
+Scope D-89. Research: `docs/research/0.7-photos-and-word-timing.md`. The owner picked option A on all eight questions and approved the designer's own calls (D-90). Specs 018 (photos), 019 (word playback).
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/017-photos.html` | Photos: add from the writer and the entry page (the phone's own picker), upload progress, errors (too big, not a photo, HEIC, dropped connection), the 20-photo limit, grid on the entry page (A) or a large first photo (B), full-screen viewer (swipe, download, delete), delete dialogs naming photos, cards with a side thumbnail (A), a strip (B) or a count (C), search results, "Csak fotóval" filter, chip and empty state | approved 2026-12-04: grid A, cards A (D-90; spec 018) |
+| `design/alkony/018-playback.html` | Word-highlight playback (S-11): three highlight looks (A word, B karaoke, C sentence), tap a word to seek, paused mark, following a long transcript, no timings, edited transcript (A keep, B drop), two recordings, cloud transcript | approved 2026-12-04: highlight A, edit A (D-90; spec 019) |
+| `design/alkony/022-horizon.html` | Calmer background glow on the phone (today it ends in a hard line): today next to A horizon (fixed on the tab bar, like desktop), B soft and free, C dusk haze; Ma, Ma scrolled, Ma empty, Idővonal empty with a filter, recorder | approved 2026-12-04: variant A, horizon (D-101; spec 020) |
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/017/` and `018/`. Review page (git-ignored): `design/review/0.7-mockups.html`.
+
+## 0.7.1 mockups (waiting for the owner)
+
+Chunked, resumable audio upload (D-102). Spec 021 (draft).
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/024-upload-resume.html` | Upload screen with a big file: MB progress, automatic retry line, cut off with "Folytatás", "Félbemaradt feltöltés" card after a reload (pick the file again), wrong file, server check, done, too big / too long before sending, expired, recorder retrying, English card | waiting for the owner |
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/024/`. Review page (git-ignored): `design/review/0.7.1-upload.html`.
+
+## 0.7.2 mockups (approved 2026-12-05)
+
+Polish from the owner's screenshots (D-111). The owner picked the recommended option on all six questions and approved the designer's own calls (D-112). Phone screens use an Android frame. Specs 022 (polish), 023 (performance), 024 (first-login intro).
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/025-polish.html` + `026-onboarding.html` | 025: today next to fixed for the tab bar (safe area, pressed state A cell / B pill), Ma spacing, greeting question by time of day, brand row only on Ma (Idővonal, Keresés, Beállítások; entry and writer already had none), photo viewer fit on desktop; loading states (Ma, timeline, entry, search, refining a search, inline spinner, app start). 026: first-login intro A (4 steps: welcome, journals from suggestions, tips, done; admin, admin-created and transcription-off versions) and B (card on Ma with a checklist, journals and tips sheets), "see it again" in Settings | approved 2026-12-05: greeting by time of day, brand only on Ma, pressed state A (whole cell), intro A (4 steps), five suggestions with emoji, new accounts only (D-112). Changed after review: existing journals sit on their own "Meglévő naplóid" line above the suggestions instead of a "megvan" chip |
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/025/` and `026/`. Review page (git-ignored): `design/review/0.7.2.html`.
+
+## 0.7.4 mockups (owner answers 2026-12-06)
+
+User stats and fun comparisons (S-28). The owner picked the Stats tab, last sign-in in the list with the numbers in the edit dialog, the next-book style, and written plus spoken words (D-119 to D-124). Spec 025.
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/027-stats.html` | Own stats in a Settings tab (A) or a card on Ma (B); admin numbers in the Users list (A) or in the edit dialog (B); book comparison as a multiplier (A), next book (B) or bars (C), at five journal sizes, Hungarian and English book lists; empty state for a new user; transcription off | owner picked: Stats tab A, admin B, next book B, words written + spoken (D-119 to D-124; spec 025) |
+
+Book list and sources in `docs/research/stats-comparisons.md`.
+
 ## 0.8 mockups (draft, waiting for the owner)
 
 Round 1 with options. Nothing approved yet; specs come after the owner's answers.

@@ -47,6 +47,8 @@ test.describe('013-mood: the mood screens are accessible and fit the screen', ()
           transcript: { text: 'A transcript', language: 'en' },
         })
         await page.goto(`/entries/${entryId}`)
+        // let the app finish its own navigation before the history state is set by hand
+        await expect(page.getByTestId('entry-body')).toBeVisible()
         await page.evaluate(() => {
           const current = window.history.state as { key?: string; idx?: number } | null
           window.history.replaceState(

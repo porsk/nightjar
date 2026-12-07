@@ -96,10 +96,11 @@ journals       id, user_id, name, is_default, created_at
 entries        id, journal_id, entry_date (date), time_zone, title, body_md, language,
                mood (1-5), is_favourite, search_text, created_at, updated_at
 recordings     id, entry_id, file_path, mime_type, duration_ms, status, failure, created_at
-transcripts    id, recording_id, model (engine id), language, text, is_user_edited, transcribed_at, updated_at
+transcripts    id, recording_id, model (engine id), language, text, word_times, is_user_edited, transcribed_at, updated_at
 provider_secrets  provider_id, ciphertext (AES-256-GCM under the instance secret)     (spec 010, instance-wide)
 cloud_copies   id, provider_id, user_id, recording_id, vendor_ref (jsonb ids)         (copies not yet deleted at a vendor)
-photos         id, entry_id, file_path, thumb_path, taken_at, created_at
+photos         id, user_id, entry_id, width, height, size_bytes, created_at          (spec 018; files at media/<user>/photos/<id>.jpg + .thumb.webp)
+               index (entry_id, created_at, id); no path columns, the keys come from ids
 tags, entry_tags (entry_id, tag_id, source 'user'|'ai')
 prompts        id, user_id (null = built-in), text_hu, text_en
 suggestions    id, entry_id, provider, model, payload (jsonb), status, created_at
@@ -107,7 +108,10 @@ suggestions    id, entry_id, provider, model, payload (jsonb), status, created_a
 
 - `entry_date` + `time_zone` drive look-backs, so "on this day" is right regardless of server time zone.
 - `suggestions.provider` doubles as the record of "this entry was sent to Claude" - no separate audit table.
-- Delete is a real delete (with confirmation), including files.
+- Delete is a real delete (with confirmation), including files. Files are removed after the database commit (entry, journal, photo); a crash in between leaves orphan files, which the start-up sweep of `media/<deleted user>` does not cover but is accepted.
+- **Photos (spec 018):** uploaded one at a time to `POST /entries/:id/photos`, sniffed by bytes, then sharp (at most 2 at once, cache off) writes a 2560 px JPEG and a 480 px WebP thumbnail, auto-oriented, flattened on white and without any metadata (EXIF, GPS, XMP gone). The original is never kept. Uploads are limited to 30 per minute per user; the two image GET routes are outside the general API rate limit (the browser caches them for a year, immutable).
+- **Photo upload queue (web):** one app-wide queue above the routes (`PhotoUploadsProvider`), one upload at a time, so uploads survive navigation and the Android back gesture; views show the part that belongs to their entry. Only a reload or closing the tab loses it, and the browser prompts then.
+- **Word times (spec 019):** `transcripts.word_times integer[]` (`[start0, end0, ...]` ms, two per word of `text`, null = untimed, at most 50,000 words), written in the same statement as `text`. Soniox tokens and Gladia words are mapped onto our words by character position (`timesFromPieces`, shifted by each part's start for split recordings); the local Whisper child returns VAD segments and the parent estimates times by character length (`estimateWordTimes`). An edit re-aligns the times with a word diff. Times are only sent on the entry page (`GET /entries/:id/recordings`, the transcript PATCH and retranscribe).
 - Every table that holds user data also has a `user_id` (see "Ready for many users"). The sketch above is the
   long-term shape; M1 builds only the subset below.
 
@@ -149,7 +153,10 @@ instance_settings (one row, no user)       pg-boss jobs { userId, recordingId }
   transcript the user edited is never overwritten. Job log lines carry `jobId` and the `requestId` that queued it.
 - Live events are SSE frames named after the event (`event: recording.updated`, `event: model.updated`) fed by
   Postgres `NOTIFY` on channel `nightjar_events`; every web process `LISTEN`s and forwards to its own browsers.
-- Data folder: `media/<user_id>/recordings/<id>.<ext>` (original), `models/<model_id>/` (model files),
+- Uploads (spec 021): table `uploads` (id, user, declared size, part size, language, target `entry_id` or `entry_date` + `journal_id`, `status` receiving/joining/done/failed, `recording_id`, `error`, `created_at`); parts are files `media/<user_id>/uploads/<upload_id>/<n>`, no extension or name. pg-boss queue `upload-expire` holds one delayed job per upload (24 h after create, `startAfter`, key = upload id); its handler deletes the row and folder and throws for a `joining` row so pg-boss tries again in 10 minutes. A server start sets `joining` back to `receiving`.
+- Audio index (spec 023): `recordings.seekable` is false for a webm without a seek index (Cues) and duration. On save the server remuxes a webm with ffmpeg stream copy (`-c copy -cues_to_front 1`) into a temp file and stores that instead (same audio packets); a failed remux stores the original with `seekable = false`. pg-boss queue `audio-backfill` (one job at every start, singleton key) remuxes the stored webm files with `seekable = false`, oldest first, one at a time, after a free disk space check: temp file, atomic rename over the stored key, then the row update scoped to the recording id (a file whose row vanished meanwhile is removed). Counter `nightjar_audio_remux_total{source,result}`.
+- Web delivery (spec 023): `@fastify/compress` (br, gzip, over 1 KB, text types only; never the event stream, audio, photos, fonts or 206 answers). `/assets/*` are `public, max-age=31536000, immutable`, every other built file `no-cache`.
+- Data folder: `media/<user_id>/recordings/<id>.<ext>` (original), `media/<user_id>/uploads/<upload_id>/<n>` (parts of an unfinished upload, at most 24 h), `models/<model_id>/` (model files),
   `models/<model_id>.<n>.part` (download in progress), `tmp/` (uploads and WAVs while a job runs, emptied after).
 - `instance_settings` also holds `active_model` (id of the model new jobs use) and the download slot: `model_download_state` (idle, downloading, failed), `model_downloaded_bytes`, `model_download_id` (which model), `model_download_use` (switch when done) and `model_download_error` (`download_failed` / `disk_full`). Progress is saved about once a second and announced with `NOTIFY`, so any process can read it. One download at a time.
 - Limits: uploads up to 200 MB and recordings up to 3 hours (one constant, `maxRecordingMs`), so a recording is never too big to hold in memory while it is transcribed. A job that runs longer than 5 times the audio length (at least 10 minutes) counts as stuck and is retried; on start, recordings left in `transcribing` are queued again.
@@ -160,7 +167,7 @@ instance_settings (one row, no user)       pg-boss jobs { userId, recordingId }
 
 - REST + JSON under `/api/v1`. Zod schemas in `packages/shared` are used by Fastify for validation and by the
   web app for types - one source of truth, no code generation.
-- Uploads: multipart, streamed to disk, size limits, file type checked by content (magic bytes).
+- Audio uploads (spec 021): `POST /api/v1/uploads` (create, 8 MiB parts chosen by the server), `PUT /api/v1/uploads/:id/parts/:n` (raw `application/octet-stream`, own parser, exact length, written to `<n>.<random>.tmp` then renamed to `<n>`), `GET /api/v1/uploads/:id` (which parts arrived, read from the folder), `POST /api/v1/uploads/:id/complete` (idempotent: `receiving` to `joining` by one `UPDATE`, join, sniff, measure, `saveRecording`, `done`; a refusal sets `failed` with the code, an unexpected error sets `receiving` again), `DELETE /api/v1/uploads/:id`. Create 30 per minute and parts 120 per minute per user plus 600 per minute per address; parts are outside the general per-address limit. The upload routes sit in their own Fastify scope, so only they accept `application/octet-stream`; the join writes through a file handle so a disk error is a 500, never a crash. Photos stay multipart in one request (the `@fastify/multipart` plugin is registered by the photo routes). `POST /api/v1/recordings` no longer exists. Files are always type-checked by content (magic bytes).
 - Live updates: one SSE stream per logged-in browser (`/api/v1/events`): transcript ready, job failed, etc.
 - Users (spec 012): `GET/POST /api/v1/admin/users`, `PATCH/DELETE /api/v1/admin/users/:id`, admin only, the flag read fresh from the database on every request. Better Auth's admin plugin is not used. Role changes and deletes run in one transaction under `pg_advisory_xact_lock`, so at least one admin always remains. A delete removes the user row (foreign keys remove the rest), then the `media/<user_id>/` folder; a server start removes folders of users that no longer exist. No route lets anyone read another user's content, admins included.
 - Own account: `POST /api/v1/me/password` calls Better Auth's `changePassword` with `revokeOtherSessions`; its own HTTP route stays unexposed. `PATCH /api/v1/me/settings` also takes `theme`.

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { greetingEn } from './support/accounts.ts'
 import {
   adminUsername,
   createAdmin,
@@ -27,7 +28,7 @@ test.beforeEach(async ({ context, page }) => {
   await page.getByLabel('Username').fill(adminUsername)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: /on your mind/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
 })
 
 const modelRow = (page: Page, name: string) =>

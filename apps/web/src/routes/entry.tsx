@@ -1,6 +1,6 @@
 import { todayIn, type Mood } from '@nightjar/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import {
@@ -18,12 +18,16 @@ import { Icon } from '../components/icon.tsx'
 import { JournalMark } from '../components/journal-mark.tsx'
 import { MoodFace } from '../components/mood-face.tsx'
 import { MoodPicker } from '../components/mood-picker.tsx'
+import { AddPhotoButton, PhotoSection } from '../components/photos.tsx'
+import { Skeleton } from '../components/loading.tsx'
 import { RecordingCard } from '../components/recording-card.tsx'
+import { EntrySkeleton } from '../components/skeletons.tsx'
 import { TimelineList } from '../components/timeline-list.tsx'
 import { longDate } from '../dates.ts'
 import { useJournals } from '../journals.ts'
 import { renderMarkdown } from '../markdown.ts'
 import { useMediaQuery } from '../use-media-query.ts'
+import { usePhotoQueue } from '../use-photo-queue.ts'
 import { ErrorNotice } from '../components/error-notice.tsx'
 
 export function EntryError({ error }: { error: unknown }) {
@@ -32,7 +36,38 @@ export function EntryError({ error }: { error: unknown }) {
   return <ErrorNotice message={t(notFound ? 'error.entry_not_found' : 'error.generic')} />
 }
 
-function EntryView({ id }: { id: string }) {
+/** The top bar and placeholder of an entry that is still on its way. */
+function EntryLoading({ split }: { split: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <div className="topbar entry-top" aria-hidden={split ? undefined : 'true'}>
+        {split ? null : (
+          <>
+            <span className="back">
+              <Icon name="back" />
+              {t('common.back')}
+            </span>
+            <div>
+              <span className="icbtn">
+                <Icon name="star" />
+              </span>
+              <span className="icbtn">
+                <Icon name="more" />
+              </span>
+            </div>
+          </>
+        )}
+      </div>
+      <h1 className="visually-hidden">{t('common.loading')}</h1>
+      <Skeleton when>
+        <EntrySkeleton />
+      </Skeleton>
+    </>
+  )
+}
+
+function EntryView({ id, split }: { id: string; split: boolean }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
@@ -43,9 +78,12 @@ function EntryView({ id }: { id: string }) {
   const entry = useQuery(entryQuery(id))
   const recordings = useQuery(entryRecordingsQuery(id)).data ?? []
   const journals = useJournals()
+  const ensureEntry = useCallback(() => Promise.resolve(id), [id])
+  const photoQueue = usePhotoQueue({ entryId: id, ensureEntry })
   const [dialog, setDialog] = useState<'date' | 'delete' | 'move' | null>(null)
   const [starFailed, setStarFailed] = useState(false)
   const [dateFailed, setDateFailed] = useState(false)
+  const [dateSaving, setDateSaving] = useState(false)
   const [moodCard, setMoodCard] = useState<'ask' | 'edit' | null>(askMood ? 'ask' : null)
   const [moodFailed, setMoodFailed] = useState(false)
   const html = useMemo(() => renderMarkdown(entry.data?.bodyMd ?? ''), [entry.data?.bodyMd])
@@ -56,7 +94,9 @@ function EntryView({ id }: { id: string }) {
     }
   }, [askMood, location.pathname, location.search, navigate])
 
-  if (!entry.data) return entry.isError ? <EntryError error={entry.error} /> : null
+  if (!entry.data) {
+    return entry.isError ? <EntryError error={entry.error} /> : <EntryLoading split={split} />
+  }
   const { entryDate, mood, isFavourite, journalId } = entry.data
   const journal = journals.byId(journalId)
   const moodWord = mood ? t(`mood.values.${String(mood)}`) : ''
@@ -91,13 +131,17 @@ function EntryView({ id }: { id: string }) {
   }
 
   const changeDate = async (day: string) => {
-    setDialog(null)
     setDateFailed(false)
+    setDateSaving(true)
     try {
       queryClient.setQueryData(entryQuery(id).queryKey, await updateEntry(id, { entryDate: day }))
+      setDialog(null)
       await queryClient.invalidateQueries({ queryKey: ['timeline'] })
     } catch {
+      setDialog(null)
       setDateFailed(true)
+    } finally {
+      setDateSaving(false)
     }
   }
 
@@ -231,6 +275,7 @@ function EntryView({ id }: { id: string }) {
         data-testid="entry-body"
         dangerouslySetInnerHTML={{ __html: html }}
       />
+      <PhotoSection queue={photoQueue} variant="entry" />
       {recordings.length > 0 ? (
         <>
           <div className="lab">{t('entry.recordings')}</div>
@@ -248,11 +293,15 @@ function EntryView({ id }: { id: string }) {
           <Icon name="upload" />
           {t('entry.uploadAnother')}
         </Link>
+        {photoQueue.photos.length === 0 && photoQueue.queue.length === 0 ? (
+          <AddPhotoButton queue={photoQueue} />
+        ) : null}
       </div>
       {dialog === 'date' ? (
         <DateDialog
           value={entryDate}
           today={todayIn(timeZone, new Date())}
+          busy={dateSaving}
           onCancel={() => {
             setDialog(null)
           }}
@@ -270,6 +319,8 @@ function EntryView({ id }: { id: string }) {
       ) : null}
       {dialog === 'delete' ? (
         <DeleteDialog
+          recordings={recordings.length}
+          photos={photoQueue.photos.length}
           onCancel={() => {
             setDialog(null)
           }}
@@ -283,13 +334,15 @@ function EntryView({ id }: { id: string }) {
 export function EntryPage() {
   const { id = '' } = useParams()
   const sideBySide = useMediaQuery('(min-width: 1024px)')
-  if (!sideBySide) return <EntryView id={id} />
+  // the reading pane renders first, the long list beside it right after, so opening an entry never waits for it
+  const listReady = useDeferredValue(true, false)
+  if (!sideBySide) return <EntryView id={id} split={false} />
   return (
     <div className="split">
-      <TimelineList variant="row" currentId={id} />
+      {listReady ? <TimelineList variant="row" currentId={id} /> : <div className="list" />}
       <article className="read">
         <div className="read-in">
-          <EntryView id={id} />
+          <EntryView id={id} split />
         </div>
       </article>
     </div>

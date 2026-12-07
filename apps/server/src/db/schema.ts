@@ -46,6 +46,12 @@ export const users = pgTable(
       .notNull()
       .default('system'),
     currentJournalId: uuid('current_journal_id'),
+    /** When the first-login intro first ended. Null until then. */
+    introSeenAt: timestamp('intro_seen_at', { withTimezone: true }),
+    /** True for accounts an admin made in Settings. */
+    createdByAdmin: boolean('created_by_admin').notNull().default(false),
+    /** Set by a successful sign-in. Null when none is known. */
+    lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -151,6 +157,8 @@ export const entries = pgTable(
     mood: smallint('mood'),
     journalId: uuid('journal_id').notNull(),
     isFavourite: boolean('is_favourite').notNull().default(false),
+    /** Words in `body_md`. Null until counted. */
+    wordCount: integer('word_count'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -199,6 +207,8 @@ export const recordings = pgTable(
     status: text('status', {
       enum: ['pending', 'transcribing', 'done', 'failed', 'skipped'],
     }).notNull(),
+    /** False for a webm without a seek index and duration, until the backfill has fixed it. */
+    seekable: boolean('seekable').notNull().default(true),
     /** A confirmed "transcribe again" replaces a transcript the user edited. Kept here so a restart does not lose it. */
     replaceEdited: boolean('replace_edited').notNull().default(false),
     /** Why the last attempt failed, when a cloud provider caused it. Set together with `failed`. */
@@ -217,6 +227,7 @@ export const recordings = pgTable(
   (table) => [
     index('recordings_entry_idx').on(table.entryId),
     index('recordings_status_idx').on(table.status),
+    index('recordings_user_idx').on(table.userId),
   ],
 )
 
@@ -234,13 +245,69 @@ export const transcripts = pgTable(
     model: text('model').notNull(),
     language: text('language', { enum: ['hu', 'en'] }).notNull(),
     text: text('text').notNull(),
+    /** `[start0, end0, start1, end1, ...]` in ms, two per word of `text`. `null` means no timings. */
+    wordTimes: integer('word_times').array(),
     isUserEdited: boolean('is_user_edited').notNull().default(false),
+    /** Words in `text`. Null until counted. */
+    wordCount: integer('word_count'),
     /** When the engine wrote the text. Hand edits do not change it. */
     transcribedAt: timestamp('transcribed_at', { withTimezone: true }).notNull().defaultNow(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [index('transcripts_model_time_idx').on(table.model, table.transcribedAt)],
+  (table) => [
+    index('transcripts_model_time_idx').on(table.model, table.transcribedAt),
+    index('transcripts_user_idx').on(table.userId),
+  ],
+)
+
+export const photos = pgTable(
+  'photos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => entries.id, { onDelete: 'cascade' }),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index('photos_entry_idx').on(table.entryId, table.createdAt, table.id),
+    index('photos_user_idx').on(table.userId),
+  ],
+)
+
+/** An audio upload in parts. The parts are files under `media/<user>/uploads/<id>/`, not rows. */
+export const uploads = pgTable(
+  'uploads',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sizeBytes: integer('size_bytes').notNull(),
+    partSize: integer('part_size').notNull(),
+    language: text('language', { enum: ['hu', 'en', 'auto'] }).notNull(),
+    /** Add to this entry. No foreign key: complete checks it again. */
+    entryId: uuid('entry_id'),
+    entryDate: date('entry_date', { mode: 'string' }),
+    journalId: uuid('journal_id'),
+    status: text('status', { enum: ['receiving', 'joining', 'done', 'failed'] })
+      .notNull()
+      .default('receiving'),
+    /** Set when done. No foreign key: the user may delete the recording later. */
+    recordingId: uuid('recording_id'),
+    error: text('error'),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check('uploads_one_target', sql`(${table.entryId} IS NULL) <> (${table.entryDate} IS NULL)`),
+  ],
 )
 
 /** One row per provider that has a saved key. Instance-wide, like `instance_settings`. */

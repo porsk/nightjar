@@ -79,6 +79,9 @@ export const meResponseSchema = z.object({
   timeZone: z.string(),
   theme: themeSchema,
   currentJournalId: z.string().nullable(),
+  /** False until the first-login intro has ended once. */
+  introSeen: z.boolean(),
+  createdByAdmin: z.boolean(),
 })
 export type Me = z.infer<typeof meResponseSchema>
 
@@ -108,6 +111,7 @@ export const adminUserSchema = z.strictObject({
   username: z.string(),
   isAdmin: z.boolean(),
   createdAt: z.string(),
+  lastSignInAt: z.string().nullable(),
 })
 export type AdminUser = z.infer<typeof adminUserSchema>
 
@@ -194,6 +198,8 @@ export const timelineItemSchema = z.object({
   mood: moodSchema.nullable(),
   journalId: z.string(),
   isFavourite: z.boolean(),
+  photoCount: z.number().int().nonnegative(),
+  firstPhotoId: z.string().nullable(),
 })
 export type TimelineItem = z.infer<typeof timelineItemSchema>
 
@@ -214,6 +220,7 @@ export const entryFilterFields = {
   mood: z.array(moodSchema).min(1).max(5).optional(),
   favourite: z.literal(true).optional(),
   audio: z.literal(true).optional(),
+  photo: z.literal(true).optional(),
 }
 export type EntryFilters = z.infer<z.ZodObject<typeof entryFilterFields>>
 
@@ -246,6 +253,7 @@ export const timelineQuerySchema = z
     mood: moodListParam.optional(),
     favourite: flagParam.optional(),
     audio: flagParam.optional(),
+    photo: flagParam.optional(),
   })
   .refine((query) => query.before === undefined || query.date === undefined)
 export type TimelineQuery = z.infer<typeof timelineQuerySchema>

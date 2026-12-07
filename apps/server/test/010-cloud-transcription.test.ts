@@ -25,6 +25,7 @@ import { startCloudServer, type CloudServer } from './support/cloud-server.ts'
 import { captureLogs } from './support/log-capture.ts'
 import { startModelServer, testModelId } from './support/model-server.ts'
 import { startPostgres } from './support/postgres.ts'
+import { packetHashes } from './support/webm.ts'
 import { createVoiceHarness, resetInstanceSettings, waitFor } from './support/voice-harness.ts'
 
 const adminPath = '/api/v1/admin/transcription'
@@ -392,7 +393,10 @@ describe('010-cloud-transcription: cloud providers against a real Postgres', () 
       const server = app.cloudServer
       const [file] = [...server.files.values()]
       expect(file?.name).toBe('audio.webm')
-      expect(file?.data.equals(webm)).toBe(true)
+      // the stored webm got a seek index on save: same audio packets, other container bytes
+      expect(packetHashes(file?.data ?? Buffer.alloc(0), 'webm')).toEqual(
+        packetHashes(webm, 'webm'),
+      )
       const create = server.callsTo('soniox', 'POST', '/transcriptions')[0]?.json
       expect(create).toMatchObject({ model: 'stt-async-v6', language_hints: ['hu'] })
       expect(create).not.toHaveProperty('enable_language_identification')

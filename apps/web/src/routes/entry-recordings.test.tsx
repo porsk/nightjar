@@ -120,6 +120,7 @@ describe('003-voice-entries: recording cards on the entry page', () => {
           ...recording().transcript,
           text: 'Ma reggel korán keltem és futottam.',
           isUserEdited: true,
+          wordTimes: null,
         }),
     })
     const user = userEvent.setup()

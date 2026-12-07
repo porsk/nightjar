@@ -3,6 +3,7 @@ import { searchMaxResults, type SearchResponse } from '@nightjar/shared/search'
 import { sql } from 'drizzle-orm'
 import type { Database } from '../../database.ts'
 import { filterConditions } from '../entries/filters.ts'
+import { noPhotos, photosOf } from '../photos/summary.ts'
 import { buildSnippet } from './snippet.ts'
 
 const contextBefore = 70
@@ -131,9 +132,15 @@ export async function searchEntries(
     FROM snippets
     ORDER BY snippets.entry_date DESC, snippets.created_at DESC, snippets.id
   `)
+  const photoSummaries = await photosOf(
+    database,
+    userId,
+    rows.map((row) => row.id),
+  )
   return {
     total: Number(rows[0]?.total ?? 0),
     results: rows.map((row) => ({
+      ...(photoSummaries.get(row.id) ?? noPhotos),
       entryId: row.id,
       entryDate: row.entry_date,
       createdAt: new Date(row.created_at).toISOString(),

@@ -12,6 +12,8 @@ const hit = (overrides: object = {}) => ({
   snippet: 'Went on the <mark>move</mark> today',
   journalId: 'j1',
   isFavourite: false,
+  photoCount: 0,
+  firstPhotoId: null,
   ...overrides,
 })
 
@@ -216,6 +218,8 @@ describe('005-search: search screen', () => {
           mood: null,
           journalId: 'j1',
           isFavourite: false,
+          photoCount: 0,
+          firstPhotoId: null,
           createdAt: '2026-11-26T19:42:00.000Z',
           updatedAt: '2026-11-26T19:42:00.000Z',
         }),

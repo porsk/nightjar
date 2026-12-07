@@ -60,8 +60,8 @@ audio, and the entry page shows typed text and recordings together. Search and A
 | Record in browser/PWA: start, pause/resume, stop, timer, level meter, discard | M1 |
 | Text entry with Markdown editor | M1 |
 | Entry date picker (write about yesterday) | M1 |
-| Upload an existing audio file (voice memo from phone) | M1 |
-| Photos: attach from camera/gallery, thumbnails | 0.7 |
+| Upload an existing audio file (voice memo from phone). Files up to 200 MB go up in 8 MiB parts with automatic retries and resume after a reload (pick the same file again), also behind proxies that cap request bodies; the day defaults to the recording time inside the file, then a date in the file name, then the last-modified time (0.7.1, spec 021) | M1, 0.7.1 |
+| Photos: attach from camera/gallery/files, several at once (JPEG, PNG, WebP; stored as a re-encoded JPEG without location or camera data, plus a thumbnail), full-screen viewer, download, delete (spec 018) | 0.7 |
 | Offline recording queue: record with no connection, queue persists across reloads (IndexedDB) | M4 |
 
 ### Transcription
@@ -70,6 +70,7 @@ audio, and the entry page shows typed text and recordings together. Search and A
 | Offline transcription on the server, background job, live status in the UI | M1 |
 | Language per recording: Hungarian / English / auto-detect; default from user settings (follows the UI language) | M1 |
 | Editable transcript; user edits are never overwritten | M1 |
+| Playback with word highlighting: the spoken word is marked while a recording plays, tap a word to jump there (S-11, D-89) | 0.7 |
 | Transcription off by default; the admin turns it on and the model downloads then | M1 |
 | The admin chooses the model (Turbo, Large-v3, Turbo full precision for older CPUs): download, switch, delete | 0.2.1 |
 | "Transcribe again" per recording with the active model; confirm first when the transcript was edited by hand; the card shows which model wrote the text | 0.2.1 |
@@ -119,6 +120,9 @@ audio, and the entry page shows typed text and recordings together. Search and A
 | Settings in tabs (General, Transcription, Users, Account), one URL each; appearance System / Light / Dark per user; change own password (spec 011) | 0.5 |
 | Users: admin creates, edits and deletes accounts (no public sign-up), at least one admin, admins can't read other users' entries (spec 012) | 0.5 |
 | Download a recording from its menu (spec 014) | 0.5 |
+| First-login intro: 4 short steps (welcome, journals from suggestions, tips, done), once per user, again from Settings > General > Help (spec 024) | 0.7.2 |
+| Loading placeholders after 200 ms, busy buttons, a quiet start screen; polished viewer, tab bar and greeting (spec 022) | 0.7.2 |
+| Faster: compression and caching of the app, a seek index for recorded audio, a lighter timeline, lazy routes (spec 023) | 0.7.2 |
 | Edit and delete entries (hard delete with media) | M1 |
 | Logs, health checks, metrics | M1 |
 

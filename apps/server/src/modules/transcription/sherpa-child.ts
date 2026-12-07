@@ -9,8 +9,23 @@ export interface SherpaChildData {
 }
 
 export type SherpaRequest = { id: number; wavPath: string; language: 'hu' | 'en' | 'auto' }
+/** Where speech is in the clip. `text` is what was decoded from it, empty when the clip was decoded whole. */
+export interface SherpaPart {
+  startMs: number
+  endMs: number
+  text: string
+}
 export type SherpaReply =
-  { id: number; ok: true; text: string; detected: string } | { id: number; ok: false }
+  | {
+      id: number
+      ok: true
+      text: string
+      detected: string
+      /** The clip was decoded as one piece and `parts` only say where speech is. */
+      whole: boolean
+      parts: SherpaPart[]
+    }
+  | { id: number; ok: false }
 
 const sampleRate = 16000
 const longestWholeClipSeconds = 25
@@ -56,7 +71,12 @@ function decode(samples: Float32Array, language: SherpaRequest['language']) {
   return { text: result.text.trim(), detected: result.lang ?? '' }
 }
 
-function speechSegments(samples: Float32Array): Float32Array[] {
+interface Segment {
+  startSample: number
+  samples: Float32Array
+}
+
+function speechSegments(samples: Float32Array): Segment[] {
   const vad = new sherpa.Vad(
     {
       sileroVad: {
@@ -72,10 +92,11 @@ function speechSegments(samples: Float32Array): Float32Array[] {
     },
     60,
   )
-  const segments: Float32Array[] = []
+  const segments: Segment[] = []
   const drain = () => {
     while (!vad.isEmpty()) {
-      segments.push(vad.front().samples)
+      const front = vad.front()
+      segments.push({ startSample: front.start, samples: front.samples })
       vad.pop()
     }
   }
@@ -88,20 +109,39 @@ function speechSegments(samples: Float32Array): Float32Array[] {
   return segments
 }
 
+const toMs = (sample: number) => Math.round((sample / sampleRate) * 1000)
+
 function transcribe({ wavPath, language }: SherpaRequest) {
   const { samples } = sherpa.readWave(wavPath)
-  if (samples.length / sampleRate <= longestWholeClipSeconds) return decode(samples, language)
-  const parts = speechSegments(samples).map((segment) => decode(segment, language))
+  const segments = speechSegments(samples)
+  const where = (segment: Segment) => ({
+    startMs: toMs(segment.startSample),
+    endMs: toMs(segment.startSample + segment.samples.length),
+  })
+  if (samples.length / sampleRate <= longestWholeClipSeconds) {
+    const whole = decode(samples, language)
+    return {
+      ...whole,
+      whole: true,
+      parts: segments.map((segment) => ({ ...where(segment), text: '' })),
+    }
+  }
+  const decoded = segments.map((segment) => ({
+    ...decode(segment.samples, language),
+    ...where(segment),
+  }))
   return {
-    text: parts.map((part) => part.text).join(' '),
-    detected: parts.find((part) => part.detected !== '')?.detected ?? '',
+    text: decoded.map((part) => part.text).join(' '),
+    detected: decoded.find((part) => part.detected !== '')?.detected ?? '',
+    whole: false,
+    parts: decoded.map(({ startMs, endMs, text }) => ({ startMs, endMs, text })),
   }
 }
 
 process.on('message', (request: SherpaRequest) => {
   try {
-    const { text, detected } = transcribe(request)
-    process.send?.({ id: request.id, ok: true, text, detected } satisfies SherpaReply)
+    const { text, detected, whole, parts } = transcribe(request)
+    process.send?.({ id: request.id, ok: true, text, detected, whole, parts } satisfies SherpaReply)
   } catch {
     process.send?.({ id: request.id, ok: false } satisfies SherpaReply)
   }

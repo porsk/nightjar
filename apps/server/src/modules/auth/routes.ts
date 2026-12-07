@@ -6,7 +6,7 @@ import {
   usernameSchema,
   type Me,
 } from '@nightjar/shared'
-import { count, eq, sql } from 'drizzle-orm'
+import { and, count, eq, isNull, sql } from 'drizzle-orm'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
@@ -64,6 +64,8 @@ export const toMe = (user: {
   timeZone?: string | null | undefined
   theme?: string | null | undefined
   currentJournalId?: string | null | undefined
+  introSeenAt?: Date | null | undefined
+  createdByAdmin?: boolean | null | undefined
 }): Me =>
   meResponseSchema.parse({
     id: user.id,
@@ -75,6 +77,8 @@ export const toMe = (user: {
     timeZone: user.timeZone,
     theme: user.theme,
     currentJournalId: user.currentJournalId ?? null,
+    introSeen: user.introSeenAt !== null && user.introSeenAt !== undefined,
+    createdByAdmin: user.createdByAdmin ?? false,
   })
 
 const signInBodySchema = z.object({ username: usernameSchema, password: z.string() })
@@ -108,11 +112,13 @@ export function registerAuthRoutes(
     getAuth,
     transcription,
     events,
+    now,
   }: {
     database: Database
     getAuth: () => Auth
     transcription: Pick<TranscriptionService, 'resume'>
     events: Pick<Events, 'publishToUser'>
+    now: () => Date
   },
 ) {
   const { db } = database
@@ -124,15 +130,17 @@ export function registerAuthRoutes(
     return (row?.total ?? 0) > 0
   }
 
-  const forward = async (request: FastifyRequest, reply: FastifyReply) => {
+  const callAuth = (request: FastifyRequest) => {
     const init: RequestInit = { method: request.method, headers: toHeaders(request.headers) }
     if (request.method !== 'GET' && request.body !== undefined) {
       init.body = JSON.stringify(request.body)
     }
     const url = `${request.protocol}://${request.host}${request.url}`
-    const response = await getAuth().handler(new Request(url, init))
-    return sendAuthResponse(reply, response, request.protocol === 'https')
+    return getAuth().handler(new Request(url, init))
   }
+
+  const forward = async (request: FastifyRequest, reply: FastifyReply) =>
+    sendAuthResponse(reply, await callAuth(request), request.protocol === 'https')
 
   app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0] ?? ''
@@ -197,6 +205,7 @@ export function registerAuthRoutes(
       asResponse: true,
     })
     if (!signedIn.ok) throw new Error('sign-in after setup failed')
+    await db.update(users).set({ lastSignInAt: now() }).where(eq(users.id, user.id))
     setCookies(reply, signedIn.headers.getSetCookie(), request.protocol === 'https')
     if (input.transcriptionEnabled) await transcription.resume()
     return reply.code(201).send(toMe(user))
@@ -206,7 +215,14 @@ export function registerAuthRoutes(
     const credentials = signInBodySchema.safeParse(request.body)
     if (!credentials.success) throw new AppError(401, 'invalid_username_or_password')
     request.body = credentials.data
-    return forward(request, reply)
+    const response = await callAuth(request)
+    if (response.ok) {
+      await db
+        .update(users)
+        .set({ lastSignInAt: now() })
+        .where(eq(users.username, credentials.data.username))
+    }
+    return sendAuthResponse(reply, response, request.protocol === 'https')
   })
 
   app.get(`${authBasePath}/get-session`, forward)
@@ -216,6 +232,16 @@ export function registerAuthRoutes(
   })
 
   app.get(`${apiPrefix}/me`, (request) => request.me)
+
+  app.post(`${apiPrefix}/me/intro/seen`, async (request, reply) => {
+    const me = request.me
+    if (!me) throw new AppError(401, 'unauthorized')
+    await db
+      .update(users)
+      .set({ introSeenAt: sql`now()` })
+      .where(and(eq(users.id, me.id), isNull(users.introSeenAt)))
+    return reply.code(204).send()
+  })
 
   app.post(`${apiPrefix}/me/password`, passwordRoute, async (request, reply) => {
     const me = request.me

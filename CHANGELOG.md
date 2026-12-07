@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.7.4](https://github.com/porsk/nightjar/compare/nightjar-v0.7.3...nightjar-v0.7.4) (2026-12-06)
+
+
+### Features
+
+* user stats and next-book progress ([#86](https://github.com/porsk/nightjar/issues/86)) ([40994ef](https://github.com/porsk/nightjar/commit/40994ef966f3bc7aac681e05a98e72fe16b6286a))
+
+## [0.7.3](https://github.com/porsk/nightjar/compare/nightjar-v0.7.2...nightjar-v0.7.3) (2026-12-06)
+
+
+### Bug Fixes
+
+* **web:** background glow reaches the bottom on screens without the tab bar ([#83](https://github.com/porsk/nightjar/issues/83)) ([c4a19c6](https://github.com/porsk/nightjar/commit/c4a19c6295edae684b5d073c76c3359730e7e541))
+
+## [0.7.2](https://github.com/porsk/nightjar/compare/nightjar-v0.7.1...nightjar-v0.7.2) (2026-12-06)
+
+
+### Features
+
+* polish, faster app and a first-login intro ([#78](https://github.com/porsk/nightjar/issues/78)) ([9bc5b05](https://github.com/porsk/nightjar/commit/9bc5b05520c6ac5d655b4dc073dd09f45688bd21))
+
+## [0.7.1](https://github.com/porsk/nightjar/compare/nightjar-v0.7.0...nightjar-v0.7.1) (2026-12-04)
+
+
+### Features
+
+* chunked, resumable audio uploads ([#73](https://github.com/porsk/nightjar/issues/73)) ([57bbfc8](https://github.com/porsk/nightjar/commit/57bbfc88ea21726c34c6bb9d9e4576e4ccb4465b))
+
+
+### Miscellaneous Chores
+
+* release 0.7.1 ([#75](https://github.com/porsk/nightjar/issues/75)) ([5bffc59](https://github.com/porsk/nightjar/commit/5bffc59c18888e867931de0212f4ab59d5bafb02))
+
+## [0.7.0](https://github.com/porsk/nightjar/compare/nightjar-v0.6.0...nightjar-v0.7.0) (2026-12-04)
+
+
+### Features
+
+* photos, word-highlight playback and a calmer phone background ([#71](https://github.com/porsk/nightjar/issues/71)) ([0abbb00](https://github.com/porsk/nightjar/commit/0abbb003d35e9b19815515ce8b564cf200c8221a))
+
 ## [0.6.0](https://github.com/porsk/nightjar/compare/nightjar-v0.5.0...nightjar-v0.6.0) (2026-11-29)
 
 

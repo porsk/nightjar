@@ -11,6 +11,7 @@ import { createLogger } from '../src/logger.ts'
 import { createAuth } from '../src/modules/auth/auth.ts'
 import { issueSetupCode } from '../src/modules/auth/setup-code.ts'
 import { expectNoMarkersInLogs } from './support/log-capture.ts'
+import { insertEntry, seedRecordingFile } from './support/photos.ts'
 import { startPostgres } from './support/postgres.ts'
 import { buildTestApp } from './support/test-app.ts'
 import { createVoiceHarness, resetInstanceSettings, waitFor } from './support/voice-harness.ts'
@@ -267,7 +268,16 @@ describe('015-journals: journals API against a real Postgres', () => {
       ])
       expect(result.total).toBe(4)
       expect(Object.keys(result.journals[0] ?? {}).sort()).toEqual(
-        ['createdAt', 'emoji', 'entryCount', 'id', 'isDefault', 'name', 'recordingCount'].sort(),
+        [
+          'createdAt',
+          'emoji',
+          'entryCount',
+          'id',
+          'isDefault',
+          'name',
+          'photoCount',
+          'recordingCount',
+        ].sort(),
       )
       expect((await app.call(null, 'GET', journalsPath)).statusCode).toBe(401)
     })
@@ -629,6 +639,26 @@ describe('015-journals: journals API against a real Postgres', () => {
       expect(failed).toHaveLength(1)
       expect(Object.keys(failed[0] ?? {})).not.toContain('name')
       expect(app.capture.text()).not.toContain('Álmok')
+    })
+
+    it('AC-12: the files go after the delete is committed', async () => {
+      const app = await launch()
+      const b = await make(app, app.alice, 'Álmok')
+      const entryId = await insertEntry(database, app.alice.id, b.id)
+      await seedRecordingFile(database, app.dataDir, app.alice.id, entryId)
+      const rowsWhenRemoved: unknown[] = []
+      const remove = app.storage.remove.bind(app.storage)
+      vi.spyOn(app.storage, 'remove').mockImplementation(async (key) => {
+        rowsWhenRemoved.push(await rowOf(entryId))
+        await remove(key)
+      })
+      const response = await app.call(app.alice, 'DELETE', `${journalsPath}/${b.id}`, {
+        mode: 'delete',
+        confirmName: 'álmok',
+      })
+      vi.restoreAllMocks()
+      expect(response.statusCode).toBe(204)
+      expect(rowsWhenRemoved).toEqual([undefined])
     })
 
     it('AC-13: the default journal cannot be deleted, a move onto itself is 400', async () => {

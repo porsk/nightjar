@@ -15,6 +15,7 @@ import {
 import { containerFor } from './registry.ts'
 import type { KeyStore } from './key-store.ts'
 import { makeParts } from './split.ts'
+import { joinParts, type TranscribedPart } from '../word-times.ts'
 
 export const pollIntervalMs = 3000
 const minimumDeadlineMs = 10 * 60_000
@@ -95,7 +96,7 @@ export function createCloudTranscriber({
           maxAudioMs: provider.capabilities.maxAudioMs,
           folder: work.path,
         })
-        const texts: string[] = []
+        const transcribed: TranscribedPart[] = []
         let detected: Language | undefined
         for (const [index, part] of parts.entries()) {
           let rowId: string | undefined
@@ -121,15 +122,14 @@ export function createCloudTranscriber({
               await db.update(cloudCopies).set({ vendorRef: copy }).where(eq(cloudCopies.id, rowId))
             }
           })
-          texts.push(result.text.trim())
+          transcribed.push({ text: result.text, startMs: part.startMs, pieces: result.pieces })
           if (index === 0) detected = result.language
         }
+        const { text, wordTimes } = joinParts(transcribed, audio.durationMs)
         return {
-          text: texts
-            .filter((text) => text !== '')
-            .join(' ')
-            .trim(),
+          text,
           language: language === 'auto' ? (detected ?? 'en') : language,
+          wordTimes,
         }
       } finally {
         await work.remove()

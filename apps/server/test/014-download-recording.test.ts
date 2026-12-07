@@ -10,6 +10,7 @@ import { createDatabase, type Database } from '../src/database.ts'
 import { recordings, users } from '../src/db/schema.ts'
 import { createLogger } from '../src/logger.ts'
 import { startPostgres } from './support/postgres.ts'
+import { packetHashes } from './support/webm.ts'
 import { createVoiceHarness, enWav, resetInstanceSettings } from './support/voice-harness.ts'
 
 function makeAudio(extension: string, codec: string) {
@@ -112,7 +113,7 @@ describe('014-download-recording: download API against a real Postgres', () => {
     expect(await nameFor()).toBe('attachment; filename="nightjar-2026-12-31-2305.wav"')
   })
 
-  it('AC-3: every stored format downloads with its own extension and unchanged bytes', async () => {
+  it('AC-3: every stored format downloads with its own extension and the same audio', async () => {
     const app = await launch()
     const samples: [string, Buffer][] = [
       ['m4a', makeAudio('m4a', 'aac')],
@@ -126,7 +127,12 @@ describe('014-download-recording: download API against a real Postgres', () => {
       const saved = await upload(app, data, `memo.${extension}`)
       const response = await app.call(app.alice, 'GET', audioPath(saved.id))
       expect(response.statusCode, extension).toBe(200)
-      expect(response.rawPayload.equals(data), extension).toBe(true)
+      // a webm is stored with a seek index in front: same audio packets, other container bytes
+      if (extension === 'webm') {
+        expect(packetHashes(response.rawPayload, 'webm')).toEqual(packetHashes(data, 'webm'))
+      } else {
+        expect(response.rawPayload.equals(data), extension).toBe(true)
+      }
       expect(String(response.headers['content-disposition']), extension).toMatch(
         new RegExp(`\\.${extension}"$`),
       )

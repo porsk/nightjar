@@ -15,8 +15,9 @@ don't go from memory. Dependabot keeps us current after that.
 | Postgres | 19 (`postgres:19` image) |
 | Docker base image | `node:26` slim, Debian trixie |
 | Server | Fastify 5.12, Zod 4.6, Drizzle ORM 0.45 + drizzle-kit 0.31, pg-boss 12.40, Better Auth 1.7 (+ @node-rs/argon2 2.2 for Argon2id), pino 10, prom-client 15.1 |
-| Server plugins | @fastify/helmet 13, @fastify/rate-limit 11, @fastify/multipart 10, @fastify/static 10 |
-| Media / speech | sherpa-onnx-node 2.0, sharp 0.35, ffmpeg (Debian package) |
+| Server plugins | @fastify/helmet 13, @fastify/rate-limit 11, @fastify/multipart 10, @fastify/static 10, @fastify/compress 9.3 (MIT) |
+| Media / speech | sherpa-onnx-node 2.0, sharp 0.35.6 (prebuilt libvips for linux x64 / arm64 glibc, no install script), ffmpeg (Debian package) |
+| Text | diff 9.0.0 (jsdiff, BSD-3-Clause), used to re-align word times after a transcript edit |
 | AI / MCP | @anthropic-ai/sdk 1.14, @modelcontextprotocol/sdk 1.32 |
 | Web | React 19.3, Vite 8.3, React Router 8.5, TanStack Query 5.108, i18next 27 + react-i18next 18, vite-plugin-pwa 2.0 |
 | Tests | Vitest 5.1, Testing Library (React 16, jest-dom 8, user-event 14), jsdom 31, Playwright 1.65, Testcontainers 12.2, @axe-core/playwright 4.14 |
@@ -100,12 +101,17 @@ cheaper model (Sonnet) with the spec as the brief, then reviewed.
 
 ### Test layout and conventions
 
+- **Uploads in tests:** the API harness `upload(user, fields, file)` in `apps/server/test/support/voice-harness.ts` runs create, every part and complete, and answers the first refusal or the complete answer. The test app uses 64 KiB parts (`uploadPartBytes`) unless a test passes the real 8 MiB. Web unit tests answer upload routes with `uploadRoutes()` and parts through the XHR fake (`answerPart`); retry timing is tested with fake timers in `src/021-upload-client.test.ts`. E2E helpers for big files are in `e2e/support/uploads.ts`.
+
 | Layer | Where | Run with |
 |---|---|---|
 | Unit | `src/**/*.test.ts(x)` next to the code, in `packages/shared`, `apps/server`, `apps/web` (jsdom + Testing Library) | `pnpm test` (per-workspace coverage gate: 90% / 90% / 80% lines) |
 | API | `apps/server/test/*.test.ts`, Testcontainers starts `postgres:19` (needs Docker and the `docker` CLI on the PATH, some tests stop and start the container) | `pnpm test:api` |
 | E2E | `e2e/*.spec.ts`, config in `playwright.config.ts`. Playwright starts the server (with its own Postgres container from Testcontainers) and the built web app via `vite preview`, on free ports picked per run, so two runs in different worktrees do not clash. Projects: `chromium` and `webkit-mobile` (iPhone 15) for the parallel tests, `chromium-serial` and `webkit-mobile-serial` for the `@serial` ones (see "E2E isolation"). Will target the Docker image once it exists | `pnpm test:e2e` |
 
+- **Perf suite (spec 023):** `pnpm test:perf` (`e2e/perf/run.ts`, `playwright.perf.config.ts`, Chromium only, one worker; not part of `pnpm verify`). It builds the Docker image (or takes `PERF_IMAGE`), starts it with Postgres 19 from `e2e/perf/compose.yaml`, makes the owner through the setup API, seeds 1,461 entries (`e2e/perf/seed.sql`), makes a 15-minute cue-less webm in the container with ffmpeg (once seeded for the backfill, once uploaded through the API for the remux on save), restarts the app so the backfill runs, and then runs the specs against the real image. Profiles: phone (CPU 4x, +100 ms), slow (6x, +200 ms, 500 KB/s), desktop (2x). Timings are the median of 3 runs. `NIGHTJAR_PERF_SLACK` multiplies time budgets; `NIGHTJAR_PERF_TIMES=report` only reports missed time budgets. Results: `perf-results/` (git-ignored). `PERF_KEEP=1` leaves the stack running. Run it before a PR that touches `apps/web` or `apps/server`.
+- **Compression:** `@fastify/compress` runs for the whole app (br quality 5, gzip 6, over 1 KB, text types). Tests send `accept-encoding` to `inject`.
+- **First-login intro in e2e:** accounts made by `createAccount`, `createAdmin` and the global setup are marked seen in the database; `signInAs` presses × when a user who has not seen it lands on the intro. Pass `false` as the last argument of `createAccount` / `createAdmin` to test the intro itself.
 - **E2E isolation (parallel runs):** one app server and one database serve every worker, so tests must not share state.
   - `e2e/support/global-setup.ts` resets the instance once per run and makes the first admin (`owner`) through the setup API.
   - A parallel test calls `createAccount(language)` in its `beforeEach`: that makes a fresh admin user through the admin API
@@ -217,7 +223,7 @@ No extra services. Tests cover redaction, both health endpoints and the metrics 
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | every PR and push to `main` | A `changes` job looks at the changed files. Docs-only changes (`docs/**`, `design/**`, `*.md`) skip everything except the PR title check; docs that tests read (`docs/specs/**`, `docs/backup.md`, `docs/engineering.md`, `README.md`) run only `checks`. Then these jobs run in parallel (see the table below), and the image builds after all of them (amd64 on PRs; on `main` amd64 + arm64, push `edge`). On `main` the Docker Hub description syncs when the code or `README.md` changed. Reports upload on failure |
+| `ci.yml` | every PR and push to `main` | A `changes` job looks at the changed files. Docs-only changes (`docs/**`, `design/**`, `*.md`) skip everything except the PR title check; docs that tests read (`docs/specs/**`, `docs/backup.md`, `docs/engineering.md`, `README.md`) run only `checks`. Then these jobs run in parallel (see the table below), and the image builds after all of them (amd64 on PRs; on `main` amd64 + arm64, push `edge`). On `main` the Docker Hub description syncs when the code or `README.md` changed. The e2e jobs upload blob reports and `e2e-report` merges them; traces and screenshots upload on failure |
 | `ci.yml` `upgrade` job | every PR and push to `main` | `scripts/upgrade-test.ts`: starts Postgres and the latest released image, sets up an account, writes two entries, then starts the image built from this commit on the same database and checks `/readyz` and that the entries are unchanged. Container logs upload on failure |
 | `release.yml` | push to `main` | release-please keeps a release PR up to date (version + changelog from conventional commits). When that PR is merged: build and push `X.Y.Z`, `X.Y`, `latest` with SBOM + provenance |
 | `codeql.yml` | PRs, `main` (not docs-only changes), weekly | CodeQL for JavaScript/TypeScript |
@@ -227,8 +233,11 @@ No extra services. Tests cover redaction, both health endpoints and the metrics 
 |---|---|---|
 | `checks` | `pnpm format:check`, `lint`, `typecheck`, `test`, `check:acs` | unit tests with coverage |
 | `api` | `pnpm test:api` | needs Docker (Testcontainers) |
-| `e2e-chromium` | `pnpm exec playwright test --project=chromium --project=chromium-serial` | only this browser is installed and cached |
-| `e2e-webkit` | `pnpm exec playwright test --project=webkit-mobile --project=webkit-mobile-serial` | only WebKit is installed and cached |
+| `e2e-chromium-1` to `-3` | `pnpm exec playwright test --project=chromium --shard=1/3` | three shards, each with its own server and database. Only this browser is installed and cached |
+| `e2e-chromium-serial` | `pnpm exec playwright test --project=chromium-serial --no-deps` | the `@serial` tests wipe the whole instance, so they run alone in their own job |
+| `e2e-webkit` | `pnpm exec playwright test --project=webkit-mobile --project=webkit-mobile-serial` | only WebKit is installed and cached. One job, about 6 minutes |
+| `e2e-report` | `pnpm exec playwright merge-reports --reporter=html` | merges the blob reports of the e2e jobs into one HTML report artifact |
+| `perf` | `pnpm test:perf` | builds the image with the shared cache. Request counts, bytes and headers block; time budgets run with `NIGHTJAR_PERF_SLACK=1.5` and are only reported (`NIGHTJAR_PERF_TIMES=report`) until the runners have proven stable |
 
 `pnpm verify` still runs all of it in one go locally. The `setup` composite action (`.github/actions/setup`) does the
 shared pnpm + Node install with the pnpm store cached.

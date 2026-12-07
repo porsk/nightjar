@@ -68,4 +68,18 @@ describe('002-text-entries: storage', () => {
     await expect(storage.remove('/etc/passwd')).rejects.toThrow()
     expect(existsSync(outside)).toBe(true)
   })
+
+  it('AC-23: sweeping temp files with a prefix leaves every other temp file alone, and works without a temp folder', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'nightjar-storage-'))
+    const storage = createStorage(dir)
+    await storage.removeTempWithPrefix('remux-')
+    const copy = await storage.tempFile('webm', 'remux-')
+    const other = await storage.tempFile('upload')
+    await writeFile(copy.path, 'x')
+    await writeFile(other.path, 'y')
+    await storage.removeTempWithPrefix('remux-')
+    expect(existsSync(copy.path)).toBe(false)
+    expect(existsSync(other.path)).toBe(true)
+    expect(await storage.freeBytes()).toBeGreaterThan(0)
+  })
 })

@@ -42,18 +42,18 @@ describe('003-voice-entries: sherpa transcriber', () => {
   it('AC-15: asks the process for the given language and returns the asked one', async () => {
     const { child, transcriber } = make()
     const result = transcriber.transcribe(audio('/tmp/a.wav'), 'hu', signal)
-    child.reply({ id: 1, ok: true, text: 'szia', detected: '<|en|>' })
-    expect(await result).toEqual({ text: 'szia', language: 'hu' })
+    child.reply({ id: 1, ok: true, text: 'szia', detected: '<|en|>', whole: true, parts: [] })
+    expect(await result).toEqual({ text: 'szia', language: 'hu', wordTimes: [0, 0] })
     expect(child.requests[0]).toMatchObject({ wavPath: '/tmp/a.wav', language: 'hu' })
   })
 
   it('AC-15: with auto the detected language is stored, and anything but hu counts as en', async () => {
     const { child, transcriber } = make()
     const hungarian = transcriber.transcribe(audio('/tmp/a.wav'), 'auto', signal)
-    child.reply({ id: 1, ok: true, text: 'szia', detected: '<|hu|>' })
+    child.reply({ id: 1, ok: true, text: 'szia', detected: '<|hu|>', whole: true, parts: [] })
     expect((await hungarian).language).toBe('hu')
     const german = transcriber.transcribe(audio('/tmp/b.wav'), 'auto', signal)
-    child.reply({ id: 2, ok: true, text: 'hallo', detected: 'de' })
+    child.reply({ id: 2, ok: true, text: 'hallo', detected: 'de', whole: true, parts: [] })
     expect((await german).language).toBe('en')
   })
 

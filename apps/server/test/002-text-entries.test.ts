@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql'
 import { eq, sql } from 'drizzle-orm'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDatabase, type Database } from '../src/database.ts'
 import { entries, recordings, transcripts } from '../src/db/schema.ts'
 import { createLogger } from '../src/logger.ts'
@@ -42,12 +42,8 @@ describe('002-text-entries: entries API against a real Postgres', () => {
 
   async function launch() {
     const auth = await createAuth(database)
-    const test = await buildTestApp({
-      database,
-      auth,
-      now: () => clock,
-      storage: createStorage(dataDir),
-    })
+    const storage = createStorage(dataDir)
+    const test = await buildTestApp({ database, auth, now: () => clock, storage })
     test.readiness.markMigrated()
     await test.app.ready()
     const alice = await createUserWithSession(database, auth, {
@@ -70,7 +66,7 @@ describe('002-text-entries: entries API against a real Postgres', () => {
         headers: user ? { cookie: user.cookie } : {},
         ...(payload ? { payload } : {}),
       })
-    return { ...test, alice, bob, call }
+    return { ...test, storage, alice, bob, call }
   }
 
   const rowsOf = async (id: string) => database.db.select().from(entries).where(eq(entries.id, id))
@@ -273,6 +269,27 @@ describe('002-text-entries: entries API against a real Postgres', () => {
     for (const key of myFiles) expect(existsSync(join(dataDir, key))).toBe(false)
     for (const key of theirFiles) expect(existsSync(join(dataDir, key))).toBe(true)
     expect((await call(alice, 'GET', `/api/v1/entries/${mine.id}`)).statusCode).toBe(404)
+  })
+
+  it('AC-9: the files go after the delete is committed, and a file that cannot be removed does not fail the delete', async () => {
+    const { alice, call, storage } = await launch()
+    const entry = (await call(alice, 'POST', '/api/v1/entries', { bodyMd: 'mine' })).json<{
+      id: string
+    }>()
+    const files = await seedRecordings(alice.id, entry.id, ['one', 'two'])
+    const rowsWhenRemoved: number[] = []
+    const remove = storage.remove.bind(storage)
+    vi.spyOn(storage, 'remove').mockImplementation(async (key) => {
+      rowsWhenRemoved.push((await rowsOf(entry.id)).length)
+      if (key === files[0]) throw new Error('disk says no')
+      await remove(key)
+    })
+    const deleted = await call(alice, 'DELETE', `/api/v1/entries/${entry.id}`)
+    vi.restoreAllMocks()
+    expect(deleted.statusCode).toBe(204)
+    expect(rowsWhenRemoved).toEqual([0, 0])
+    expect(await rowsOf(entry.id)).toHaveLength(0)
+    expect(existsSync(join(dataDir, files[1] ?? ''))).toBe(false)
   })
 
   it('AC-13: marker text never shows up in the logs, for create, edit, validation error and delete', async () => {

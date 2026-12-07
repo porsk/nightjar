@@ -48,6 +48,8 @@ export function planCuts(
 export interface AudioPart {
   path: string
   durationMs: number
+  /** Where the part starts in the whole recording. */
+  startMs: number
 }
 
 /**
@@ -69,7 +71,7 @@ export async function makeParts(options: {
       ? []
       : planCuts(durationMs, maxAudioMs, await detectSilences(input, format))
   if (cuts.length === 0 && container === stored) {
-    return [{ path: input, durationMs }]
+    return [{ path: input, durationMs, startMs: 0 }]
   }
   await copyAudio({
     input,
@@ -83,5 +85,6 @@ export async function makeParts(options: {
   return names.map((name, index) => ({
     path: join(folder, name),
     durationMs: Math.max(0, (edges[index + 1] ?? durationMs) - (edges[index] ?? 0)),
+    startMs: Math.round(edges[index] ?? 0),
   }))
 }

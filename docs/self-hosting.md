@@ -90,6 +90,39 @@ not rewrite the Host header in a middleware.
 
 Full (strict) needs a valid certificate on Traefik (Let's Encrypt works, or a Cloudflare Origin certificate).
 
+### Caching and speed
+
+Nightjar sends its own cache headers and compresses what it sends (brotli, then gzip). With Cloudflare in front, two
+rules keep the app fast and keep your journal out of the cache. Replace `journal.example.com` with your host.
+
+**Static files.** Everything under `/assets/` has a content hash in its name and is sent with
+`cache-control: public, max-age=31536000, immutable`. Cache Rule:
+
+| Field | Value |
+|---|---|
+| Expression | `(http.host eq "journal.example.com" and starts_with(http.request.uri.path, "/assets/"))` |
+| Cache eligibility | Eligible for cache |
+| Edge TTL | Ignore cache-control header and use this TTL: 1 year |
+
+**Never cache the API or the app shell.** Journal data, photos and audio must never sit in Cloudflare's cache, and
+`index.html`, `sw.js` and the manifest must always be checked against the server (they point at the current hashed
+files). Cache Rule, placed before any "Cache Everything" rule the zone has:
+
+| Field | Value |
+|---|---|
+| Expression | `(http.host eq "journal.example.com" and (starts_with(http.request.uri.path, "/api/") or http.request.uri.path in {"/" "/index.html" "/sw.js" "/manifest.webmanifest"}))` |
+| Cache eligibility | Bypass cache |
+
+Also check these zone settings (Speed > Optimization and Security):
+
+- **Rocket Loader: off.** It rewrites the app's script tags, which breaks or slows the start.
+- **Email Address Obfuscation: off.** It edits the page the browser gets.
+- **Auto Minify:** off if your dashboard still shows it. The files are minified already.
+- **Bot Fight Mode** can interfere: it may challenge the app's own requests (the live events stream, audio ranges). Turn it
+  off for the host, or add a skip rule, if you see failing requests.
+- **Compression:** Nightjar sends brotli or gzip itself, so Cloudflare's own compression settings can stay as they are.
+- **Client IP:** with Cloudflare and Traefik set `NIGHTJAR_TRUST_PROXY: '2'` (section 5), and trust Cloudflare's ranges in Traefik.
+
 ## 5. Client IP and `NIGHTJAR_TRUST_PROXY`
 
 The app uses the client IP for the login rate limit. `NIGHTJAR_TRUST_PROXY` is how many proxy hops it trusts for
@@ -157,7 +190,8 @@ scrape_configs:
 
 | Limit | Detail |
 |---|---|
-| Cloudflare free plan | Request bodies are capped at 100 MB. Larger uploads fail at Cloudflare before they reach Nightjar |
+| Request body size | Audio goes up in 8 MiB parts, so Cloudflare's 100 MB cap no longer matters for recordings. Photos are up to 25 MB in one request. Behind nginx set `client_max_body_size 30m;` (its default is 1 MB and refuses every part) |
+| Unfinished uploads | Parts of an upload that was never finished are deleted 24 hours after it started |
 
 ## 9. Upgrading
 

@@ -4,12 +4,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { ApiError, meQuery, uploadRecording } from '../api.ts'
+import { ApiError, meQuery } from '../api.ts'
 import { JournalDestination } from '../components/journal-destination.tsx'
 import { useJournals } from '../journals.ts'
 import { Dialog } from '../components/dialog.tsx'
 import { Icon } from '../components/icon.tsx'
-import { formatTimer } from '../format.ts'
+import { formatSize, formatTimer } from '../format.ts'
+import { uploadAudio, UploadInterrupted } from '../upload-client.ts'
 
 type Phase = 'recording' | 'paused' | 'blocked' | 'saving' | 'failed'
 
@@ -23,12 +24,6 @@ const preferredTypes = [
   'audio/webm',
   'audio/ogg;codecs=opus',
 ]
-
-const extensionFor = (mimeType: string) => {
-  if (mimeType.includes('mp4')) return 'm4a'
-  if (mimeType.includes('ogg')) return 'ogg'
-  return 'webm'
-}
 
 interface Session {
   stream: MediaStream
@@ -89,7 +84,7 @@ function closeSession(session: Session) {
 }
 
 export function RecorderPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
   const queryClient = useQueryClient()
@@ -102,11 +97,13 @@ export function RecorderPage() {
   const [elapsed, setElapsed] = useState(0)
   const [levels, setLevels] = useState<number[]>(() => Array<number>(barCount).fill(0))
   const [confirming, setConfirming] = useState(false)
-  const [progress, setProgress] = useState(0)
+  const [progress, setProgress] = useState({ done: 0, total: 1 })
+  const [attempt, setAttempt] = useState(0)
   const [limitReached, setLimitReached] = useState(false)
   const stopRef = useRef<() => Promise<void>>(undefined)
   const session = useRef<Session | undefined>(undefined)
   const saved = useRef<Blob | undefined>(undefined)
+  const uploadId = useRef<string | undefined>(undefined)
 
   useEffect(() => {
     let cancelled = false
@@ -148,27 +145,52 @@ export function RecorderPage() {
   }, [location.key, navigate])
 
   const upload = useCallback(
-    async (blob: Blob, mimeType: string) => {
+    async (blob: Blob): Promise<void> => {
       if (!me) return
       setPhase('saving')
-      setProgress(0)
-      try {
-        const recording = await uploadRecording(
-          {
-            file: blob,
-            filename: `recording.${extensionFor(mimeType)}`,
-            language: me.entryLanguage,
-            entryId,
-            entryDate: entryId ? undefined : todayIn(me.timeZone, new Date()),
-            journalId: entryId ? undefined : newEntryJournalId,
-          },
-          { onProgress: setProgress },
-        )
-        void queryClient.invalidateQueries({ queryKey: ['entries', recording.entryId] })
-        await navigate(`/entries/${recording.entryId}`, { replace: true, state: { askMood: true } })
-      } catch (error) {
-        if (!(error instanceof ApiError) && !(error instanceof DOMException)) throw error
-        setPhase('failed')
+      setProgress({ done: 0, total: blob.size })
+      setAttempt(0)
+      for (let startedOver = false; ; startedOver = true) {
+        try {
+          const result = await uploadAudio(
+            blob,
+            {
+              language: me.entryLanguage,
+              entryId,
+              entryDate: entryId ? undefined : todayIn(me.timeZone, new Date()),
+              journalId: entryId ? undefined : newEntryJournalId,
+            },
+            {
+              uploadId: uploadId.current,
+              onCreated: (created) => {
+                uploadId.current = created.id
+              },
+              onProgress: (done, total) => {
+                setProgress({ done, total })
+              },
+              onRetrying: setAttempt,
+            },
+          )
+          void queryClient.invalidateQueries({ queryKey: ['entries', result.entryId] })
+          await navigate(`/entries/${result.entryId}`, { replace: true, state: { askMood: true } })
+          return
+        } catch (error) {
+          const gone =
+            error instanceof ApiError && error.status === 404 && error.code === 'upload_not_found'
+          if (gone && uploadId.current && !startedOver) {
+            uploadId.current = undefined
+            continue
+          }
+          if (
+            !(error instanceof ApiError) &&
+            !(error instanceof DOMException) &&
+            !(error instanceof UploadInterrupted)
+          ) {
+            throw error
+          }
+          setPhase('failed')
+          return
+        }
       }
     },
     [me, entryId, newEntryJournalId, navigate, queryClient],
@@ -187,9 +209,8 @@ export function RecorderPage() {
     open.recorder.stop()
     await finished
     closeSession(open)
-    const mimeType = open.recorder.mimeType || 'audio/webm'
-    saved.current = new Blob(open.chunks, { type: mimeType })
-    await upload(saved.current, mimeType)
+    saved.current = new Blob(open.chunks, { type: open.recorder.mimeType || 'audio/webm' })
+    await upload(saved.current)
   }
 
   useEffect(() => {
@@ -266,7 +287,7 @@ export function RecorderPage() {
             type="button"
             className="btn sm line"
             onClick={() => {
-              if (saved.current) void upload(saved.current, saved.current.type)
+              if (saved.current) void upload(saved.current)
             }}
           >
             <Icon name="retry" />
@@ -281,7 +302,17 @@ export function RecorderPage() {
       ) : null}
       {phase === 'saving' ? (
         <p className="sub" role="status">
-          {t('upload.progress', { pct: Math.round(progress * 100) })}
+          {t('upload.progress', {
+            done: formatSize(progress.done, i18n.language === 'hu' ? 'hu' : 'en'),
+            total: formatSize(progress.total, i18n.language === 'hu' ? 'hu' : 'en'),
+            pct: Math.round((progress.done / progress.total) * 100),
+          })}
+        </p>
+      ) : null}
+      {phase === 'saving' && attempt > 0 ? (
+        <p className="upstate spin" role="status">
+          <Icon name="retry" />
+          {t('upload.retrying', { attempt })}
         </p>
       ) : null}
       <div className="ctrls">

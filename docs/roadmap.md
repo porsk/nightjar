@@ -1,7 +1,8 @@
 # Roadmap
 
-**Now:** 0.6.0 released (journals, favourites, filters; the admin picks a new user's language, which also names their default journal). Next milestone is 0.7 (photos, "has photos" filter): mockups first.
-**Next:** 0.7 mockups for the owner. Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Local dev machine has no ffmpeg right now, so the audio unit/API/e2e tests only run in CI until it is installed (`winget install Gyan.FFmpeg`). Local e2e runs in parallel (about 14 min); making the transcription tests parallel-safe is the next speed step. CI stays at one worker. Open: local-only flakes in model-manager.test.ts and /readyz db_down; a one-off CI Testcontainers port clash (rerun fixed it).
+**Now:** 0.7.4 released 2026-12-06 (user stats: Settings stats tab, next-book progress, last sign-in and totals for admins; PR #86). 0.7.3 released 2026-12-06 (background glow reaches the bottom on screens without the tab bar). 0.7.2 released 2026-12-06 (polish, faster app, first-login intro; PR #78). 0.7.1 released (chunked, resumable audio uploads; default upload date from the file). 0.7.0 released (photos, "has photos" filter, word-highlight playback, calmer phone glow). 0.8 is designed: calendar and stats, look-backs, prompts (mockups 019 to 021, branch `design/0.8`) and what's new after an update (mockup 023, branch `design/whats-new`, owner answers in `docs/research/whats-new.md`).
+0.7.2 notes: perf AC-8 (first visit, slow) sits at 1.95 to 2.2 s against 2 s locally (CI only reports times). Backup test not re-run after the review fixes (CI upgrade and perf jobs green).
+**Next:** owner answers the 10 questions for calendar, look-backs and prompts, then 0.8 specs and build (small agents, one spec or part each). Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and /readyz db_down; CI flake in api `010-cloud-transcription` AC-20 (a copy left by a stopped server, saw an extra `sf-left`, passed on rerun). Later: a smaller main script (vendor chunk, lazy markdown) to give perf AC-8 margin.
 
 Legend: `[ ]` todo, `[~]` in progress, `[x]` done. Each milestone ends with something usable.
 
@@ -71,13 +72,37 @@ Mockups approved 2026-11-29 (`design/alkony/015-journals.html`, `016-filters.htm
 - [x] 017 Filters: journal, date range, mood, favourites, with a recording ("has photos" comes with 0.7)
 
 ### 0.7 Photos
-- [ ] Photos
-- [ ] "Has photos" filter
+Mockups approved 2026-12-04 (`design/alkony/017-photos.html`, `018-playback.html`, D-90). Specs 018 and 019 approved 2026-12-04 and built. Scope D-89.
+- [x] 018 Photos (upload, grid, viewer, cards, delete) and the "has photos" filter
+- [x] 019 Playback with word highlighting (S-11)
+- [x] 020 Calmer phone background glow (fixed horizon, D-101)
+
+### 0.7.1 Big uploads
+Mockup `design/alkony/024-upload-resume.html` approved and spec 021 approved on 2026-12-04 (D-102 to D-110). Built.
+- [x] 021 Chunked, resumable audio upload (8 MiB parts, retries, resume after a reload by picking the file again, 24 h expiry; the recorder uses it too; the upload screen's default day comes from the recording time in the file)
+
+### 0.7.2 polish
+Scope D-111 (owner, 2026-12-05). Mockups `design/alkony/025-polish.html`, `026-onboarding.html` approved 2026-12-05 (D-112). Specs 022, 023, 024 built and released as 0.7.2 on 2026-12-06.
+- [x] Photo viewer fit: a portrait photo fits inside the screen on desktop, below the top bar
+- [x] Tab bar: sits on the bottom edge (safe area, no fixed padding), proper pressed state instead of the blue tap box
+- [x] Ma spacing: more room around the record button
+- [x] Greeting question follows the time of day
+- [x] Brand row only on Ma (phone)
+- [x] Loading indicators: skeletons for Ma, timeline, entry page, writer, search and the Settings lists, inline spinner for actions, after 200 ms (spec 022)
+- [x] Performance pass (spec 023): cheap cards, query policy, `/me` first, compression and caching, audio index on save + backfill, code splitting, `pnpm test:perf` suite and CI job
+- [x] First-login intro (spec 024): 4 steps, journals from suggestions, "Bemutató" in Settings
+
+### 0.7.4 User stats
+Scope S-28, owner answers D-119 to D-124 (2026-12-06), data and rules D-125. Mockup `design/alkony/027-stats.html`, book list `docs/research/stats-comparisons.md`. Spec 025 approved and built on `feat/0.7.4`, waiting for CI, the PR and the release.
+- [x] 025 Data: `users.last_sign_in_at`, stored word counts on entries and transcripts with a backfill job, `user_id` indexes on recordings, transcripts, photos
+- [x] 025 API: `GET /api/v1/me/stats`, admin-only `GET /api/v1/admin/users/:id/stats`, `lastSignInAt` in the users list
+- [x] 025 Settings › Statisztika: own totals and next-book progress (Hungarian or world classics by UI language), empty and transcription-off states
+- [x] 025 Settings › Felhasználók: last sign-in in the list, "Áttekintés" totals in the edit dialog
 
 ### 0.8 Reflect
-- [ ] Calendar + gentle stats (mood over time)
-- [ ] Look-backs (on this day, 1 month / 1 year ago)
-- [ ] Prompts (HU + EN library, daily prompt, custom prompts)
+- [x] Calendar + gentle stats (mood over time)
+- [x] Look-backs (on this day, 1 month / 1 year ago)
+- [x] Prompts (HU + EN library, daily prompt, custom prompts)
 
 Done when: the owner can attach photos, filter entries, switch journals and get a daily prompt.
 Tests: API tests for filters, journals and look-back dates (fixed clock and time zone). E2E for photo upload, calendar and prompt flow.
@@ -99,6 +124,6 @@ Done when: a recording made with no connection uploads and transcribes once the 
 Tests: e2e with the network switched off and on, queue survives a reload. Full `pnpm verify` and the release smoke test are green on the release build.
 
 ## Backlog (not planned)
-S-2, S-3, S-10 to S-13, S-15 to S-18 in `decisions.md`: export zip and backups, imports, share target and widgets, word-highlight playback,
+S-2, S-3, S-10, S-12, S-13, S-15 to S-18 in `decisions.md`: export zip and backups, imports, share target and widgets,
 ask your journal, monthly summaries, passkeys, AI photo captions, Capacitor, GHCR. (Family accounts, S-14, moved into 0.5.)
 Manual tags, tag filters and tag management (S-5) moved out of 0.6 (D-71).

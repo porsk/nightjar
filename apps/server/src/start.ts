@@ -5,6 +5,11 @@ import { createJobs, type JobsOptions } from './jobs.ts'
 import { serializeFullError, type Logger } from './logger.ts'
 import { createAuth, type Auth } from './modules/auth/auth.ts'
 import { issueSetupCode } from './modules/auth/setup-code.ts'
+import { remuxForSeeking } from './audio/ffmpeg.ts'
+import { remuxPrefix } from './modules/recordings/remux.ts'
+import { createAudioBackfillHandler } from './modules/recordings/backfill.ts'
+import { createUploadExpireHandler, resetJoiningUploads } from './modules/uploads/routes.ts'
+import { createWordCountBackfillHandler } from './modules/stats/backfill.ts'
 import { removeOrphanMedia } from './modules/users/orphan-media.ts'
 import { createCopyCleaner, createCleanupHandler } from './modules/transcription/cloud/cleanup.ts'
 import type { CloudProvider } from './modules/transcription/cloud/provider.ts'
@@ -146,6 +151,7 @@ export async function start({
       providers,
       getAuth,
       queueCloudCleanup: jobs.enqueueCloudCleanup,
+      queueUploadExpire: jobs.enqueueUploadExpire,
       trustProxy: config.NIGHTJAR_TRUST_PROXY,
       webDir: config.NIGHTJAR_WEB_DIR,
     },
@@ -167,6 +173,8 @@ export async function start({
       auth = await createAuth(database)
       await issueSetupCode(database, logger)
       await removeOrphanMedia({ database, storage, logger })
+      await resetJoiningUploads(database)
+      await storage.removeTempWithPrefix(remuxPrefix)
       await events.start()
       worker = await startWorker({
         logger,
@@ -174,6 +182,15 @@ export async function start({
         metrics,
         transcribe,
         cleanup: createCleanupHandler({ cleaner, logger }),
+        expireUpload: createUploadExpireHandler({ database, storage }),
+        wordCountBackfill: createWordCountBackfillHandler({ database, logger }),
+        audioBackfill: createAudioBackfillHandler({
+          database,
+          storage,
+          logger,
+          metrics,
+          remux: remuxForSeeking,
+        }),
       })
     })
     .then(

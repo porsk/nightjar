@@ -1,13 +1,14 @@
 import { setupAccountSchema, type Language } from '@nightjar/shared'
+import { BusyButton } from '../components/busy-button.tsx'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLayoutEffect, useMemo, useState, type SubmitEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
-import { ApiError, createAccount } from '../api.ts'
+import { ApiError, createAccount, meQuery } from '../api.ts'
 import { BareLayout } from '../components/bare-layout.tsx'
 import { Icon } from '../components/icon.tsx'
 import { Segmented } from '../components/segmented.tsx'
 import { TextField } from '../components/text-field.tsx'
+import { setLanguage } from '../i18n/index.ts'
 import { timeZoneOptions } from '../time-zones.ts'
 
 const modelSize = '560 MB'
@@ -46,9 +47,8 @@ function Steps({ step }: { step: number }) {
 }
 
 export function SetupPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
   const timeZones = useMemo(() => timeZoneOptions(), [])
   const [step, setStep] = useState(1)
   const [errors, setErrors] = useState<Errors>({})
@@ -66,8 +66,8 @@ export function SetupPage() {
   })
 
   useLayoutEffect(() => {
-    void i18n.changeLanguage(values.uiLanguage)
-  }, [i18n, values.uiLanguage])
+    void setLanguage(values.uiLanguage)
+  }, [values.uiLanguage])
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) => {
     setValues((current) => ({ ...current, [key]: value }))
@@ -107,7 +107,7 @@ export function SetupPage() {
     setBusy(true)
     setSubmitError(undefined)
     try {
-      await createAccount({
+      const created = await createAccount({
         setupCode: values.setupCode,
         username: values.username,
         name: values.name,
@@ -117,8 +117,8 @@ export function SetupPage() {
         transcriptionEnabled: values.transcriptionEnabled,
       })
       queryClient.setQueryData(['setup'], { needed: false })
-      await queryClient.invalidateQueries({ queryKey: ['me'] })
-      await navigate('/', { replace: true })
+      // with the session the app swaps to its signed-in routes, which send /setup on to Ma
+      queryClient.setQueryData(meQuery.queryKey, created)
     } catch (caught) {
       setBusy(false)
       if (caught instanceof ApiError && caught.code === 'invalid_setup_code') {
@@ -317,9 +317,14 @@ export function SetupPage() {
             </div>
           ) : null}
           <div className="actions">
-            <button className="btn block" type="submit" disabled={busy}>
+            <BusyButton
+              className="btn block"
+              type="submit"
+              busy={busy}
+              busyLabel={t('busy.creating')}
+            >
               {values.transcriptionEnabled ? t('setup.finishAndDownload') : t('setup.finish')}
-            </button>
+            </BusyButton>
             <button
               className="btn line block"
               type="button"

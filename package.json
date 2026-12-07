@@ -18,22 +18,24 @@
     "test:e2e": "playwright test",
     "check:acs": "node scripts/check-acs.ts",
     "verify": "node scripts/verify.ts",
-    "design:shots": "node scripts/design-shots.ts"
+    "design:shots": "node scripts/design-shots.ts",
+    "test:perf": "node e2e/perf/run.ts",
+    "test:backup": "pnpm --filter @nightjar/server test:backup"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "1.65.1",
-    "@types/node": "^26.6.10",
+    "@playwright/test": "1.65.2",
+    "@types/node": "^26.6.11",
     "@types/pg": "8.23.1",
     "@vitest/coverage-v8": "5.1.2",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "pg": "8.23.1",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "5.1.2"
   },
-  "version": "0.6.0"
+  "version": "0.7.4"
 }

@@ -1,4 +1,5 @@
 import type { EngineUsage, ProviderStatus, TranscriptionStatus } from '@nightjar/shared/recordings'
+import { BusyButton } from './busy-button.tsx'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -100,9 +101,14 @@ export function ProviderRow({
   ) : null
 
   const testButton = (
-    <button type="button" className="btn sm line" disabled={test.isPending} onClick={runTest}>
-      {test.isPending ? t('settings.engines.testing') : t('settings.engines.test')}
-    </button>
+    <BusyButton
+      className="btn sm line"
+      busy={test.isPending}
+      busyLabel={t('settings.engines.testing')}
+      onClick={runTest}
+    >
+      {t('settings.engines.test')}
+    </BusyButton>
   )
 
   return (
@@ -185,16 +191,16 @@ export function ProviderRow({
           />
           {resultLine}
           <div className="macts">
-            <button
-              type="button"
+            <BusyButton
               className="btn sm"
-              disabled={save.isPending}
+              busy={save.isPending}
+              busyLabel={t('busy.saving')}
               onClick={() => {
                 save.mutate()
               }}
             >
               {t('settings.engines.save')}
-            </button>
+            </BusyButton>
             {testButton}
             {unreadable ? null : (
               <button

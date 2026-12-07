@@ -13,7 +13,6 @@ import {
   type CreateUser,
   type Entry,
   type EntryFilters,
-  type EntryLanguage,
   type Me,
   type SettingsPatch,
   type SetupRequest,
@@ -42,8 +41,21 @@ import {
   type JournalsResponse,
   type UpdateJournal,
 } from '@nightjar/shared/journals'
+import {
+  photoPartName,
+  photoSchema,
+  photosResponseSchema,
+  type Photo,
+} from '@nightjar/shared/photos'
 import { searchResponseSchema, type SearchResponse } from '@nightjar/shared/search'
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
+import {
+  ownStatsSchema,
+  userStatsSchema,
+  type OwnStats,
+  type UserStats,
+} from '@nightjar/shared/stats'
+import { clearPendingUploads } from './pending-upload.ts'
+import { infiniteQueryOptions, queryOptions, type QueryClient } from '@tanstack/react-query'
 
 export class ApiError extends Error {
   readonly status: number
@@ -56,7 +68,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(
+export async function request(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: object,
@@ -68,6 +80,10 @@ async function request(
       ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
       : {}),
   })
+  return readAnswer(response)
+}
+
+async function readAnswer(response: Response) {
   const text = await response.text()
   const json: unknown = text ? JSON.parse(text) : undefined
   if (!response.ok) {
@@ -77,7 +93,15 @@ async function request(
   return json
 }
 
-const parse = <T>(schema: { parse: (value: unknown) => T }, value: unknown): T =>
+/** The answer of the `/me` request the page started before the app loaded, once. */
+async function takeEarlyMe() {
+  const holder = window as unknown as { __nightjarMe?: Promise<Response | undefined> }
+  const early = holder.__nightjarMe
+  delete holder.__nightjarMe
+  return early ? await early : undefined
+}
+
+export const parse = <T>(schema: { parse: (value: unknown) => T }, value: unknown): T =>
   schema.parse(value)
 
 export const setupStatusQuery = queryOptions({
@@ -88,7 +112,13 @@ export const setupStatusQuery = queryOptions({
 
 export const meQuery = queryOptions({
   queryKey: ['me'],
-  queryFn: async (): Promise<Me> => parse(meResponseSchema, await request('GET', '/api/v1/me')),
+  queryFn: async (): Promise<Me> => {
+    const early = await takeEarlyMe()
+    return parse(
+      meResponseSchema,
+      early ? await readAnswer(early) : await request('GET', '/api/v1/me'),
+    )
+  },
   retry: false,
   staleTime: 60_000,
 })
@@ -99,6 +129,11 @@ export const createAccount = async (input: SetupRequest): Promise<Me> =>
 export const updateSettings = async (patch: SettingsPatch): Promise<Me> =>
   parse(meResponseSchema, await request('PATCH', '/api/v1/me/settings', patch))
 
+/** Marks the first-login intro as seen. Asking again keeps the first time. */
+export const markIntroSeen = async () => {
+  await request('POST', '/api/v1/me/intro/seen')
+}
+
 export const changePassword = async (input: ChangePassword) => {
   await request('POST', '/api/v1/me/password', input)
 }
@@ -108,6 +143,7 @@ export const signIn = async (credentials: { username: string; password: string }
 }
 
 export const signOut = async () => {
+  clearPendingUploads()
   await request('POST', '/api/v1/auth/sign-out')
 }
 
@@ -135,25 +171,36 @@ const scopeParams = ({ journal, filters = {} }: ListScope) => [
   ...(filters.mood ? [`mood=${filters.mood.join(',')}`] : []),
   ...(filters.favourite ? ['favourite=1'] : []),
   ...(filters.audio ? ['audio=1'] : []),
+  ...(filters.photo ? ['photo=1'] : []),
 ]
 
+/** One page of a list. The first page has no cursor. */
+export const fetchTimelinePage = async (scope: ListScope, pageParam: string) =>
+  parse(
+    timelinePageSchema,
+    await request(
+      'GET',
+      `/api/v1/entries?${[
+        `limit=${String(timelinePageSize)}`,
+        ...scopeParams(scope),
+        ...(pageParam ? [`before=${encodeURIComponent(pageParam)}`] : []),
+      ].join('&')}`,
+    ),
+  )
+
+/**
+ * Lists refetch in full only after a change made on this device (the query is then invalidated). Otherwise they
+ * keep their data, and the list screen refreshes just the top (see timeline-cache.ts).
+ */
 export const timelineQuery = (scope: ListScope = {}) =>
   infiniteQueryOptions({
     queryKey: ['timeline', 'pages', scope.journal ?? null, scope.filters ?? {}],
-    queryFn: async ({ pageParam }) =>
-      parse(
-        timelinePageSchema,
-        await request(
-          'GET',
-          `/api/v1/entries?${[
-            `limit=${String(timelinePageSize)}`,
-            ...scopeParams(scope),
-            ...(pageParam ? [`before=${encodeURIComponent(pageParam)}`] : []),
-          ].join('&')}`,
-        ),
-      ),
+    queryFn: ({ pageParam }) => fetchTimelinePage(scope, pageParam),
     initialPageParam: '',
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnMount: (query) => query.state.isInvalidated,
   })
 
 /** Only the number of entries that match, for the count on the filter sheet. */
@@ -305,53 +352,54 @@ export const transcribeBacklog = async () => {
   await request('POST', '/api/v1/admin/transcription/backlog')
 }
 
-export interface RecordingUpload {
-  file: Blob
-  filename: string
-  language: EntryLanguage
-  /** Adds to this entry. Without it a new entry is made for `entryDate`. */
-  entryId?: string | undefined
-  entryDate?: string | undefined
-  /** The journal of a new entry. Not allowed with `entryId`. */
-  journalId?: string | undefined
+export const entryPhotosQuery = (entryId: string) =>
+  queryOptions({
+    queryKey: ['entries', entryId, 'photos'],
+    queryFn: async (): Promise<Photo[]> =>
+      parse(photosResponseSchema, await request('GET', `${entryPath(entryId)}/photos`)),
+  })
+
+export const photoUrl = (photoId: string) => `/api/v1/photos/${photoId}`
+
+export const thumbUrl = (photoId: string) => `${photoUrl(photoId)}/thumb`
+
+export const photoDownloadUrl = (photoId: string) => `${photoUrl(photoId)}?download=1`
+
+export const deletePhoto = async (photoId: string) => {
+  await request('DELETE', photoUrl(photoId))
 }
 
-/** Uploads with XMLHttpRequest because `fetch` cannot report upload progress. */
-export function uploadRecording(
-  upload: RecordingUpload,
-  options: { onProgress?: (fraction: number) => void; signal?: AbortSignal } = {},
-): Promise<Recording> {
+/** Uploads one photo with XMLHttpRequest for progress. The part always has the same name, never the file's own. */
+export function uploadPhoto(
+  entryId: string,
+  file: Blob,
+  options: { onProgress?: (fraction: number) => void } = {},
+): Promise<Photo> {
   return new Promise((resolve, reject) => {
     const form = new FormData()
-    form.append('language', upload.language)
-    if (upload.entryId) form.append('entryId', upload.entryId)
-    if (upload.entryDate) form.append('entryDate', upload.entryDate)
-    if (upload.journalId) form.append('journalId', upload.journalId)
-    form.append('file', upload.file, upload.filename)
-
+    form.append(photoPartName, file, photoPartName)
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', '/api/v1/recordings')
+    xhr.open('POST', `${entryPath(entryId)}/photos`)
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) options.onProgress?.(event.loaded / event.total)
     }
     xhr.onerror = () => {
       reject(new ApiError(0, 'network'))
     }
-    xhr.onabort = () => {
-      reject(new DOMException('Upload cancelled', 'AbortError'))
-    }
     xhr.onload = () => {
-      const json: unknown = xhr.responseText ? JSON.parse(xhr.responseText) : undefined
+      let json: unknown
+      try {
+        json = xhr.responseText ? JSON.parse(xhr.responseText) : undefined
+      } catch {
+        json = undefined
+      }
       if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(parse(recordingSchema, json))
+        resolve(parse(photoSchema, json))
         return
       }
       const parsed = errorResponseSchema.safeParse(json)
       reject(new ApiError(xhr.status, parsed.success ? parsed.data.error.code : 'unknown'))
     }
-    options.signal?.addEventListener('abort', () => {
-      xhr.abort()
-    })
     xhr.send(form)
   })
 }
@@ -362,6 +410,21 @@ export const usersQuery = queryOptions({
     parse(adminUsersResponseSchema, await request('GET', '/api/v1/admin/users')).users,
 })
 
+export const ownStatsQuery = queryOptions({
+  queryKey: ['me', 'stats'],
+  queryFn: async (): Promise<OwnStats> =>
+    parse(ownStatsSchema, await request('GET', '/api/v1/me/stats')),
+  staleTime: 0,
+})
+
+export const userStatsQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['admin', 'user-stats', id],
+    queryFn: async (): Promise<UserStats> =>
+      parse(userStatsSchema, await request('GET', `/api/v1/admin/users/${id}/stats`)),
+    staleTime: 0,
+  })
+
 export const createUser = async (input: CreateUser): Promise<AdminUser> =>
   parse(adminUserSchema, await request('POST', '/api/v1/admin/users', input))
 
@@ -371,3 +434,16 @@ export const updateUser = async (id: string, input: UpdateUser): Promise<AdminUs
 export const deleteUser = async (id: string, confirmUsername: string) => {
   await request('DELETE', `/api/v1/admin/users/${id}`, { confirmUsername })
 }
+
+/** Starts the three requests an entry page needs, so they are already on their way when the page renders. */
+export const prefetchEntry = (client: QueryClient, id: string) => {
+  // an error shows on the entry page when it asks again
+  const ignore = () => undefined
+  client.query(entryQuery(id)).catch(ignore)
+  client.query(entryRecordingsQuery(id)).catch(ignore)
+  client.query(entryPhotosQuery(id)).catch(ignore)
+}
+
+/** A list answered `journal_not_found`: the journal it asked for was deleted on another device. */
+export const isJournalGone = (error: unknown) =>
+  error instanceof ApiError && error.status === 404 && error.code === 'journal_not_found'

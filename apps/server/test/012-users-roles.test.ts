@@ -141,7 +141,7 @@ describe('012-users-roles: user management API against a real Postgres', () => {
   })
 
   describe('list', () => {
-    it('AC-4: each item has exactly id, name, username, isAdmin and createdAt, oldest first', async () => {
+    it('AC-4: each item has exactly id, name, username, isAdmin, createdAt and lastSignInAt, oldest first', async () => {
       const app = await launch()
       await create(app, app.alice)
       const response = await app.call(app.alice, 'GET', usersPath)
@@ -149,7 +149,14 @@ describe('012-users-roles: user management API against a real Postgres', () => {
       const list = response.json<{ users: Record<string, unknown>[] }>().users
       expect(list.map((user) => user['username'])).toEqual(['alice', 'bob', 'carol'])
       for (const user of list) {
-        expect(Object.keys(user).sort()).toEqual(['createdAt', 'id', 'isAdmin', 'name', 'username'])
+        expect(Object.keys(user).sort()).toEqual([
+          'createdAt',
+          'id',
+          'isAdmin',
+          'lastSignInAt',
+          'name',
+          'username',
+        ])
       }
     })
   })

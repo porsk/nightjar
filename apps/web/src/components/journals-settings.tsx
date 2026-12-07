@@ -5,10 +5,14 @@ import {
   journalNameMaxLength,
   type Journal,
 } from '@nightjar/shared/journals'
+import { BusyButton } from './busy-button.tsx'
+import { Skeleton } from './loading.tsx'
+import { RowsSkeleton } from './skeletons.tsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useRef, useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createJournal, deleteJournal, journalsQuery, meQuery, updateJournal } from '../api.ts'
+import { mediaItems } from '../delete-text.ts'
 import { refreshJournals } from '../journals.ts'
 import { useMediaQuery } from '../use-media-query.ts'
 import { Dialog } from './dialog.tsx'
@@ -232,9 +236,15 @@ function JournalDialog({
           </div>
         ) : null}
         <div className="actions">
-          <button type="submit" className="btn block" disabled={invalid || save.isPending}>
+          <BusyButton
+            type="submit"
+            className="btn block"
+            disabled={invalid}
+            busy={save.isPending}
+            busyLabel={t(journal ? 'busy.saving' : 'busy.creating')}
+          >
             {journal ? t('common.save') : t('journals.create.submit')}
-          </button>
+          </BusyButton>
           <button type="button" className="btn line block" onClick={onClose}>
             {t('common.cancel')}
           </button>
@@ -270,6 +280,7 @@ function DeleteJournalDialog({
   const article = huArticle(journal.name)
   const matches = confirmsName(typed, journal.name)
   const counts = { count: journal.entryCount, recordings: journal.recordingCount }
+  const items = mediaItems(t, journal.recordingCount, journal.photoCount)
 
   const remove = useMutation({
     mutationFn: () =>
@@ -303,10 +314,12 @@ function DeleteJournalDialog({
       <p className="warn">
         {empty
           ? t('journals.deleteEmpty')
-          : t(
-              journal.recordingCount > 0 ? 'journals.deleteHasRecordings' : 'journals.deleteHas',
-              counts,
-            )}
+          : journal.photoCount > 0
+            ? t('journals.deleteHasMedia', { count: journal.entryCount, items })
+            : t(
+                journal.recordingCount > 0 ? 'journals.deleteHasRecordings' : 'journals.deleteHas',
+                counts,
+              )}
       </p>
       {empty ? null : (
         <div role="radiogroup" aria-label={t('journals.deleteChoice')} style={{ marginTop: 14 }}>
@@ -365,7 +378,11 @@ function DeleteJournalDialog({
               <span className="r" aria-hidden="true" />
               <span>
                 <b>{t('journals.deleteAll')}</b>
-                <span className="t">{t('journals.deleteAllText', counts)}</span>
+                <span className="t">
+                  {journal.photoCount > 0
+                    ? t('journals.deleteAllTextMedia', { count: journal.entryCount, items })
+                    : t('journals.deleteAllText', counts)}
+                </span>
               </span>
             </label>
           </div>
@@ -396,11 +413,11 @@ function DeleteJournalDialog({
         </div>
       ) : null}
       <div className="actions" style={{ marginTop: 14 }}>
-        <button
-          type="button"
+        <BusyButton
           className="btn danger block"
           aria-disabled={locked ? true : undefined}
-          disabled={remove.isPending}
+          busy={remove.isPending}
+          busyLabel={t('busy.deleting')}
           onClick={() => {
             if (locked) return
             setFailure(undefined)
@@ -408,7 +425,7 @@ function DeleteJournalDialog({
           }}
         >
           {t(!empty && mode === 'delete' ? 'journals.deleteForGood' : 'journals.deleteSubmit')}
-        </button>
+        </BusyButton>
         <button type="button" className="btn line block" onClick={onCancel}>
           {t('common.cancel')}
         </button>
@@ -459,7 +476,8 @@ function JournalRow({
 export function JournalsSettings() {
   const { t } = useTranslation()
   const wide = useMediaQuery('(min-width: 900px)')
-  const journals = useQuery(journalsQuery).data?.journals ?? []
+  const journalsResult = useQuery(journalsQuery)
+  const journals = journalsResult.data?.journals ?? []
   const [dialog, setDialog] = useState<DialogState>(null)
   const newButton = useRef<HTMLButtonElement>(null)
   const close = () => {
@@ -495,6 +513,9 @@ export function JournalsSettings() {
             <span />
           </div>
         ) : null}
+        <Skeleton when={journalsResult.isPending}>
+          <RowsSkeleton />
+        </Skeleton>
         {journals.map((journal) => (
           <JournalRow
             key={journal.id}

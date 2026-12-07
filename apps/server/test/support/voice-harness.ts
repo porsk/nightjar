@@ -1,5 +1,4 @@
-import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -31,7 +30,10 @@ import {
 import { createTranscriptionService } from '../../src/modules/transcription/service.ts'
 import { createTranscribeHandler } from '../../src/modules/transcription/transcribe-job.ts'
 import type { TranscriberFactory } from '../../src/modules/transcription/transcriber.ts'
+import type { Remux } from '../../src/modules/recordings/remux.ts'
 import { createStorage } from '../../src/storage.ts'
+import { createWordCountBackfillHandler } from '../../src/modules/stats/backfill.ts'
+import { createUploadExpireHandler } from '../../src/modules/uploads/routes.ts'
 import { startWorker } from '../../src/worker.ts'
 import { captureLogs } from './log-capture.ts'
 import { startCloudServer, type CloudServer } from './cloud-server.ts'
@@ -58,26 +60,17 @@ export const resetInstanceSettings = async (database: Database) => {
   await database.db.delete(cloudCopies)
 }
 
-export const wavSeconds = (wav: Buffer) => (wav.length - 44) / 32000
-
-export function multipart(fields: Record<string, string>, file: { data: Buffer; name: string }) {
-  const boundary = `----nightjar${randomUUID()}`
-  const text = Object.entries(fields)
-    .map(
-      ([key, value]) =>
-        `--${boundary}\r\nContent-Disposition: form-data; name="${key}"\r\n\r\n${value}\r\n`,
-    )
-    .join('')
-  const head = `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${file.name}"\r\nContent-Type: audio/mp4\r\n\r\n`
-  return {
-    payload: Buffer.concat([
-      Buffer.from(text + head),
-      file.data,
-      Buffer.from(`\r\n--${boundary}--\r\n`),
-    ]),
-    headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
-  }
+/** Every file under a folder, as paths relative to it. A folder that does not exist has none. */
+export function filesUnder(folder: string): string[] {
+  if (!existsSync(folder)) return []
+  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? filesUnder(join(folder, entry.name)).map((name) => `${entry.name}/${name}`)
+      : [entry.name],
+  )
 }
+
+export const wavSeconds = (wav: Buffer) => (wav.length - 44) / 32000
 
 export async function waitFor<T>(
   check: () => Promise<T | false | undefined> | T | false | undefined,
@@ -111,6 +104,12 @@ export function createVoiceHarness(context: {
     /** Wraps the fake transcriber factory, for tests that make loading a model fail. */
     wrapFactory?: (factory: TranscriberFactory) => TranscriberFactory
     maxUploadBytes?: number
+    /** Size of one upload part. Small by default so tests do not need big files. */
+    uploadPartBytes?: number
+    rateLimitMax?: number
+    remux?: Remux
+    uploadPartIdleTimeoutMs?: number
+    uploadPartsPerAddress?: number
     dataDir?: string
     modelServer?: ModelServer
     now?: Date
@@ -185,7 +184,13 @@ export function createVoiceHarness(context: {
       providers,
       capture,
       maxUploadBytes: options.maxUploadBytes,
+      uploadPartBytes: options.uploadPartBytes ?? 64 * 1024,
+      rateLimitMax: options.rateLimitMax,
+      remux: options.remux,
+      uploadPartIdleTimeoutMs: options.uploadPartIdleTimeoutMs,
+      uploadPartsPerAddress: options.uploadPartsPerAddress,
       queueCloudCleanup: jobs.enqueueCloudCleanup,
+      queueUploadExpire: jobs.enqueueUploadExpire,
       now: () => options.now ?? new Date('2026-11-26T20:30:00Z'),
     })
     test.readiness.markMigrated()
@@ -222,6 +227,9 @@ export function createVoiceHarness(context: {
       metrics: test.metrics,
       transcribe: handler,
       cleanup: createCleanupHandler({ cleaner, logger: test.logger }),
+      expireUpload: createUploadExpireHandler({ database, storage }),
+      audioBackfill: () => Promise.resolve(),
+      wordCountBackfill: createWordCountBackfillHandler({ database, logger: test.logger }),
     })
     await test.app.ready()
     await transcription.resume()
@@ -266,18 +274,46 @@ export function createVoiceHarness(context: {
         ...(payload ? { payload } : {}),
       })
 
-    const upload = (
+    const putPart = (
+      user: { cookie: string },
+      uploadId: string,
+      n: number | string,
+      data: Buffer,
+      headers: Record<string, string> = {},
+    ) =>
+      test.app.inject({
+        method: 'PUT',
+        url: `/api/v1/uploads/${uploadId}/parts/${String(n)}`,
+        headers: { cookie: user.cookie, 'content-type': 'application/octet-stream', ...headers },
+        payload: data,
+      })
+
+    const createUpload = (user: { cookie: string }, body: object) =>
+      call(user, 'POST', '/api/v1/uploads', body)
+
+    /** The whole path of an upload: create, every part, complete. Answers the first refusal, or the complete answer. */
+    const upload = async (
       user: { cookie: string },
       fields: Record<string, string>,
       file: { data: Buffer; name: string } = { data: enWav, name: 'memo.wav' },
     ) => {
-      const { payload, headers } = multipart(fields, file)
-      return test.app.inject({
-        method: 'POST',
-        url: '/api/v1/recordings',
-        headers: { cookie: user.cookie, ...headers },
-        payload,
-      })
+      const created = await createUpload(user, { size: file.data.length, ...fields })
+      if (created.statusCode !== 201) return created
+      const { id, partSize, partCount } = created.json<{
+        id: string
+        partSize: number
+        partCount: number
+      }>()
+      for (let n = 0; n < partCount; n++) {
+        const sent = await putPart(
+          user,
+          id,
+          n,
+          file.data.subarray(n * partSize, (n + 1) * partSize),
+        )
+        if (sent.statusCode !== 204) return sent
+      }
+      return call(user, 'POST', `/api/v1/uploads/${id}/complete`)
     }
 
     const uploadVoice = async (
@@ -324,7 +360,7 @@ export function createVoiceHarness(context: {
       const controller = new AbortController()
       streams.push(controller)
       const response = await fetch(`${base}/api/v1/events`, {
-        headers: { cookie: user.cookie },
+        headers: { cookie: user.cookie, 'accept-encoding': 'br, gzip' },
         signal: controller.signal,
       })
       const seen: LiveEvent[] = []
@@ -356,6 +392,7 @@ export function createVoiceHarness(context: {
         state,
         status: response.status,
         contentType: response.headers.get('content-type'),
+        contentEncoding: response.headers.get('content-encoding'),
       }
     }
 
@@ -364,6 +401,8 @@ export function createVoiceHarness(context: {
       alice,
       bob,
       call,
+      putPart,
+      createUpload,
       upload,
       uploadVoice,
       seedModel,

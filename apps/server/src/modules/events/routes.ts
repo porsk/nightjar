@@ -13,7 +13,7 @@ const maxStreamsPerUser = 5
 export function registerEventRoutes(app: App, { events }: { events: Events }) {
   const open = new Set<ServerResponse>()
 
-  app.get('/api/v1/events', (request, reply) => {
+  app.get('/api/v1/events', { compress: false }, (request, reply) => {
     if (!request.me) throw new AppError(401, 'unauthorized')
     const { id: userId, isAdmin } = request.me
     if (events.streamsOf(userId) >= maxStreamsPerUser) throw new AppError(429, 'too_many_streams')

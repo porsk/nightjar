@@ -1,21 +1,24 @@
 import type { Language } from '@nightjar/shared'
+import type { Journal } from '@nightjar/shared/journals'
 import { searchDebounceMs, searchMinLength, type SearchResult } from '@nightjar/shared/search'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { meQuery, searchQuery } from '../api.ts'
-import { CardJournal, CardStar } from '../components/card-marks.tsx'
+import { CardJournal, CardPhotos, CardStar } from '../components/card-marks.tsx'
 import { ActiveFilters, FilterTools } from '../components/filter-bar.tsx'
 import { ErrorNotice } from '../components/error-notice.tsx'
 import { Icon } from '../components/icon.tsx'
+import { Skeleton, useDelayed } from '../components/loading.tsx'
+import { CardsSkeleton } from '../components/skeletons.tsx'
 import { Snippet } from '../components/snippet.tsx'
 import { shortDate } from '../dates.ts'
 import { activeKinds, useFilters } from '../filters.ts'
 import { formatTime } from '../format.ts'
 import { useJournals } from '../journals.ts'
 
-function ResultCard({ result }: { result: SearchResult }) {
+function ResultCard({ result, journal }: { result: SearchResult; journal: Journal | undefined }) {
   const { t, i18n } = useTranslation()
   const timeZone = useQuery(meQuery).data?.timeZone ?? 'UTC'
   const date = shortDate(result.entryDate, i18n.language)
@@ -28,13 +31,14 @@ function ResultCard({ result }: { result: SearchResult }) {
           {t(result.source === 'transcript' ? 'a11y.icon.voice' : 'a11y.icon.text')}
         </span>
         <span>{`${date}, ${time}`}</span>
-        <CardJournal journalId={result.journalId} />
+        {journal ? <CardJournal journal={journal} /> : null}
         <span className="src">{t(`search.source.${result.source}`)}</span>
         <CardStar isFavourite={result.isFavourite} />
       </span>
       <span className="ex">
         <Snippet html={result.snippet} />
       </span>
+      <CardPhotos count={result.photoCount} firstPhotoId={result.firstPhotoId} />
     </Link>
   )
 }
@@ -61,9 +65,13 @@ export function SearchPage() {
   const narrowed = journals.scope !== undefined || activeKinds(filters.url) > 0
   const results = useQuery({
     ...searchQuery(terms, { journal: journals.scope, filters: filters.api }),
-    enabled: terms !== '' && journals.ready,
+    enabled: terms !== '',
+    // the old answer stays while new words load, so the list does not jump while typing
+    placeholderData: keepPreviousData,
   })
   const showing = searchable && terms !== ''
+  const refining = showing && results.isPlaceholderData
+  const refiningLate = useDelayed(refining)
   const nothing = showing && results.data?.results.length === 0
   const unfiltered = useQuery({ ...searchQuery(terms), enabled: nothing && narrowed })
   const hiddenByFilters = unfiltered.data?.total ?? 0
@@ -89,6 +97,9 @@ export function SearchPage() {
               setText(event.target.value)
             }}
           />
+          {refiningLate ? (
+            <span className="spin sm" role="img" aria-label={t('search.busy')} />
+          ) : null}
           {text ? (
             <button type="button" className="x" aria-label={t('search.clear')} onClick={clear}>
               <Icon name="x" />
@@ -101,16 +112,31 @@ export function SearchPage() {
       </div>
       <ActiveFilters filters={filters} />
       {showing && results.isError ? <ErrorNotice /> : null}
+      <Skeleton when={showing && results.isPending} quiet>
+        <p className="count busy" role="status">
+          <span className="spin sm" aria-hidden="true" />
+          {t('search.searching')}
+        </p>
+        <CardsSkeleton count={2} />
+      </Skeleton>
       {showing && results.data ? (
         results.data.results.length > 0 ? (
-          <>
+          <div className={refiningLate ? 'stale' : undefined}>
             <p className="count" role="status">
               {t('search.count', { count: results.data.total })}
             </p>
             {results.data.results.map((result) => (
-              <ResultCard key={result.entryId} result={result} />
+              <ResultCard
+                key={result.entryId}
+                result={result}
+                journal={
+                  journals.multiple && journals.scope === undefined
+                    ? journals.byId(result.journalId)
+                    : undefined
+                }
+              />
             ))}
-          </>
+          </div>
         ) : narrowed && unfiltered.isPending ? null : narrowed && hiddenByFilters > 0 ? (
           <div className="empty" role="status">
             <Icon name="search" />

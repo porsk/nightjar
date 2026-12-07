@@ -105,7 +105,7 @@ async function api(path: string, init: { method?: string; body?: unknown; cookie
     .getSetCookie()
     .map((value) => value.split(';')[0])
     .join('; ')
-  return { cookie, json: (await response.json()) as unknown }
+  return { cookie, json: (response.status === 204 ? undefined : await response.json()) as unknown }
 }
 
 const signIn = async () =>
@@ -192,10 +192,46 @@ try {
   for (const fixture of fixtures) {
     await api('/api/v1/entries', { method: 'POST', body: fixture, cookie: oldCookie })
   }
+  // a release with the first-login intro starts this account on it; older ones mark it seen in the migration
+  await api('/api/v1/me/intro/seen', { method: 'POST', cookie: oldCookie }).catch(() => undefined)
   const before = await listEntries(oldCookie)
   if (before.length !== fixtures.length) {
     throw new Error(`expected ${String(fixtures.length)} entries, got ${String(before.length)}`)
   }
+  const firstEntry = before[0]?.id
+  if (!firstEntry) throw new Error('no entry to attach a transcript to')
+  docker(
+    'exec',
+    `${run}-db`,
+    'psql',
+    '-U',
+    'nightjar',
+    '-d',
+    'nightjar',
+    '-c',
+    `with r as (
+      insert into recordings (user_id, entry_id, file_path, mime_type, size_bytes, duration_ms, language, status)
+      select user_id, id, 'media/old/recordings/old.webm', 'audio/webm', 5, 4000, 'en', 'done'
+      from entries where id = '${firstEntry}' returning id, user_id)
+    insert into transcripts (user_id, recording_id, model, language, text)
+    select user_id, id, 'fake', 'en', 'An old transcript from before word times' from r`,
+  )
+  // a release that already has the seek-index column made this row seekable by default; the migration did not
+  docker(
+    'exec',
+    `${run}-db`,
+    'psql',
+    '-U',
+    'nightjar',
+    '-d',
+    'nightjar',
+    '-c',
+    `do $$ begin
+      if exists (select 1 from information_schema.columns where table_name = 'recordings' and column_name = 'seekable')
+      then update recordings set seekable = false where file_path = 'media/old/recordings/old.webm';
+      end if;
+    end $$`,
+  )
   docker('rm', '-f', `${run}-old`)
 
   startApp(`${run}-new`, newImage)
@@ -205,7 +241,26 @@ try {
     username: string
     name: string
     theme?: string
+    introSeen?: boolean
+    createdByAdmin?: boolean
   }
+  if (me.introSeen !== true || me.createdByAdmin !== false) {
+    throw new Error(`the intro flags after the upgrade are ${JSON.stringify(me)}`)
+  }
+  const seekable = docker(
+    'exec',
+    `${run}-db`,
+    'psql',
+    '-U',
+    'nightjar',
+    '-d',
+    'nightjar',
+    '-tA',
+    '-c',
+    'select seekable from recordings',
+  )
+  if (seekable !== 'f')
+    throw new Error(`an old webm recording is seekable after the upgrade: ${seekable}`)
   if (me.theme !== 'system') throw new Error(`theme after the upgrade is ${String(me.theme)}`)
   if (me.username !== account.username || me.name !== account.name) {
     throw new Error('the existing account changed by the upgrade')
@@ -245,6 +300,37 @@ try {
       )
     }
   }
+  const recordings = (
+    await api(`/api/v1/entries/${firstEntry}/recordings`, { cookie: upgradedCookie })
+  ).json as { transcript: { text: string; wordTimes: number[] | null } | null }[]
+  const oldTranscript = recordings[0]?.transcript
+  if (
+    recordings.length !== 1 ||
+    oldTranscript?.wordTimes !== null ||
+    oldTranscript.text !== 'An old transcript from before word times'
+  ) {
+    throw new Error(`old transcript after the upgrade is wrong: ${JSON.stringify(recordings)}`)
+  }
+  for (const { id } of after) {
+    const photos = (await api(`/api/v1/entries/${id}/photos`, { cookie: upgradedCookie })).json
+    if (!Array.isArray(photos) || photos.length !== 0) {
+      throw new Error(`entry ${id} has photos after the upgrade`)
+    }
+  }
+  const timeline = (await api('/api/v1/entries', { cookie: upgradedCookie })).json as {
+    items: { photoCount: number; firstPhotoId: string | null }[]
+  }
+  if (timeline.items.some((item) => item.photoCount !== 0 || item.firstPhotoId !== null)) {
+    throw new Error('the timeline shows photos after the upgrade')
+  }
+  const upload = await api('/api/v1/uploads', {
+    method: 'POST',
+    body: { size: 1000, language: 'en', entryId: firstEntry },
+    cookie: upgradedCookie,
+  })
+  const { id: uploadId, status: uploadStatus } = upload.json as { id: string; status: string }
+  if (uploadStatus !== 'receiving') throw new Error('a new upload did not start after the upgrade')
+  await api(`/api/v1/uploads/${uploadId}`, { method: 'DELETE', cookie: upgradedCookie })
   const found = (
     await api('/api/v1/search', { method: 'POST', body: { q: 'zturo' }, cookie: upgradedCookie })
   ).json as { total: number; results: { snippet: string }[] }

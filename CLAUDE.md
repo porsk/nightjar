@@ -30,10 +30,11 @@ Self-hosted, open source voice + text journal. Hungarian and English (recordings
   `it('AC-2: shows the transcript when the job finishes', …)`.
 - **Every plan and spec has a test plan.** Every AC is covered by automated tests (unit, UI, API, e2e).
   The owner won't test by hand, so verify your own work: read failures (screenshots, traces, logs), fix, repeat
-  until green. Done = `pnpm verify` green + docs updated.
-- **Run the full suite once per change.** While building or fixing, run only the tests you touch (one file, one
-  spec, `--grep AC-n`) plus lint/typecheck. Order: build with targeted tests → review → fixes with targeted tests →
-  one full `pnpm verify` at the end. Run it again only if something it found needed a fix.
+  until green. Done = CI green on the PR + docs updated.
+- **Locally, run only related tests. CI runs everything.** Locally run lint, typecheck and only the tests that are
+  (a) new, covering the new functionality, or (b) related to the changed code (one file, one spec, `--grep AC-n`).
+  No full `pnpm verify` and no re-running the whole suite locally: the full suite runs on CI for the PR. Order:
+  build with targeted tests → review → fixes with targeted tests → PR → fix whatever CI finds.
 - **Tests:** Vitest (unit), Vitest + Testcontainers (API on real Postgres), Playwright (real image, fake mic from WAV files).
   Transcription and AI are faked except in nightly tests. Coverage: 90% server/shared, 80% web.
 - **Models:** plan and write specs with Opus. Hand approved specs to Sonnet subagents to implement, then review.
@@ -49,7 +50,7 @@ Self-hosted, open source voice + text journal. Hungarian and English (recordings
 - No hard-coded user-facing text: everything through i18n, every key in both `hu` and `en`.
 - Privacy: never log journal text, transcripts or file names. AI is opt-in and the UI shows when an entry was sent out.
 - Ships as one Docker image on Docker Hub (`porsk/nightjar`). Conventional commits, DCO sign-off.
-- Open a PR only when the branch is verified locally (`pnpm verify` green) and review fixes are in; CI runs on PRs and main only.
+- Open a PR when the targeted tests, lint and typecheck pass and review fixes are in; CI on the PR is the full check (CI runs on PRs and main only).
 - Background waits in scripts or agents always have a timeout; never start duplicate waits.
 - Commits are authored by `porsk` only: no `Co-Authored-By: Claude` trailer, no "Generated with Claude Code" line in PRs.
 
@@ -65,8 +66,9 @@ pnpm format         # Prettier, write
 pnpm format:check   # Prettier, check only
 pnpm test           # unit tests with coverage (all workspaces)
 pnpm test:api       # API tests, Vitest + Testcontainers (needs Docker)
+pnpm test:perf      # perf suite against the Docker image (budgets in spec 023; not part of verify)
 pnpm test:e2e       # Playwright (reports in playwright-report/, traces + screenshots in test-results/)
 pnpm check:acs      # every AC in docs/specs has a test
-pnpm verify         # everything above, run before calling anything done
+pnpm verify         # everything above (CI runs the full suite; locally run only related tests)
 pnpm design:shots   # mockup screenshots into design/alkony/screenshots/ (gitignored); add 011 012 to pick mockups
 ```

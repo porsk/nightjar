@@ -1,10 +1,21 @@
 import { createReadStream } from 'node:fs'
-import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
+import { mkdir, readdir, rename, rm, stat, statfs } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 export const recordingKey = (userId: string, recordingId: string, extension: string) =>
   `media/${userId}/recordings/${recordingId}.${extension}`
+
+export const uploadFolderKey = (userId: string, uploadId: string) =>
+  `media/${userId}/uploads/${uploadId}`
+
+export const uploadPartKey = (userId: string, uploadId: string, n: number) =>
+  `${uploadFolderKey(userId, uploadId)}/${String(n)}`
+
+export const photoKey = (userId: string, photoId: string) => `media/${userId}/photos/${photoId}.jpg`
+
+export const photoThumbKey = (userId: string, photoId: string) =>
+  `media/${userId}/photos/${photoId}.thumb.webp`
 
 export const modelKey = (modelId: string) => `models/${modelId}`
 
@@ -28,11 +39,27 @@ export function createStorage(dataDir: string) {
     },
 
     /** A path for work in progress, inside the data folder so it can be moved into place afterwards. */
-    tempFile: async (extension: string) => {
+    tempFile: async (extension: string, prefix = '') => {
       const folder = join(root, 'tmp')
       await mkdir(folder, { recursive: true })
-      const path = join(folder, `${randomUUID()}.${extension}`)
+      const path = join(folder, `${prefix}${randomUUID()}.${extension}`)
       return { path, remove: () => rm(path, { force: true }) }
+    },
+
+    /** Deletes the temp files whose names start with the prefix, like what a crashed remux left behind. */
+    removeTempWithPrefix: async (prefix: string) => {
+      const folder = join(root, 'tmp')
+      let names: string[] = []
+      try {
+        names = await readdir(folder)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      }
+      await Promise.all(
+        names
+          .filter((name) => name.startsWith(prefix))
+          .map((name) => rm(join(folder, name), { force: true })),
+      )
     },
 
     /** An empty folder for work in progress that makes several files. */
@@ -62,6 +89,13 @@ export function createStorage(dataDir: string) {
     read: (key: string, range?: { start: number; end: number }) =>
       createReadStream(locate(key), range),
 
+    /** Bytes the data folder's disk has left for this process. */
+    freeBytes: async () => {
+      await mkdir(root, { recursive: true })
+      const { bavail, bsize } = await statfs(root)
+      return bavail * bsize
+    },
+
     /** For programs that need a real path, like ffmpeg. */
     localPath: locate,
 
@@ -75,6 +109,17 @@ export function createStorage(dataDir: string) {
       try {
         const found = await readdir(locate(key), { withFileTypes: true })
         return found.filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+        throw error
+      }
+    },
+
+    /** Names of the files directly inside a folder. A folder that does not exist has none. */
+    files: async (key: string) => {
+      try {
+        const found = await readdir(locate(key), { withFileTypes: true })
+        return found.filter((entry) => entry.isFile()).map((entry) => entry.name)
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
         throw error

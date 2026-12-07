@@ -34,6 +34,7 @@ const toAdminUser = (row: UserRow): AdminUser =>
     username: row.username,
     isAdmin: row.isAdmin,
     createdAt: row.createdAt.toISOString(),
+    lastSignInAt: row.lastSignInAt?.toISOString() ?? null,
   })
 
 const isUniqueViolation = (error: unknown) => {
@@ -123,6 +124,7 @@ export function registerUserRoutes(
             entryLanguage: 'en',
             timeZone: caller.timeZone,
             theme: 'system',
+            createdByAdmin: true,
           })
           .returning()
         if (!row) throw new Error('user was not created')

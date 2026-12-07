@@ -1,10 +1,12 @@
 import { buildApp } from '../../src/app.ts'
 import { createDatabase, type Database } from '../../src/database.ts'
+import type { UploadExpireJobData } from '../../src/jobs.ts'
 import { createLogger } from '../../src/logger.ts'
 import { createMetrics } from '../../src/metrics.ts'
 import type { Auth } from '../../src/modules/auth/auth.ts'
 import { createReadiness } from '../../src/readiness.ts'
 import type { Events } from '../../src/events.ts'
+import type { Remux } from '../../src/modules/recordings/remux.ts'
 import type { CloudProvider } from '../../src/modules/transcription/cloud/provider.ts'
 import type { TranscriptionService } from '../../src/modules/transcription/service.ts'
 import { createStorage, type Storage } from '../../src/storage.ts'
@@ -62,12 +64,17 @@ export async function buildTestApp(
     transcription?: TranscriptionService
     providers?: CloudProvider[]
     maxUploadBytes?: number
+    uploadPartBytes?: number
+    uploadPartIdleTimeoutMs?: number
+    uploadPartsPerAddress?: number
+    queueUploadExpire?: (data: UploadExpireJobData, startAfter: Date) => Promise<void>
     capture?: LogCapture
     now?: () => Date
     auth?: Auth
     trustProxy?: number
     rateLimitMax?: number
     queueCloudCleanup?: () => Promise<void>
+    remux?: Remux
   } = {},
 ) {
   const capture = options.capture ?? captureLogs()
@@ -85,6 +92,10 @@ export async function buildTestApp(
     transcription: options.transcription ?? inertTranscription,
     providers: options.providers ?? [],
     maxUploadBytes: options.maxUploadBytes,
+    uploadPartBytes: options.uploadPartBytes,
+    uploadPartIdleTimeoutMs: options.uploadPartIdleTimeoutMs,
+    uploadPartsPerAddress: options.uploadPartsPerAddress,
+    queueUploadExpire: options.queueUploadExpire,
     now: options.now,
     getAuth: () => {
       if (!options.auth) throw new Error('this test app has no auth')
@@ -93,6 +104,7 @@ export async function buildTestApp(
     trustProxy: options.trustProxy,
     rateLimitMax: options.rateLimitMax,
     queueCloudCleanup: options.queueCloudCleanup,
+    remux: options.remux,
     webDir: options.webDir,
   })
   return { app, capture, readiness, metrics, logger }

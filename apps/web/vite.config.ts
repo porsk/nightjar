@@ -26,6 +26,21 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              // changes only when one of these packages is updated, so browsers keep it between releases
+              name: 'vendor',
+              test: /node_modules\/(?:react|react-dom|scheduler|react-router|@tanstack|i18next|react-i18next)\//,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: { proxy },
   preview: { proxy },
 })

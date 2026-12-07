@@ -1,14 +1,24 @@
 import { useState } from 'react'
+import { BusyButton } from './busy-button.tsx'
 import { useTranslation } from 'react-i18next'
+import { entryDeleteText } from '../delete-text.ts'
 import { Dialog } from './dialog.tsx'
 import { Icon } from './icon.tsx'
 
 interface DeleteDialogProps {
   onConfirm: () => Promise<void>
   onCancel: () => void
+  /** What goes with the entry, so the text can name it. */
+  recordings?: number
+  photos?: number
 }
 
-export function DeleteDialog({ onConfirm, onCancel }: DeleteDialogProps) {
+export function DeleteDialog({
+  onConfirm,
+  onCancel,
+  recordings = 0,
+  photos = 0,
+}: DeleteDialogProps) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -26,7 +36,7 @@ export function DeleteDialog({ onConfirm, onCancel }: DeleteDialogProps) {
 
   return (
     <Dialog role="alertdialog" title={t('deleteDialog.title')} onClose={onCancel}>
-      <p>{t('deleteDialog.text')}</p>
+      <p>{entryDeleteText(t, recordings, photos)}</p>
       {failed ? (
         <div className="alert" role="alert">
           <Icon name="alert" />
@@ -34,14 +44,14 @@ export function DeleteDialog({ onConfirm, onCancel }: DeleteDialogProps) {
         </div>
       ) : null}
       <div className="actions">
-        <button
-          type="button"
+        <BusyButton
           className="btn danger block"
-          disabled={busy}
+          busy={busy}
+          busyLabel={t('busy.deleting')}
           onClick={() => void confirm()}
         >
           {t('entry.delete')}
-        </button>
+        </BusyButton>
         <button type="button" className="btn line block" data-autofocus onClick={onCancel}>
           {t('common.cancel')}
         </button>

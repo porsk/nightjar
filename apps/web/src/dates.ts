@@ -1,3 +1,4 @@
+import { dateFormat } from './intl.ts'
 import type { Language } from '@nightjar/shared'
 import type { TFunction } from 'i18next'
 import { formatDate } from './format.ts'
@@ -12,7 +13,7 @@ export const addDays = (day: string, amount: number) => {
 }
 
 const format = (day: string, language: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat(language, { ...options, timeZone: 'UTC' }).format(parseDay(day))
+  dateFormat(language, { ...options, timeZone: 'UTC' }).format(parseDay(day))
 
 /** "Nov 26, 2026" or "2026. nov. 26." */
 export const shortDate = (day: string, language: string) =>
@@ -66,7 +67,7 @@ export function dayHeading(day: string, today: string, language: string, t: TFun
 }
 
 export const clockTime = (moment: Date, timeZone: string, language: string) =>
-  new Intl.DateTimeFormat(language, {
+  dateFormat(language, {
     timeZone,
     hour: '2-digit',
     minute: '2-digit',
