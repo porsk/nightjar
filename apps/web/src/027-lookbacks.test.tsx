@@ -127,7 +127,8 @@ describe('027-lookbacks: Ma', () => {
     expect(two).toHaveTextContent('Két éve· 2024. nov. 26., kedd')
     expect(two).toHaveTextContent('Nagyszerű')
     expect(region).not.toHaveTextContent('további bejegyzés')
-    expect(region).not.toHaveTextContent('Személyes')
+    expect(region).not.toHaveTextContent('Personal')
+    expect(region).not.toHaveTextContent('Dreams')
     expect(within(month).getByRole('link', { name: /Egy hónapja/ })).toHaveAttribute(
       'href',
       '/entries/e1',

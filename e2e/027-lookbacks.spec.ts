@@ -242,7 +242,7 @@ test.describe('027-lookbacks: the date', () => {
     page,
   }) => {
     await createAccount('en')
-    const gone = await seedTimelineEntry({
+    await seedTimelineEntry({
       bodyMd: 'Tickets bought',
       entryDate: '2025-11-26',
       createdAt: '2025-11-26T20:05:00Z',
@@ -258,7 +258,13 @@ test.describe('027-lookbacks: the date', () => {
     await page.goto('/')
     await expect(lookbacks(page)).toContainText('Tickets bought')
 
-    await page.goto(`/entries/${gone}/edit`)
+    await lookbacks(page)
+      .getByRole('article')
+      .filter({ hasText: 'Tickets bought' })
+      .getByRole('link')
+      .first()
+      .click()
+    await page.getByRole('link', { name: 'Edit' }).click()
     await page.getByRole('button', { name: 'Delete entry' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
     await expect(page).toHaveURL(/\/$/)

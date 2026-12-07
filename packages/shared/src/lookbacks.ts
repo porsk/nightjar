@@ -13,7 +13,6 @@ export const lookbackSchema = z.strictObject({
 export type Lookback = z.infer<typeof lookbackSchema>
 
 export const lookbacksResponseSchema = z.strictObject({ lookbacks: z.array(lookbackSchema) })
-export type LookbacksResponse = z.infer<typeof lookbacksResponseSchema>
 
 export const lookbacksQuerySchema = z.strictObject({
   date: entryDateSchema,

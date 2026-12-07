@@ -46,7 +46,10 @@ async function seedLbA(dreams: string) {
 
 /** The real look-backs route, held back, cut down to one card, or failing. */
 async function routeLookbacks(page: Page) {
-  const state = { mode: 'real' as Mode }
+  const state = { mode: 'real' as Mode, release: () => {} }
+  const held = new Promise<void>((resolve) => {
+    state.release = resolve
+  })
   await page.route('**/api/v1/lookbacks?**', async (route) => {
     if (state.mode === 'failing') {
       await route.fulfill({
@@ -55,7 +58,7 @@ async function routeLookbacks(page: Page) {
       })
       return
     }
-    if (state.mode === 'slow') await new Promise((resolve) => setTimeout(resolve, 3000))
+    if (state.mode === 'slow') await held
     const response = await route.fetch()
     const body = (await response.json()) as { lookbacks: unknown[] }
     await route.fulfill({
@@ -172,6 +175,9 @@ test.describe('027-lookbacks: the screens are accessible and fit the screen', ()
         const one = await box(cards.nth(0))
         const rowBox = await box(region.locator('.lbrow'))
         expect(one.width).toBeGreaterThan(rowBox.width - 44)
+        expect(
+          await region.locator('.lbrow').evaluate((row) => row.scrollWidth === row.clientWidth),
+        ).toBe(true)
         await checkScreen(page, testInfo, 'lookbacks one', tag)
 
         server.mode = 'slow'
@@ -179,6 +185,7 @@ test.describe('027-lookbacks: the screens are accessible and fit the screen', ()
         await expect(page.locator('.lbs.skel')).toBeVisible()
         await expect(page.locator('.lbs.skel .lb')).toHaveCount(2)
         await checkScreen(page, testInfo, 'lookbacks loading', tag)
+        server.release()
 
         server.mode = 'failing'
         await page.goto('/')
@@ -200,6 +207,13 @@ test.describe('027-lookbacks: the screens are accessible and fit the screen', ()
         await expect(
           page.getByRole('switch', { name: hu ? 'Visszatekintések' : 'Look-backs' }),
         ).toBeChecked()
+        if (!hu) {
+          await expect(
+            page.getByText(
+              'Old entries from this same day: a month ago, a year ago, two years ago…',
+            ),
+          ).toBeVisible()
+        }
         await checkScreen(page, testInfo, 'lookbacks setting', tag)
       })
     })
