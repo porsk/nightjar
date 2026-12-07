@@ -42,6 +42,7 @@ export function useLiveUpdates() {
       void queryClient.invalidateQueries({ queryKey: ['entries', entryId] })
       void queryClient.invalidateQueries({ queryKey: ['timeline', 'day'] })
       void queryClient.invalidateQueries({ queryKey: ['timeline', 'calendar'] })
+      void queryClient.invalidateQueries({ queryKey: ['timeline', 'lookbacks'] })
       eachList((queryKey) => refreshAfterEntryChange(queryClient, queryKey, entryId))
     }
 

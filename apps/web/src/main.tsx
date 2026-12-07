@@ -8,6 +8,7 @@ import { firstLanguageLoaded } from './i18n/index.ts'
 import './styles.css'
 import './voice.css'
 import './photos.css'
+import './lookbacks.css'
 import { App } from './app.tsx'
 import { chunkIsGone, reloadOnceOnPreloadError } from './preload-error.ts'
 

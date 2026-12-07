@@ -1,6 +1,6 @@
 # 027 Look-backs
 
-Status: approved
+Status: done
 Milestone: 0.8
 
 ## Why

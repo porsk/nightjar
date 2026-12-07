@@ -162,6 +162,16 @@ export const en: typeof hu = {
   auth: {
     logout: 'Sign out',
   },
+  lookbacks: {
+    title: 'On this day',
+    monthAgo: 'A month ago',
+    yearAgo: 'A year ago',
+    twoYearsAgo: 'Two years ago',
+    yearsAgo: '{{count}} years ago',
+    more: '+{{count}} more from that day',
+    error: "Couldn't load your memories right now.",
+    retry: 'Retry',
+  },
   home: {
     write: "I'd rather write",
     record: 'Start recording',
@@ -523,6 +533,9 @@ export const en: typeof hu = {
     auto: 'Automatic',
     timeZone: 'Time zone',
     saveFailed: "Couldn't save the setting.",
+    homePage: 'Today page',
+    lookbacks: 'Look-backs',
+    lookbacksHint: 'Old entries from this same day: a month ago, a year ago, two years ago…',
     transcription: 'Transcription',
     transcriptionHint:
       'Turns recordings into text on your own server. Needs a one-time download of about {{size}}.',

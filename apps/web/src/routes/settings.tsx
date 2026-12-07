@@ -176,6 +176,27 @@ function GeneralSettings({ me }: { me: Me }) {
         </div>
         {me.isAdmin ? null : <TranscriptionInfo />}
       </div>
+      <h2 className="sec">{t('settings.homePage')}</h2>
+      <div className="group">
+        <div className="srow">
+          <div className="trow">
+            <div>
+              <b id="lookbacks-label">{t('settings.lookbacks')}</b>
+              <p>{t('settings.lookbacksHint')}</p>
+            </div>
+            <button
+              type="button"
+              className="toggle"
+              role="switch"
+              aria-checked={me.lookbacks}
+              aria-labelledby="lookbacks-label"
+              onClick={() => {
+                save.mutate({ lookbacks: !me.lookbacks })
+              }}
+            />
+          </div>
+        </div>
+      </div>
       <h2 className="sec">{t('settings.help.title')}</h2>
       <div className="group">
         <Link to="/intro" className="srow help-row">

@@ -34,6 +34,7 @@ export default defineConfig({
         'src/modules/uploads/routes.ts',
         'src/modules/search/routes.ts',
         'src/modules/calendar/routes.ts',
+        'src/modules/lookbacks/routes.ts',
         'src/modules/photos/routes.ts',
         'src/modules/photos/summary.ts',
         'src/modules/users/routes.ts',

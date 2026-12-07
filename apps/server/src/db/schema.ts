@@ -50,6 +50,7 @@ export const users = pgTable(
     introSeenAt: timestamp('intro_seen_at', { withTimezone: true }),
     /** True for accounts an admin made in Settings. */
     createdByAdmin: boolean('created_by_admin').notNull().default(false),
+    lookbacksEnabled: boolean('lookbacks_enabled').notNull().default(true),
     /** Set by a successful sign-in. Null when none is known. */
     lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true }),
     createdAt: createdAt(),

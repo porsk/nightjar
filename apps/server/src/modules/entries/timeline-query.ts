@@ -2,13 +2,13 @@ import type { EntryFilters, TimelineItem, TimelinePage } from '@nightjar/shared'
 import { and, asc, count, desc, eq, gt, inArray, lt, lte, or, sql, type SQL } from 'drizzle-orm'
 import type { Database } from '../../database.ts'
 import { entries, recordings, transcripts } from '../../db/schema.ts'
-import { noPhotos, photosOf } from '../photos/summary.ts'
+import { noPhotos, photosOf, type PhotoSummary } from '../photos/summary.ts'
 import { filterConditions, hasFilters } from './filters.ts'
 import { badgeFor, buildExcerpt, encodeCursor, type TimelinePosition } from './timeline.ts'
 
 const transcriptPreviewLength = 400
 const maxEntriesPerDay = 1000
-const bodyPreviewLength = 2000
+export const bodyPreviewLength = 2000
 
 type Db = Database['db']
 
@@ -18,7 +18,7 @@ interface Recordings {
   firstTranscript: string | null
 }
 
-async function recordingsOf(db: Db, userId: string, entryIds: string[]) {
+export async function recordingsOf(db: Db, userId: string, entryIds: string[]) {
   const byEntry = new Map<string, Recordings>()
   if (entryIds.length === 0) return byEntry
   const rows = await db
@@ -46,6 +46,37 @@ async function recordingsOf(db: Db, userId: string, entryIds: string[]) {
     byEntry.set(row.entryId, entry)
   }
   return byEntry
+}
+
+export interface ItemRow {
+  id: string
+  entryDate: string
+  createdAt: Date
+  mood: number | null
+  journalId: string
+  isFavourite: boolean
+  bodyMd: string
+}
+
+/** The timeline item of one entry row, from its recordings and photos. */
+export function toTimelineItem(
+  row: ItemRow,
+  own: Recordings | undefined,
+  photoSummary: PhotoSummary | undefined,
+): TimelineItem {
+  return {
+    id: row.id,
+    entryDate: row.entryDate,
+    createdAt: row.createdAt.toISOString(),
+    excerpt: buildExcerpt(row.bodyMd, own?.firstTranscript ?? null),
+    hasRecordings: own !== undefined,
+    totalDurationMs: own?.totalDurationMs ?? 0,
+    badge: badgeFor(own?.statuses ?? []),
+    mood: row.mood,
+    journalId: row.journalId,
+    isFavourite: row.isFavourite,
+    ...(photoSummary ?? noPhotos),
+  }
 }
 
 const newestFirst = [desc(entries.entryDate), desc(entries.createdAt), asc(entries.id)]
@@ -121,22 +152,9 @@ export async function listEntries(
   const pageIds = pageRows.map((row) => row.id)
   const details = await recordingsOf(db, userId, pageIds)
   const photoSummaries = await photosOf(database, userId, pageIds)
-  const items = pageRows.map((row): TimelineItem => {
-    const own = details.get(row.id)
-    return {
-      id: row.id,
-      entryDate: row.entryDate,
-      createdAt: row.createdAt.toISOString(),
-      excerpt: buildExcerpt(row.bodyMd, own?.firstTranscript ?? null),
-      hasRecordings: own !== undefined,
-      totalDurationMs: own?.totalDurationMs ?? 0,
-      badge: badgeFor(own?.statuses ?? []),
-      mood: row.mood,
-      journalId: row.journalId,
-      isFavourite: row.isFavourite,
-      ...(photoSummaries.get(row.id) ?? noPhotos),
-    }
-  })
+  const items = pageRows.map((row) =>
+    toTimelineItem(row, details.get(row.id), photoSummaries.get(row.id)),
+  )
   const total = hasFilters(query.filters ?? {})
     ? ((await countStatement(database, userId, query))[0]?.total ?? 0)
     : null

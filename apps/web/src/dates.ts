@@ -90,10 +90,20 @@ export function rangeLabel(
   today: string,
   language: string,
 ) {
+  if (range.from && range.from === range.to) return chipDay(range.from, today, language)
   const from = range.from ? chipDay(range.from, today, language) : ''
   const to = range.to ? chipDay(range.to, today, language) : ''
   return [from, '–', to].filter(Boolean).join(' ')
 }
+
+/** "2026. okt. 26., hétfő" or "Mon, Oct 26, 2026". */
+export const lookbackDate = (day: string, language: string) =>
+  format(day, language, {
+    weekday: language === 'hu' ? 'long' : 'short',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  })
 
 /** "2026. 11. 23." for the date fields. */
 export const fieldDay = (day: string, language: string) =>
