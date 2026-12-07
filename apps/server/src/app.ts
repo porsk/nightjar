@@ -19,6 +19,7 @@ import type { Remux } from './modules/recordings/remux.ts'
 import { registerAuthRoutes } from './modules/auth/routes.ts'
 import { registerSettingsRoutes } from './modules/settings/routes.ts'
 import { registerEntryRoutes } from './modules/entries/routes.ts'
+import { registerLookbackRoutes } from './modules/lookbacks/routes.ts'
 import { registerEventRoutes } from './modules/events/routes.ts'
 import { registerRecordingRoutes } from './modules/recordings/routes.ts'
 import { registerUploadRoutes } from './modules/uploads/routes.ts'
@@ -166,6 +167,7 @@ export async function buildApp({
   registerAuthRoutes(app, { database, getAuth, transcription, events, now: clock })
   registerSettingsRoutes(app, { database })
   registerEntryRoutes(app, { database, storage, now: clock })
+  registerLookbackRoutes(app, { database })
   registerRecordingRoutes(app, {
     database,
     storage,

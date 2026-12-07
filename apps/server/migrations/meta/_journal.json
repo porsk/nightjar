@@ -155,6 +155,13 @@
       "when": 1796586314756,
       "tag": "0021_user_stats",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796640852482,
+      "tag": "0022_user_lookbacks",
+      "breakpoints": true
     }
   ]
 }

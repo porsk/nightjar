@@ -19,14 +19,19 @@ export function registerSettingsRoutes(app: App, { database }: { database: Datab
     if (!me) throw new AppError(401, 'unauthorized')
     const parsed = settingsPatchSchema.safeParse(request.body)
     if (!parsed.success) throw new AppError(400, 'invalid_request')
-    const { timeZone } = parsed.data
+    const { lookbacks, ...patch } = parsed.data
+    const { timeZone } = patch
     if (timeZone !== undefined && !isTimeZone(timeZone)) {
       throw new AppError(400, 'invalid_time_zone')
     }
     if (parsed.data.currentJournalId) {
       await ownedJournal(db, me.id, parsed.data.currentJournalId)
     }
-    const [updated] = await db.update(users).set(parsed.data).where(eq(users.id, me.id)).returning()
+    const [updated] = await db
+      .update(users)
+      .set({ ...patch, ...(lookbacks === undefined ? {} : { lookbacksEnabled: lookbacks }) })
+      .where(eq(users.id, me.id))
+      .returning()
     if (!updated) throw new AppError(401, 'unauthorized')
     return toMe(updated)
   })
