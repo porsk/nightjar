@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.0](https://github.com/porsk/nightjar/compare/nightjar-v0.7.4...nightjar-v0.8.0) (2026-12-07)
+
+
+### Features
+
+* **calendar:** month calendar and gentle stats on Idővonal ([#93](https://github.com/porsk/nightjar/issues/93)) ([b6f70fe](https://github.com/porsk/nightjar/commit/b6f70feb91ccbce73b78ac586ea7346a3ce9e21a))
+* **lookbacks:** on this day on Ma ([#92](https://github.com/porsk/nightjar/issues/92)) ([4518520](https://github.com/porsk/nightjar/commit/4518520bd6b01cc4b189bd0d98f091bbdc210b54))
+* **prompts:** the daily question as Ma's greeting ([#96](https://github.com/porsk/nightjar/issues/96)) ([892303d](https://github.com/porsk/nightjar/commit/892303d944e146da5e29634092a2bb8ded10b4e0))
+* **whats-new:** notes after an update, Névjegy tab and the new version bar ([#95](https://github.com/porsk/nightjar/issues/95)) ([b720ef9](https://github.com/porsk/nightjar/commit/b720ef9ff3e04751393c611995f25317a3e56675))
+
 ## [0.7.4](https://github.com/porsk/nightjar/compare/nightjar-v0.7.3...nightjar-v0.7.4) (2026-12-06)
 
 
