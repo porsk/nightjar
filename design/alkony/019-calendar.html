@@ -708,10 +708,134 @@ svg.fc.tint .mo{stroke:var(--mc)}
 .note2{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-size:14px;color:var(--muted)}
 .note2 svg{width:18px;height:18px;margin-top:1px;flex:none}
 
-﻿
+
+/* ---------- 022: the background glow ("sky" layer) ---------- */
+/* phone frame = one real viewport: fixed height, the page scrolls inside it, tab bar stays at the bottom */
+.frame.m{height:844px;min-height:0}
+.frame>.status{position:absolute;top:0;left:0;right:0;z-index:3}
+.frame.scrolled>.status{background:var(--bg)}
+.m .scroll{overflow:auto;scrollbar-width:none;padding-top:44px;isolation:isolate}
+.m .scroll::-webkit-scrollbar{display:none}
+.frame::before{content:none}
+.sky{position:absolute;pointer-events:none}
+.frame>.sky{inset:0;z-index:0}
+.m.has-tabs>.sky{bottom:79px}
+.scroll>.sky{left:0;right:0;top:0;z-index:-1}
+.frame>.scroll,.frame>.tabs,.frame>.side,.frame>.main{z-index:1}
+.sky{--wash:radial-gradient(470px 340px at 50% 0%,var(--bg2) 0%,transparent 70%);
+  --fade:var(--glow) 0%,color-mix(in srgb,var(--glow) 82%,transparent) 16%,color-mix(in srgb,var(--glow) 58%,transparent) 34%,color-mix(in srgb,var(--glow) 33%,transparent) 54%,color-mix(in srgb,var(--glow) 13%,transparent) 74%,color-mix(in srgb,var(--glow) 3%,transparent) 89%,transparent 100%}
+
+/* desktop: the same as today in every variant (A only swaps absolute for fixed, the picture is the same) */
+.d>.sky{opacity:.6;background:radial-gradient(90% 60% at 60% 0%,var(--bg2) 0%,transparent 100%),radial-gradient(50% 45% at 60% 100%,var(--glow) 0%,transparent 100%)}
+
+/* today: a 380px box with the glow centred on its bottom edge, so the lower half is cut off */
+.v-now.m .sky{height:380px;opacity:.7;background:radial-gradient(120% 90% at 50% 0%,var(--bg2) 0%,transparent 70%),radial-gradient(60% 40% at 50% 100%,var(--glow) 0%,transparent 100%)}
+
+/* A: horizon. Fixed to the viewport, the sun sits on the tab bar like on desktop */
+.v-a.m>.sky{opacity:.7;background:var(--wash),radial-gradient(120% 44% at 50% 100%,var(--fade))}
+
+/* B: soft and free. Same spot behind the record button, scrolls with the page, fades out on every side */
+.v-b.m .sky{height:700px;opacity:.7;background:var(--wash),radial-gradient(240px 250px at 50% 310px,var(--fade))}
+
+/* C: dusk haze. Fixed, no sun at all: an even band of light along the bottom edge */
+.v-c.m>.sky{opacity:.7;background:var(--wash),linear-gradient(to top,color-mix(in srgb,var(--glow) 62%,transparent) 0%,color-mix(in srgb,var(--glow) 34%,transparent) 16%,color-mix(in srgb,var(--glow) 14%,transparent) 32%,color-mix(in srgb,var(--glow) 4%,transparent) 44%,transparent 54%)}
+.m .hint.today-empty{margin-top:4px}
+
+/* ---------- 025 / 026: Android phone frame (the owner's phone), fixed tab bar, loading, viewer ---------- */
+.frame.android{border-radius:28px}
+.android>.status{height:28px;padding:0 22px;font-size:13px}
+.android .scroll{padding-top:28px}
+.android .status .sic{display:inline-flex;gap:6px;align-items:center;letter-spacing:.04em}
+.sysnav{flex:none;height:20px;display:grid;place-items:center;background:var(--bg);position:relative;z-index:2}
+.sysnav i{display:block;width:108px;height:4px;border-radius:2px;background:var(--text);opacity:.5}
+.sysnav.on-tabs{background:var(--surface)}
+.android.has-tabs>.sky{bottom:var(--tb)}
+.android>.sky{bottom:20px}
+.tb-now{--tb:99px}
+.tb-fix,.tb-pa,.tb-pb{--tb:84px}
+
+/* tab bar today: 79px tall, 22px padding under the labels, the browser's own tap highlight */
+.tabs a{position:relative}
+.tb-now .tabs a.pressed::before{content:"";position:absolute;inset:0;background:rgba(66,133,244,.32);border-radius:2px}
+/* tab bar fixed: no fixed height, safe-area padding, each tab fills its cell */
+.tb-fix .tabs,.tb-pa .tabs,.tb-pb .tabs{padding:4px 6px;gap:2px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.tb-fix .tabs a,.tb-pa .tabs a,.tb-pb .tabs a{flex:1;min-width:0;min-height:56px;border-radius:16px}
+/* pressed A: the whole cell lights up warm */
+.tb-fix .tabs a.pressed,.tb-pa .tabs a.pressed{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--text)}
+.tb-fix .tabs a.pressed svg,.tb-pa .tabs a.pressed svg{transform:scale(.92)}
+/* pressed B: a pill behind the icon only */
+.tabs .pl2{display:grid;place-items:center;width:58px;height:30px;border-radius:15px}
+.tb-pb .tabs a.pressed .pl2{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.tb-pb .tabs a.pressed{color:var(--text)}
+.tapnote{position:absolute;z-index:6;left:12px;right:12px;font:600 12px/1.3 system-ui;color:#fff;background:#000c;border-radius:10px;padding:6px 10px;pointer-events:none}
+.tapnote b{color:#ffd27a}
+
+/* the page title when the brand row is gone */
+.title.top{margin-top:18px}
+.title.st.top{margin-top:18px}
+.ruler{position:absolute;left:0;right:0;z-index:5;border-top:1.5px dashed #ff6b9a;pointer-events:none}
+.ruler span{position:absolute;right:8px;top:-20px;font:700 11px system-ui;color:#fff;background:#ff6b9a;border-radius:6px;padding:1px 6px}
+
+/* Ma spacing fixed: room for the 26px ring around the record button */
+.rec-wrap.fix{margin:46px 0 34px}
+.rec-wrap.fix .rec-label{margin-top:40px}
+.sec.fix{margin-top:28px}
+
+/* skeletons: quiet bars in the card colours, a slow shimmer, none with reduced motion */
+.skl{display:block;max-width:100%;border-radius:7px;margin:0 0 10px;background:linear-gradient(90deg,var(--surface2) 0%,color-mix(in srgb,var(--line) 75%,var(--surface2)) 50%,var(--surface2) 100%);background-size:200% 100%;animation:sh 2.4s ease-in-out infinite}
+.card.skc{pointer-events:none}
+.card.skc .skl:last-child{margin-bottom:4px}
+.skday{margin:18px 0 12px}
+.skwrap>.skday:first-child{margin-top:4px}
+.sktext{margin-top:20px}
+.sktext .skl{margin-bottom:14px}
+.mt8{margin-top:8px}.mt12{margin-top:14px}
+.rcard.skr .player{margin-bottom:6px}
+.plsk{width:44px;height:44px;border-radius:50%;background:var(--surface2);flex:none}
+.rcard.skr .track{background:var(--surface2)}
+.pillsk{border-radius:22px!important;margin-top:6px}
+.read .skl,.page .skl{max-width:640px}
+@media (prefers-reduced-motion:reduce){.skl{animation:none}}
+
+/* inline spinner: a thin ring in the text colour */
+.spin{display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid color-mix(in srgb,currentColor 25%,transparent);border-top-color:currentColor;animation:rot .9s linear infinite;flex:none}
+.spin.sm{width:16px;height:16px;border-width:2px}
+@keyframes rot{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+.btn[aria-busy="true"]{cursor:progress;opacity:1}
+.count.busy{display:flex;align-items:center;gap:10px}
+.sbox .inp .spin{color:var(--muted)}
+.stale{opacity:.5;transition:opacity .2s}
+.start{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;height:100%;min-height:700px;color:var(--muted)}
+.start svg{width:56px;height:56px;color:var(--accent-text);opacity:.85}
+.start .brand{font-size:24px;color:var(--text);opacity:.8}
+
+/* photo viewer */
+.viewer{position:absolute;inset:0;z-index:7;background:#0b0a16;color:#f0ecfa;display:flex;flex-direction:column}
+.m .viewer{padding-top:28px;padding-bottom:20px}
+.viewer .vbar{display:flex;align-items:center;gap:8px;padding:8px 12px;position:relative;z-index:2;background:#0b0a16}
+.viewer .vbar .cnt2{flex:1;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.viewer .vbar .btn.line{border-color:#ffffff40;color:#f0ecfa}
+.viewer .icbtn{color:#f0ecfa}
+.viewer .icbtn.del{color:#ff8a8a}
+.viewer .stagev{flex:1;min-height:0;position:relative;display:grid;place-items:center}
+.viewer.bug .stagev{place-items:start center}
+.viewer.fit .stagev{grid-template:minmax(0,1fr)/minmax(0,1fr);overflow:hidden}
+.viewer .pic{aspect-ratio:3/4;background-size:cover;background-position:center}
+.viewer.bug .pic{width:100%}
+.viewer.fit .pic{height:100%;max-width:100%}
+.m .viewer .pic{width:100%;height:auto}
+.viewer .nav2{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:#ffffff26;color:#f0ecfa;display:grid;place-items:center;z-index:1}
+.viewer .nav2.l{left:16px}.viewer .nav2.r{right:16px}
+.m .viewer .nav2{display:none}
+.viewer .vfoot{margin:0;padding:8px;text-align:center;font-size:13px;color:#cfc9ea;position:relative;z-index:1}
+.viewer .dots{display:flex;justify-content:center;gap:6px;padding:0 0 14px}
+.viewer .dots i{width:7px;height:7px;border-radius:50%;background:#ffffff55}
+.viewer .dots i.on{background:#f0ecfa}
+.d .viewer .dots{display:none}
+.viewer .cut{position:absolute;left:50%;transform:translateX(-50%);z-index:3;font:700 12px system-ui;color:#fff;background:#d12f5f;border-radius:8px;padding:3px 9px;white-space:nowrap}
+
 /* ---------- 0.8: reflect (calendar, stats, look-backs, prompts) ---------- */
-.tabs.five{justify-content:space-between;padding-left:4px;padding-right:4px}
-.tabs.five a{min-width:0;flex:1;font-size:11.5px}
 .col.wide{max-width:1040px}
 
 /* view switch on Idővonal */
@@ -752,12 +876,6 @@ svg.fc.tint .mo{stroke:var(--mc)}
 .dc.tdy .n{box-shadow:inset 0 0 0 1.5px var(--field)}
 .dc[aria-pressed="true"]{background:var(--surface2)}
 .dc[aria-pressed="true"] .n{background:var(--accent);color:var(--on-accent);box-shadow:none;font-weight:700}
-/* marking B: tinted days */
-.mgrid.heat .dc{height:50px;padding-top:9px}
-.d .mgrid.heat .dc{height:64px;padding-top:15px}
-.mgrid.heat .dc.has{background:color-mix(in srgb,var(--mc,var(--field)) 30%,transparent)}
-.mgrid.heat .dc.has.nm{background:color-mix(in srgb,var(--field) 20%,transparent)}
-.mgrid.heat .dc[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
 .mleg{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:13px;color:var(--muted);margin:8px 6px 0}
 .mleg span{display:inline-flex;align-items:center;gap:6px}
 .mleg svg.fc{width:16px;height:16px}
@@ -819,12 +937,6 @@ svg.fc.tint .mo{stroke:var(--mc)}
 .pseg button{min-height:40px;font-size:15px}
 .chartnote{font-size:13px;color:var(--muted);margin-top:6px}
 
-/* skeletons */
-.skc{display:block;width:32px;height:32px;border-radius:16px;margin:5px auto 21px;background:linear-gradient(90deg,var(--surface2),var(--line),var(--surface2));background-size:200% 100%;animation:sh 2s linear infinite}
-.d .skc{margin:8px auto 32px}
-.sktile{height:78px;border-radius:20px;background:linear-gradient(90deg,var(--surface2),var(--line),var(--surface2));background-size:200% 100%;animation:sh 2s linear infinite}
-.skcard{background:var(--surface);border-radius:22px;padding:16px;border:1px solid color-mix(in srgb,var(--line) 60%,transparent);margin-bottom:10px}
-@media (prefers-reduced-motion:reduce){.skc,.sktile{animation:none}}
 
 /* look-backs */
 .lbs{margin:26px 0 6px}
@@ -898,6 +1010,46 @@ svg.fc.tint .mo{stroke:var(--mc)}
 .srow .linkrow span.t{color:var(--muted);font-size:15px}
 .srow .linkrow>svg{color:var(--muted)}
 .libbtn{margin:6px 0 0 -12px}
+
+/* ---------- 0.8 aligned with 0.7.x ---------- */
+/* phone screens grow with their content so the whole page is visible; the glow stays one screen tall at the bottom */
+.frame.m.tall{height:auto;min-height:844px}
+.m.tall .scroll{overflow:visible}
+.v-a.m.tall>.sky{background:var(--wash),radial-gradient(120% 363px at 50% 100%,var(--fade))}
+.v-a.m.has-tabs.tall>.sky{background:var(--wash),radial-gradient(120% 334px at 50% 100%,var(--fade))}
+.lbrow{scroll-padding:0 20px}
+.pb-acts{margin-bottom:0}
+.d .pb-acts{margin-bottom:0}
+.m .thead{margin-top:18px}
+.ruler span{white-space:nowrap}
+
+/* photos on cards (0.7, cards variant A) */
+.ph{background-size:cover;background-position:center}
+.card.pa{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:0 14px;align-items:start}
+.card.pa .pthumb{grid-column:2;grid-row:1/3;width:76px;height:76px;border-radius:14px;position:relative;overflow:hidden}
+.card.pa .fav{right:104px}
+.card.pa:has(.fav) .meta{padding-right:22px}
+.pthumb .n{position:absolute;right:4px;bottom:4px;min-width:26px;height:22px;padding:0 6px;border-radius:11px;background:#08070fcc;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.row.pa{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:0 12px}
+.row.pa .pthumb{grid-column:2;grid-row:1/3;width:56px;height:56px;border-radius:12px;position:relative;overflow:hidden}
+.row.pa .fav{right:84px}
+.lbx{display:flex;gap:12px;align-items:flex-start}
+.lbx p.ex{flex:1;min-width:0}
+.lbx .pthumb{width:64px;height:64px;border-radius:12px;flex:none;position:relative;overflow:hidden}
+
+/* calendar loading: the grid is real, only the marks wait */
+.dc .mk .skdot{display:block;width:14px;height:14px;border-radius:50%;margin:0}
+.tile .skl{margin-bottom:8px}
+
+/* link from the month stats to Settings › Statisztika */
+.statlink{display:flex;align-items:center;gap:10px;min-height:52px;margin-top:10px;padding:0 14px;border-radius:18px;border:1px solid color-mix(in srgb,var(--line) 60%,transparent);color:var(--text);text-decoration:none;font-size:15px}
+.statlink>svg:first-child{color:var(--accent-text)}
+.statlink>span{flex:1}
+.statlink>svg:last-child{color:var(--muted)}
+
+/* the question on the recorder, with "Kérdés nélkül" */
+.precq p{margin:0}
+.precq .btn.text{min-height:44px;font:600 15px 'Figtree',sans-serif;margin-top:2px}
 </style>
 </head>
 <body>
@@ -954,7 +1106,7 @@ svg.fc.tint .mo{stroke:var(--mc)}
   <label>Screen <select id="s"></select></label>
   <label>Size <select id="d"><option value="m">390 mobile</option><option value="1280">1280 desktop</option><option value="1440">1440 desktop</option></select></label>
   <label>Theme <select id="t"><option value="dark">dark</option><option value="light">light</option></select></label>
-  <p>0.8 Reflect, part 1. Draft for the owner (not approved). A month calendar that follows the journal pill: where it lives (A: a "Lista / Naptár" switch on Idővonal, B: its own tab), how days are marked (face of the day's mood, or B: mood colour), and gentle stats (A: month numbers and mood per face under the calendar, B: an "Áttekintés" view with 12 weeks, C: a few sentences). No current streak, only "longest run this year". Week starts on Monday. Today is Thursday, 26 November 2026.</p>
+  <p>0.8 Reflect, part 1, round 2: the owner's picks (D-126 to D-130) drawn in the current 0.7.4 look: Android frame, fixed tab bar with the horizon glow, no brand row outside Ma, 0.7.2 loading bars, photos on cards. The calendar sits on Idővonal behind a "Lista / Naptár" switch and follows the journal pill; days carry the mood face; month stats under it link to Settings › Statisztika. Phone screens show the whole page. Today is Thursday, 26 November 2026.</p>
 </div>
 <div class="stage"><div id="frame"></div></div>
 
@@ -1008,7 +1160,7 @@ const tools=(j,o={})=>`<div class="tools">${j?jpill(j,o.jopen):''}${o.nofilter?'
 /* ---- entries ---- */
 const E=[
   ['Ma, november 26.',[
-    {i:'mic',t:'20:42 · 1:48',v:4,f:1,j:'sz',tags:['költözés','család','Anna'],ex:'Hosszú nap, de jó értelemben. Délelőtt a megbeszélés jobban sikerült, mint vártam.'},
+    {i:'mic',t:'20:42 · 1:48',v:4,f:1,j:'sz',p:[0,2,1],tags:['költözés','család','Anna'],ex:'Hosszú nap, de jó értelemben. Délelőtt a megbeszélés jobban sikerült, mint vártam.'},
     {i:'pen',t:'13:05',v:0,f:0,j:'mu',tags:['munkahelyváltoztatás'],ex:'Ebéd Annával. Mesélt az új lakásról, és kicsit irigy lettem.'},
     {i:'mic',t:'06:40 · 0:58',v:3,f:0,j:'al',tags:['repülés'],ex:'Repültem a város fölött, és senki nem csodálkozott rajta.'}]],
   ['Tegnap, november 25.',[
@@ -1022,9 +1174,9 @@ const E=[
 ];
 const days=(jid)=>E.map(([d,items])=>[d,items.filter(x=>!jid||x.j===jid)]).filter(([,items])=>items.length);
 const meta=(x,o={})=>`<div class="meta">${ic(x.i)}${x.t}${x.v?'<span class="mp">'+SEP+moodMark(x.v)+'</span>':''}${o.showJ?'<span class="mp">'+jm(J[x.j])+'</span>':''}${!o.starBtn&&x.f?favMark:''}</div>`;
-const card=(x,o={})=>`<div class="card${o.starBtn?' sb':''}">${meta(x,o)}<p class="ex">${x.ex}</p>${o.starBtn?`<button class="cstar" aria-pressed="${!!x.f}" aria-label="Kedvenc">${ic(x.f?'starf':'star')}</button>`:''}</div>`;
+const card=(x,o={})=>`<div class="card${o.starBtn?' sb':''}${x.p?' pa':''}">${meta(x,o)}<p class="ex">${x.ex}</p>${x.p?thumb(x):''}${o.starBtn?`<button class="cstar" aria-pressed="${!!x.f}" aria-label="Kedvenc">${ic(x.f?'starf':'star')}</button>`:''}</div>`;
 const timeline=(jid,o={})=>days(jid).map(([d,items])=>`<h2 class="day">${d}</h2>${items.map(x=>card(x,o)).join('')}`).join('');
-const row=(x,cur,o={})=>`<a class="row" href="#"${cur?' aria-current="true"':''}>${meta(x,o)}<p class="ex">${x.ex}</p></a>`;
+const row=(x,cur,o={})=>`<a class="row${x.p?' pa':''}" href="#"${cur?' aria-current="true"':''}>${meta(x,o)}<p class="ex">${x.ex}</p>${x.p?thumb(x):''}</a>`;
 const rowsD=(jid,o={},first)=>days(jid).slice(0,2).map(([d,items],di)=>`<h2 class="day">${d}</h2>${items.map((x,ii)=>{const cur=di===0&&ii===0;return row(cur&&first?{...x,...first}:x,cur,o);}).join('')}`).join('');
 
 const date='2026. november 26., csütörtök';
@@ -1089,47 +1241,62 @@ S.fsearch={label:'Search with filters: same pill and filter button, active chip,
 S.fsearchempty={label:'Search with filters: no result because of the filters',nav:'kereses',tabs:1,side:1,rec:1,
   body:()=>`<h1 class="title">Keresés</h1>${sbox('hajóút')}${spaced(tools(J.mu,{n:1}))}${active(chipFav)}
   <div class="empty" role="status">${ic('search')}<h2>Nincs találat ezekkel a szűrőkkel</h2><p>Szűrők nélkül, minden naplóban 3 találat van.</p><button class="btn sm line">Keresés szűrők nélkül</button></div>`};
-﻿
+
 /* ================= 0.8 shared parts: calendar, stats, look-backs, prompts, Home ================= */
 Object.keys(S).forEach(k=>delete S[k]);
 const TODAY=26;
+const NAME='Dóra';
 const W=()=>EN?'Thursday':'csütörtök';
 
-/* ---- Home (as approved in 0.6, plus optional 0.8 parts) ---- */
+/* ---- photos on cards (0.7: one thumbnail at the side, "+n" for more) ---- */
+const PH=['linear-gradient(180deg,#2d2a6e 0%,#8d4f8a 38%,#f39c5a 58%,#ffd27a 63%,#3a3f72 64%,#1d1f45 100%)',
+  'radial-gradient(60% 40% at 50% 12%,#e8f3c7 0%,transparent 60%),linear-gradient(180deg,#9cc8a0 0%,#3f7a4f 45%,#1f3d2a 100%)',
+  'radial-gradient(circle at 75% 20%,#fff7d6 0 5%,transparent 6%),linear-gradient(180deg,#0e1030 0%,#27305f 58%,#141633 59%,#0b0c20 100%)'];
+const thumb=x=>`<span class="pthumb ph" style="background-image:${PH[x.p[0]%PH.length]}" role="img" aria-label="${x.p.length} ${L('fotó','photos')}">${x.p.length>1?`<span class="n" aria-hidden="true">+${x.p.length-1}</span>`:''}</span>`;
+
+/* ---- loading (0.7.2: quiet bars, shown after 200 ms, one hidden "Betöltés…") ---- */
+const skl=(w,h=12,cls='')=>`<span class="skl ${cls}" style="width:${w}%;height:${h}px"></span>`;
+const busy=inner=>`<div class="skwrap" aria-busy="true"><span class="vh" role="status">${L('Betöltés…','Loading…')}</span>${inner}</div>`;
+const skCard=(a=96,b=72)=>`<div class="card skc" aria-hidden="true">${skl(36,10)}${skl(a,13)}${skl(b,13)}</div>`;
+
+/* ---- Home (as 0.7.2: brand row only here, greeting by time of day, more room around the record button) ---- */
 const todayList=(jid,showJ)=>(days(jid)[0]||['',[]])[1].map(x=>card(x,{showJ})).join('');
-const greetQ=()=>L('Jó estét. Mi járt a fejedben?','Good evening. What’s on your mind?');
+const HELLO={morning:()=>L(`Jó reggelt, ${NAME}!`,`Good morning, ${NAME}.`),day:()=>L(`Jó napot, ${NAME}!`,`Good afternoon, ${NAME}.`),evening:()=>L(`Jó estét, ${NAME}!`,`Good evening, ${NAME}.`)};
+const TQ={morning:()=>L('Mi vár ma rád?','What’s ahead today?'),day:()=>L('Mi jár a fejedben?','What’s on your mind?'),evening:()=>L('Milyen volt a napod?','How was your day?')};
+const DATE={morning:()=>L('csütörtök','Thursday'),day:()=>W(),evening:()=>W()};
 const recBtn=()=>`<button class="rec" aria-label="${L('Felvétel indítása','Start recording')}">${ic('mic')}</button>`;
-const homeBody=(o={})=>{const j=o.j;const jid=j&&!j.all?Object.keys(J).find(k=>J[k]===j):null;const showJ=!!(j&&j.all);
-  const greet=o.prompt==='B'?promptGreet():`<h1 class="greet"${j&&M?' style="margin-top:2px"':''}>${greetQ()}</h1>`;
-  const lbs=o.lb?o.lb(jid,showJ):'';
-  const tl=`<h2 class="sec">${L('Mai bejegyzések','Today')}</h2>${todayList(jid,showJ)}`;
-  if(M)return `<div class="hd">${brand}${j?jpill(j):`<span class="date">${W()}</span>`}</div>${j?`<p class="eyebrow">${W()}</p>`:''}
-  ${greet}<div class="rec-wrap">${recBtn()}<div class="rec-label">${o.prompt==='B'?L('Válasz hanggal','Answer by voice'):L('Felvétel indítása','Start recording')}</div></div>
-  <button class="write">${ic('pen')}${o.prompt==='B'?L('Válasz írásban','Answer in writing'):L('Inkább írok','Write instead')}</button>
-  <button class="btn text upl">${ic('upload')}${L('Hangfájl feltöltése','Upload an audio file')}</button>
-  ${o.prompt==='A'?pcard():''}${lbs}${tl}`;
-  return null;};
-const homeDesk=(o={})=>{const j=o.j;const jid=j&&!j.all?Object.keys(J).find(k=>J[k]===j):null;const showJ=!!(j&&j.all);
-  const greet=o.prompt==='B'?promptGreet():`<h1 class="greet">${greetQ()}</h1>`;
-  return `<div class="home"><section class="hero"><div class="date">${L('csütörtök, november 26.','Thursday, 26 November')}</div>${j?`<div style="margin-top:14px">${jpill(j)}</div>`:''}
-    ${greet}${recBtn()}<div class="rec-label">${o.prompt==='B'?L('Válasz hanggal','Answer by voice'):L('Felvétel indítása','Start recording')}</div>
-    <div class="two"><button class="write">${ic('pen')}${o.prompt==='B'?L('Válasz írásban','Answer in writing'):L('Inkább írok','Write instead')}</button><button class="write">${ic('upload')}${L('Hangfájl feltöltése','Upload an audio file')}</button></div>
-    ${o.prompt==='A'?pcard():''}</section>
-  <section class="today" aria-label="${L('Mai bejegyzések','Today')}">${o.lb?o.lb(jid,showJ):''}<h2 class="sec">${L('Mai bejegyzések','Today')}</h2>${todayList(jid,showJ)}</section></div>`;};
-const homePage=(label,o={})=>({label,nav:'ma',tabs:1,side:1,rec:0,en:o.en,over:o.over,overM:o.overM,overD:o.overD,
+const homeParts=(o)=>{const j=o.j;const jid=jidOf(j);const showJ=!!(j&&j.all);const t=o.t||'evening';const q=o.prompt==='B';
+  return {j,jid,showJ,
+    greet:q?promptGreet(t):`<h1 class="greet">${HELLO[t]()} ${TQ[t]()}</h1>`,
+    recLabel:q?L('Válasz hanggal','Answer by voice'):L('Felvétel indítása','Start recording'),
+    write:q?L('Válasz írásban','Answer in writing'):L('Inkább írok','I’d rather write'),
+    upload:L('Hangfájl feltöltése','Upload an audio file'),
+    lbs:o.lb?o.lb(jid,showJ):'',
+    today:o.sk?busy(skCard(94,70)+skCard(90,52)):todayList(jid,showJ),
+    todayH:L('Mai bejegyzések','Today’s entries')};};
+const homeBody=(o={})=>{const p=homeParts(o);
+  return `<div class="hd">${brand}${p.j?jpill(p.j):`<span class="date">${W()}</span>`}</div>${p.j?`<p class="eyebrow">${W()}</p>`:''}
+  ${p.greet}<div class="rec-wrap fix">${recBtn()}<div class="rec-label">${p.recLabel}</div></div>
+  <button class="write">${ic('pen')}${p.write}</button>
+  <button class="btn text upl">${ic('upload')}${p.upload}</button>
+  ${p.lbs}<h2 class="sec fix">${p.todayH}</h2>${p.today}`;};
+const homeDesk=(o={})=>{const p=homeParts(o);
+  return `<div class="home"><section class="hero"><div class="date">${L('csütörtök, november 26.','Thursday, 26 November')}</div>${p.j?`<div style="margin-top:14px">${jpill(p.j)}</div>`:''}
+    ${p.greet}${recBtn()}<div class="rec-label">${p.recLabel}</div>
+    <div class="two"><button class="write">${ic('pen')}${p.write}</button><button class="write">${ic('upload')}${p.upload}</button></div></section>
+  <section class="today" aria-label="${p.todayH}">${p.lbs}<h2 class="sec">${p.todayH}</h2>${p.today}</section></div>`;};
+const homePage=(label,o={})=>({label,nav:'ma',tabs:1,en:o.en,clock:o.t==='morning'?'07:40':null,fold:o.fold,over:o.over,overM:o.overM,overD:o.overD,
   body:()=>homeBody(o),d:()=>homeDesk(o)});
 
-/* ---- prompts ---- */
+/* ---- prompts: the daily question takes the place of the time-of-day question ---- */
 const PQ=()=>L('Mi volt ma a legjobb öt perc?','What was the best five minutes of your day?');
-const pcard=()=>`<section class="pcard" aria-labelledby="pqh"><div class="pc-h"><h2 class="pc-l" id="pqh">${ic('bulb')}${L('A mai kérdés','Today’s question')}</h2><button class="icbtn" aria-label="${L('Másik kérdés','Another question')}">${ic('shuffle')}</button></div>
-  <p class="pq">${PQ()}</p><div class="pc-a"><button class="btn sm ghost">${ic('mic',20)}${L('Hanggal','By voice')}</button><button class="btn sm ghost">${ic('pen',20)}${L('Írásban','In writing')}</button></div></section>`;
-const promptGreet=()=>`<p class="pgreet-l">${ic('bulb')}${L('Jó estét. A mai kérdés:','Good evening. Today’s question:')}</p><h1 class="greet pg">${PQ()}</h1>
+const promptGreet=(t='evening')=>`<p class="pgreet-l">${ic('bulb')}${HELLO[t]()} ${L('A mai kérdés:','Today’s question:')}</p><h1 class="greet pg">${PQ()}</h1>
   <div class="pb-acts"><button class="btn text">${ic('shuffle',18)}${L('Másik kérdés','Another question')}</button><button class="btn text">${ic('x',18)}${L('Kérdés nélkül','No question')}</button></div>`;
 
 /* ---- look-backs ---- */
 const LB=[
   {h:()=>L('Egy hónapja','A month ago'),d:()=>L('2026. okt. 26., hétfő','Mon, 26 Oct 2026'),
-   x:{i:'pen',t:'08:30',v:3,j:'sz',ex:'Első nap az új irodában. Még nem tudom, hol van a jó kávé, de a kilátás a Gellért-hegyre mindenért kárpótol.'}},
+   x:{i:'pen',t:'08:30',v:3,j:'sz',p:[1,2],ex:'Első nap az új irodában. Még nem tudom, hol van a jó kávé, de a kilátás a Gellért-hegyre mindenért kárpótol.'}},
   {h:()=>L('Egy éve','A year ago'),d:()=>L('2025. nov. 26., szerda','Wed, 26 Nov 2025'),
    x:{i:'mic',t:'21:05 · 1:12',v:4,j:'sz',ex:'Megvettük a vonatjegyeket Szegedre karácsonyra. Anna már most a menüt tervezi, én csak a bejglire tudok gondolni.'}},
   {h:()=>L('Két éve','Two years ago'),d:()=>L('2024. nov. 26., kedd','Tue, 26 Nov 2024'),
@@ -1139,14 +1306,11 @@ const LB=[
 const lbItems=(g,jid)=>[g.x,...(g.more?[g.more]:[])].filter(x=>!jid||x.j===jid);
 const lbMeta=(x,showJ)=>`<div class="meta">${ic(x.i)}${x.t}${x.v?'<span class="mp">'+SEP+moodMark(x.v)+'</span>':''}${showJ?'<span class="mp">'+SEP+jm(J[x.j])+'</span>':''}</div>`;
 const lbCard=(g,jid,showJ)=>{const xs=lbItems(g,jid);if(!xs.length)return '';const x=xs[0];const extra=xs.length-1;
-  return `<article class="lb"><a class="lbl" href="#"><span class="when">${ic('hist')}${g.h()} <small>· ${g.d()}</small></span><p class="ex">${x.ex}</p>${lbMeta(x,showJ)}</a>${extra?`<button class="lbmore">${L(`+${extra} további bejegyzés aznapról`,`+${extra} more from that day`)}</button>`:''}</article>`;};
+  return `<article class="lb"><a class="lbl" href="#"><span class="when">${ic('hist')}${g.h()} <small>· ${g.d()}</small></span><div class="lbx"><p class="ex">${x.ex}</p>${x.p?thumb(x):''}</div>${lbMeta(x,showJ)}</a>${extra?`<button class="lbmore">${L(`+${extra} további bejegyzés aznapról`,`+${extra} more from that day`)}</button>`:''}</article>`;};
 const lbHead=()=>`<div class="sech"><h2 class="sec" id="lbh">${L('Ezen a napon','On this day')}</h2></div>`;
 const lbA=(only)=>(jid,showJ)=>{const gs=only?LB.filter((_,i)=>only.includes(i)):LB;
   return `<section class="lbs" aria-labelledby="lbh">${lbHead()}<div class="lbrow${gs.length===1?' one':''}">${gs.map(g=>lbCard(g,jid,showJ)).join('')}</div></section>`;};
-const lbB=()=>(jid,showJ)=>{const g=LB[1];const x=lbItems(g,jid)[0];
-  return `<section class="lbs lbB" aria-labelledby="lbh">${lbHead()}<div class="lbrow one"><article class="lb"><a class="lbl" href="#"><span class="when">${ic('hist')}${g.h()} <small>· ${g.d()}</small></span><p class="ex">${x.ex}</p>${lbMeta(x,showJ)}</a>
-   <div class="lbfoot"><button class="btn text">${L('Még 2 emlék ezen a napon','2 more from this day')}${ic('next',18)}</button></div></article></div></section>`;};
-const lbLoading=()=>()=>`<section class="lbs" aria-labelledby="lbh" aria-busy="true">${lbHead()}<div class="lbrow">${[0,1].map(()=>`<div class="lb" aria-hidden="true"><div class="sk" style="width:55%"></div><div class="sk" style="width:95%;height:14px"></div><div class="sk" style="width:80%;height:14px"></div><div class="sk" style="width:40%"></div></div>`).join('')}</div><span class="vh">${L('Betöltés…','Loading…')}</span></section>`;
+const lbLoading=()=>()=>`<section class="lbs" aria-labelledby="lbh">${lbHead()}${busy(`<div class="lbrow">${[0,1].map(()=>`<div class="lb" aria-hidden="true">${skl(50,11)}${skl(96,13)}${skl(84,13)}${skl(38,10)}</div>`).join('')}</div>`)}</section>`;
 const lbError=()=>()=>`<p class="lberr" role="status">${ic('alert')}<span>${L('Az emlékeket most nem sikerült betölteni.','Couldn’t load your memories right now.')}</span><button class="btn text">${ic('retry',18)}${L('Újra','Retry')}</button></p>`;
 
 /* ---- calendar ---- */
@@ -1160,19 +1324,16 @@ const MONTH=()=>L('2026. november','November 2026');
 const mhead=(o={})=>`<div class="mhead"><button class="icbtn" aria-label="${L('Előző hónap','Previous month')}">${ic('back')}</button>
   <button class="mt" aria-haspopup="dialog" aria-expanded="${!!o.pick}">${o.month||MONTH()}${ic('down')}</button>
   <div class="nb">${o.past?`<button class="btn text">${L('Ma','Today')}</button><button class="icbtn" aria-label="${L('Következő hónap','Next month')}">${ic('next')}</button>`:`<button class="icbtn" aria-label="${L('Következő hónap','Next month')}" aria-disabled="true">${ic('next')}</button>`}</div></div>`;
-const legend=(heat)=>heat
-  ?`<p class="mleg">${[1,2,3,4,5].map(v=>`<span><i class="sw" style="${mc(v)}"></i>${WORDS()[v]}</span>`).join('')}<span><i class="sw" style="--mc:var(--field)"></i>${L('nincs hangulat','no mood')}</span></p>`
-  :`<p class="mleg"><span>${face(3,'tint')}${L('a nap hangulata (átlag)','mood of the day (average)')}</span><span><i class="dot"></i>${L('bejegyzés, hangulat nélkül','entry, no mood')}</span></p>`;
+const legend=()=>`<p class="mleg"><span>${face(3,'tint')}${L('a nap hangulata (átlag)','mood of the day (average)')}</span><span><i class="dot"></i>${L('bejegyzés, hangulat nélkül','entry, no mood')}</span></p>`;
 const monthGrid=(o={})=>{let cells='';for(let i=0;i<6;i++)cells+='<span aria-hidden="true"></span>';
-  for(let d=1;d<=30;d++){const fut=d>TODAY;const inf=o.none||fut?null:dayInfo(d,o.jid,o.src);
+  for(let d=1;d<=30;d++){const fut=d>TODAY;const inf=o.none||o.sk||fut?null:dayInfo(d,o.jid,o.src);
     const cls=['dc',fut?'fut':'',inf?'has':'no',inf&&!inf.v?'nm':'',d===TODAY?'tdy':''].filter(Boolean).join(' ');
-    const mk=inf?(inf.v?face(inf.v,'tint'):'<i class="dot"></i>'):'';
+    const mk=o.sk&&!fut?'<i class="skl skdot"></i>':inf?(inf.v?face(inf.v,'tint'):'<i class="dot"></i>'):'';
     const wd=DOWL[(d+5)%7];
     const lab=EN?`${d} November${inf?`, ${inf.n} ${inf.n===1?'entry':'entries'}${inf.v?', mood '+WORDS()[inf.v]:''}`:', no entries'}`
       :`november ${d}., ${wd}${inf?`, ${inf.n} bejegyzés${inf.v?', hangulat: '+WORDS()[inf.v]:''}`:', nincs bejegyzés'}`;
-    cells+=`<button class="${cls}"${fut?' aria-disabled="true"':''} aria-pressed="${d===o.sel}" aria-label="${lab}"${inf&&inf.v?` style="${mc(inf.v)}"`:''}><span class="n">${d}</span>${o.heat?'':`<span class="mk">${mk}</span>`}</button>`;}
-  return `<div class="mcal">${mhead(o)}<div class="mgrid${o.heat?' heat':''}" role="group" aria-label="${MONTH()}">${DOW().map(x=>`<span class="dow" aria-hidden="true">${x}</span>`).join('')}${cells}</div>${o.none?'':legend(o.heat)}</div>`;};
-const monthSkeleton=()=>`<div class="mcal" aria-busy="true">${mhead()}<div class="mgrid" aria-hidden="true">${DOW().map(x=>`<span class="dow">${x}</span>`).join('')}${'<span></span>'.repeat(6)}${'<span><i class="skc"></i></span>'.repeat(30)}</div><span class="vh">${L('Betöltés…','Loading…')}</span></div>`;
+    cells+=`<button class="${cls}"${fut?' aria-disabled="true"':''} aria-pressed="${d===o.sel}" aria-label="${lab}"${inf&&inf.v?` style="${mc(inf.v)}"`:''}><span class="n">${d}</span><span class="mk">${mk}</span></button>`;}
+  return `<div class="mcal">${mhead(o)}<div class="mgrid" role="group" aria-label="${MONTH()}">${DOW().map(x=>`<span class="dow" aria-hidden="true">${x}</span>`).join('')}${cells}</div>${o.none||o.sk?'':legend()}</div>`;};
 
 /* entries of a day (same data as the 0.6 mockups) */
 const DAYE={26:E[0][1],25:E[1][1],23:E[2][1],21:E[3][1]};
@@ -1183,106 +1344,71 @@ const dayPanel=(d,jid,showJ,o={})=>{const items=(DAYE[d]||[]).filter(x=>!jid||x.
   ${items.length?items.map(x=>card(x,{showJ})).join(''):`<div class="empty" role="status">${ic('cal')}<h2>${L('Ezen a napon nincs bejegyzés','Nothing on this day')}</h2><p>${L('Ha eszedbe jutott valami erről a napról, most is leírhatod vagy elmondhatod.','If something about this day comes back to you, you can still add it.')}</p><button class="btn sm line">${ic('pen',20)}${L('Írás erre a napra','Write for this day')}</button></div>`}
   ${o.after||''}</section>`;};
 
-/* ---- stats ---- */
+/* ---- stats under the calendar: the month on screen, in the journal of the pill ---- */
+const NB=' ';
+const N=n=>EN?n.toLocaleString('en-US'):n.toLocaleString('en-US').replace(/,/g,NB);
 const MB={all:[2,4,6,5,3],sz:[0,3,5,4,3]};
+const MONTHN={all:{e:25,d:19,min:96,w:3480},sz:{e:15,d:15,min:74,w:2160},few:{e:2,d:2,min:3,w:140}};
 const moodBars=(counts)=>{const max=Math.max(...counts,1);
   return `<div class="mbars" role="img" aria-label="${counts.map((c,i)=>`${WORDS()[i+1]}: ${c}`).join(', ')}">${counts.map((c,i)=>`<div class="mbar" title="${WORDS()[i+1]}: ${c}"><span class="v">${c}</span>${c?`<i style="${mc(i+1)};height:${Math.round(c/max*92)}px"></i>`:''}</div>`).join('')}</div>
   <div class="mlabs" aria-hidden="true">${[1,2,3,4,5].map(v=>`<span>${face(v,'tint')}${WORDS()[v]}</span>`).join('')}</div>`;};
 const runLine=()=>`<p class="gentle">${ic('starf',20)}<span>${L('Idén a leghosszabb sorozatod 6 nap volt, szeptember elején.','Your longest run this year was 6 days, in early September.')}</span></p>`;
-const tilesM=(all)=>{const t=all?[25,19,'3 480']:[15,15,'2 160'];
-  return `<div class="tiles"><div class="tile"><b>${t[0]}</b><span>${L('bejegyzés','entries')}</span></div><div class="tile"><b>${t[1]}</b><span>${L('napon volt bejegyzés','days with an entry')}</span></div><div class="tile"><b>${EN?String(t[2]).replace(' ',','):t[2]}</b><span>${L('elmondott szó','words spoken')}</span></div></div>`;};
-const statsA=(jid)=>{const all=!jid;const mb=all?MB.all:MB.sz;const n=mb.reduce((a,b)=>a+b,0);
-  return `<section class="stats" aria-labelledby="stA"><h2 class="sec" id="stA">${L('Novemberben','In November')}</h2>${tilesM(all)}
-  <div class="chartc"><h3>${L('Hangulat novemberben','Mood in November')}</h3><p class="hint">${L(`${n} bejegyzésnél jelöltél hangulatot.`,`${n} entries have a mood.`)}</p>${moodBars(mb)}</div>${runLine()}</section>`;};
-const statsC=(jid)=>{const all=!jid;
-  return `<section class="stats" aria-labelledby="stC"><h2 class="sec" id="stC">${L('Novemberben','In November')}</h2><div class="sentences">
-  <p>${all?'19 napon írtál vagy beszéltél, összesen 25 bejegyzést, és 3 480 szót mondtál el.':'15 napon írtál vagy beszéltél, összesen 15 bejegyzést, és 2 160 szót mondtál el.'}</p>
-  <p>A leggyakoribb hangulatod: ${moodMark(3)}.</p><p>Idén a leghosszabb sorozatod 6 nap volt, szeptember elején.</p></div></section>`;};
-const statsEmptyMood=()=>`<section class="stats" aria-labelledby="stE"><h2 class="sec" id="stE">Novemberben</h2>
-  <div class="tiles"><div class="tile"><b>2</b><span>bejegyzés</span></div><div class="tile"><b>2</b><span>napon volt bejegyzés</span></div><div class="tile"><b>140</b><span>elmondott szó</span></div></div>
-  <div class="chartc"><h3>Hangulat novemberben</h3><div class="empty" style="padding:18px 8px 10px">${face(3)}<p>Ebben a hónapban még nem jelöltél hangulatot. Írás közben vagy egy felvétel után választhatsz egy arcot.</p></div></div></section>`;
+const statLink=()=>`<a class="statlink" href="#">${ic('chart',20)}<span>${L('Minden számod, az első bejegyzéstől: <b>Beállítások › Statisztika</b>','All your numbers since your first entry: <b>Settings › Stats</b>')}</span>${ic('next',18)}</a>`;
+const third=(x,words)=>words?`<div class="tile"><b>${N(x.w)}</b><span>${L('szó (leírt és elmondott)','words (written and spoken)')}</span></div>`
+  :`<div class="tile"><b>${N(x.min)}</b><span>${L('felvett perc','minutes recorded')}</span></div>`;
+const tilesM=(x,o={})=>`<div class="tiles"><div class="tile"><b>${x.e}</b><span>${L('bejegyzés','entries')}</span></div><div class="tile"><b>${x.d}</b><span>${L('napon volt bejegyzés','days with an entry')}</span></div>${third(x,o.words)}</div>`;
+const statsA=(o={})=>(jid)=>{const k=jid?'sz':'all';const mb=MB[k];const n=mb.reduce((a,b)=>a+b,0);
+  return `<section class="stats" aria-labelledby="stA"><h2 class="sec" id="stA">${L('Novemberben','In November')}</h2>${tilesM(MONTHN[k],o)}
+  <div class="chartc"><h3>${L('Hangulat novemberben','Mood in November')}</h3><p class="hint">${L(`${n} bejegyzésnél jelöltél hangulatot.`,`${n} entries have a mood.`)}</p>${moodBars(mb)}</div>${runLine()}${statLink()}</section>`;};
+const statsEmptyMood=()=>`<section class="stats" aria-labelledby="stE"><h2 class="sec" id="stE">Novemberben</h2>${tilesM(MONTHN.few)}
+  <div class="chartc"><h3>Hangulat novemberben</h3><div class="empty" style="padding:18px 8px 10px">${face(3)}<p>Ebben a hónapban még nem jelöltél hangulatot. Írás közben vagy egy felvétel után választhatsz egy arcot.</p></div></div>${statLink()}</section>`;
 
-/* 12-week charts (stats option B) */
-const WK=[3,5,4,2,6,5,0,3,6,7,4,7];
-const WM=[3.4,3.8,3.0,2.5,3.2,3.6,null,2.8,3.5,3.5,2.8,2.6];
-const WL=()=>EN?['7 Sep','','','','5 Oct','','','','2 Nov','','','this wk']:['szept. 7.','','','','okt. 5.','','','','nov. 2.','','','e hét'];
-const WFULL=['szept. 7–13.','szept. 14–20.','szept. 21–27.','szept. 28 – okt. 4.','okt. 5–11.','okt. 12–18.','okt. 19–25.','okt. 26 – nov. 1.','nov. 2–8.','nov. 9–15.','nov. 16–22.','nov. 23–29.'];
-const X0=40,XS=26.5,BASE=150;
-const weekBars=()=>{const max=8,h=v=>v/max*120;let s='';
-  [0,4,8].forEach(t=>{const y=BASE-h(t);s+=`<line class="${t?'gl':'base'}" x1="${X0-6}" x2="${X0+XS*11+16}" y1="${y}" y2="${y}"/><text x="${X0-12}" y="${y+4}" text-anchor="end">${t}</text>`;});
-  WK.forEach((v,i)=>{const x=X0+i*XS-8,w=16,y=BASE-h(v);if(v)s+=`<path class="wb${i===11?' now':''}" d="M${x},${BASE}V${y+4}Q${x},${y} ${x+4},${y}H${x+w-4}Q${x+w},${y} ${x+w},${y+4}V${BASE}Z"/>`;
-    s+=`<rect class="hit" x="${x-5}" y="20" width="${w+10}" height="${BASE-20}"><title>${WFULL[i]}: ${v} bejegyzés</title></rect>`;
-    if(WL()[i])s+=`<text x="${X0+i*XS}" y="${BASE+18}" text-anchor="middle">${WL()[i]}</text>`;});
-  return `<svg class="ch" viewBox="0 0 360 172" role="img" aria-label="${L('Bejegyzések hetente, az elmúlt 12 hét','Entries per week, last 12 weeks')}">${s}</svg>`;};
-const moodLine=()=>{const y=v=>BASE-(v-1)*30;let s='';
-  [1,2,3,4,5].forEach(v=>{s+=`<line class="${v===1?'base':'gl'}" x1="${X0-4}" x2="${X0+XS*11+10}" y1="${y(v)}" y2="${y(v)}"/><svg x="${X0-34}" y="${y(v)-10}" width="20" height="20" viewBox="0 0 40 40" class="fc tint" style="${mc(v)}"><circle class="o" cx="20" cy="20" r="17"/><circle class="f" cx="14.5" cy="16" r="1.9"/><circle class="f" cx="25.5" cy="16" r="1.9"/><path class="mo" d="${MOUTH[v]}"/></svg>`;});
-  let seg=[];const segs=[];WM.forEach((v,i)=>{if(v==null){if(seg.length)segs.push(seg);seg=[];}else seg.push([X0+i*XS,y(v)]);});if(seg.length)segs.push(seg);
-  segs.forEach(p=>{s+=`<path class="ln" d="M${p.map(q=>q.join(',')).join('L')}"/>`;});
-  WM.forEach((v,i)=>{if(v!=null)s+=`<circle class="pt" cx="${X0+i*XS}" cy="${y(v)}" r="4.5"/>`;s+=`<rect class="hit" x="${X0+i*XS-12}" y="20" width="24" height="${BASE-10}"><title>${WFULL[i]}: ${v==null?'nincs hangulat':'átlag '+String(v).replace('.',',')}</title></rect>`;
-    if(WL()[i])s+=`<text x="${X0+i*XS}" y="${BASE+18}" text-anchor="middle">${WL()[i]}</text>`;});
-  return `<svg class="ch" viewBox="0 0 360 172" role="img" aria-label="${L('Átlagos hangulat hetente, az elmúlt 12 hét','Average mood per week, last 12 weeks')}">${s}</svg>`;};
-const statsB=()=>`<div class="seg pseg" role="radiogroup" aria-label="${L('Időszak','Period')}"><button role="radio" aria-checked="true">${L('Elmúlt 12 hét','Last 12 weeks')}</button><button role="radio" aria-checked="false">${L('Elmúlt 12 hónap','Last 12 months')}</button></div>
-  <div class="tiles"><div class="tile"><b>52</b><span>${L('bejegyzés','entries')}</span></div><div class="tile"><b>43</b><span>${L('napon volt bejegyzés','days with an entry')}</span></div><div class="tile"><b>${L('9 400','9,400')}</b><span>${L('elmondott szó','words spoken')}</span></div></div>
-  <div class="stats2"><div class="chartc"><h3>${L('Bejegyzések hetente','Entries per week')}</h3><p class="hint">${L('A halványabb oszlop a mostani, még tartó hét.','The lighter bar is this week, still going.')}</p>${weekBars()}</div>
-  <div class="chartc"><h3>${L('Hangulat hetente','Mood per week')}</h3><p class="hint">${L('A hét hangulatainak átlaga. Ahol nincs pont, ott nem volt hangulat.','The average of the week’s moods. No dot means no mood that week.')}</p>${moodLine()}</div></div>${runLine()}`;
-
-/* ---- Idővonal with the view switch ---- */
-const vseg=(cur,three)=>`<nav class="vseg" aria-label="${L('Nézet','View')}">${[['list','list',L('Lista','List')],['cal','cal',L('Naptár','Calendar')],...(three?[['stats','chart',L('Áttekintés','Overview')]]:[])].map(([k,i,l])=>`<a href="#"${k===cur?' aria-current="page"':''}>${ic(i)}${l}</a>`).join('')}</nav>`;
-const tlHead=(view,three)=>`<div class="thead"><h1 class="title">${L('Idővonal','Timeline')}</h1>${vseg(view,three)}</div>`;
+/* ---- Idővonal with the "Lista / Naptár" switch ---- */
+const vseg=(cur)=>`<nav class="vseg" aria-label="${L('Nézet','View')}">${[['list','list',L('Lista','List')],['cal','cal',L('Naptár','Calendar')]].map(([k,i,l])=>`<a href="#"${k===cur?' aria-current="page"':''}>${ic(i)}${l}</a>`).join('')}</nav>`;
+const tlHead=(view)=>`<div class="thead"><h1 class="title">${L('Idővonal','Timeline')}</h1>${vseg(view)}</div>`;
 const jidOf=j=>j&&!j.all?Object.keys(J).find(k=>J[k]===j):null;
 const calBody=(o)=>{const jid=jidOf(o.j);const showJ=!jid;
-  const head=o.tab?`<h1 class="title">${L('Naptár','Calendar')}</h1>`:tlHead('cal',o.three);
+  const head=tlHead('cal');
   const tl=`<div class="tools">${jpill(o.j)}</div>`;
-  if(o.state==='loading')return `${head}${tl}<div class="calwrap"><div>${monthSkeleton()}${M?'':`<div class="stats"><div class="tiles">${'<div class="sktile"></div>'.repeat(3)}</div></div>`}</div><div class="dayp"><div class="sk" style="width:50%;height:14px;margin:10px 0 16px"></div>${'<div class="skcard"><div class="sk" style="width:40%"></div><div class="sk" style="width:90%"></div><div class="sk" style="width:70%"></div></div>'.repeat(2)}</div></div>`;
   if(o.state==='error')return `${head}${tl}<div class="alert" role="alert">${ic('alert')}<div class="ab"><span>${L('A naptárat most nem sikerült betölteni. Ellenőrizd a kapcsolatot, és próbáld újra.','Couldn’t load the calendar. Check your connection and try again.')}</span><button class="btn sm line" style="margin-top:10px">${ic('retry',20)}${L('Újra','Retry')}</button></div></div>`;
-  const grid=monthGrid({jid,sel:o.sel,heat:o.heat,none:o.none,pick:o.pick,src:o.src});
-  const stats=o.stats===null?'':(o.stats||statsA)(jid);
-  const day=o.dayHtml?o.dayHtml():dayPanel(o.sel,jid,showJ,{after:o.after});
+  const sk=o.state==='loading';
+  const grid=monthGrid({jid,sel:o.sel,none:o.none,pick:o.pick,src:o.src,sk});
+  const stats=sk?`<section class="stats" aria-hidden="true">${skl(30,16,'skday')}<div class="tiles">${'<div class="tile">'+skl(50,22)+skl(80,10)+'</div>'}${'<div class="tile">'+skl(40,22)+skl(90,10)+'</div>'}${'<div class="tile">'+skl(60,22)+skl(70,10)+'</div>'}</div></section>`
+    :o.stats===null?'':(o.stats||statsA())(jid);
+  const day=sk?`<section class="dayp">${busy(skl(46,14,'skday')+skCard(94,70)+skCard(88,56))}</section>`:o.dayHtml?o.dayHtml():dayPanel(o.sel,jid,showJ,{after:o.after});
   return `${head}${tl}<div class="calwrap"><div>${grid}${M?'':stats}</div><div>${day}</div></div>${M?stats:''}`;};
-const calPage=(label,o={})=>({label,nav:o.tab?'naptar':'ido',nav5:o.tab,tabs:1,side:1,rec:1,en:o.en,over:o.over,overM:o.overM,overD:o.overD,
+const calPage=(label,o={})=>({label,nav:'ido',tabs:1,en:o.en,over:o.over,overM:o.overM,overD:o.overD,
   body:()=>calBody(o),d:()=>`<div class="page"><div class="col wide">${calBody(o)}</div></div>`});
 
-/* ---- settings (0.6 tabs plus "Kérdések") ---- */
-const TABS8=()=>[['general',L('Általános','General')],['journals',L('Naplók','Journals')],['prompts',L('Kérdések','Questions')],['transcription',L('Átírás','Transcription')],['users',L('Felhasználók','Users')],['account',L('Fiók','Account')]];
-const stabs8=(cur,o={})=>`<nav class="stabs fade" aria-label="${L('Beállítások','Settings')}">${TABS8().filter(([k])=>!(o.noPrompts&&k==='prompts')).map(([k,l])=>`<a href="/settings/${k}"${k===cur?' aria-current="page"':''}>${l}</a>`).join('')}</nav>`;
-const spage8=(label,cur,body,o={})=>({label,nav:'beall',tabs:1,side:1,rec:1,en:o.en,over:o.over,
-  body:()=>`<h1 class="title st">${L('Beállítások','Settings')}</h1>${stabs8(cur,o)}${body()}`});
+/* ---- settings (0.7.4 tabs plus "Kérdések"; "Névjegy" comes with what's new) ---- */
+const TABS8=()=>[['general',L('Általános','General')],['journals',L('Naplók','Journals')],['stats',L('Statisztika','Stats')],['prompts',L('Kérdések','Questions')],['transcription',L('Átírás','Transcription')],['users',L('Felhasználók','Users')],['account',L('Fiók','Account')],['about',L('Névjegy','About')]];
+const stabs8=(cur)=>`<nav class="stabs fade" aria-label="${L('Beállítások','Settings')}">${TABS8().map(([k,l])=>`<a href="/settings/${k}"${k===cur?' aria-current="page"':''}>${l}</a>`).join('')}</nav>`;
+const spage8=(label,cur,body,o={})=>({label,nav:'beall',tabs:1,en:o.en,over:o.over,
+  body:()=>`<h1 class="title st top">${L('Beállítások','Settings')}</h1>${stabs8(cur)}${body()}`});
 const trow=(id,title,text,on)=>`<div class="trow"><div><b id="${id}">${title}</b><p>${text}</p></div><button class="toggle" role="switch" aria-checked="${!!on}" aria-labelledby="${id}"></button></div>`;
-const generalTop=()=>`<div class="group"><div class="srow"><label for="ul">Nyelv</label><div class="inp sel" id="ul"><span>Magyar</span>${ic('down')}</div></div>
-  <div class="srow"><div class="fl" id="apl">Megjelenés</div>${seg('Megjelenés',['Rendszer','Világos','Sötét'],0)}</div></div>`;
+const generalTop=()=>`<div class="group">
+  <div class="srow"><div class="fl">A felület nyelve</div>${seg('A felület nyelve',['Magyar','English'],0)}</div>
+  <div class="srow"><div class="fl">Megjelenés</div>${seg('Megjelenés',['Rendszer','Világos','Sötét'],0)}</div>
+  <div class="srow"><div class="fl">Alapértelmezett nyelv a felvételekhez</div>${seg('Alapértelmezett nyelv',['Magyar','English','Automatikus'],0)}</div>
+  <div class="srow"><div class="fl">Időzóna</div><div class="inp sel"><span>Europe/Budapest (UTC+01:00)</span>${ic('down')}</div></div></div>`;
 
-/* ---- writer, recorder, entry (as 0.6) ---- */
+/* ---- writer, recorder, entry (as 0.7) ---- */
 const jchipE=j=>`<button class="chip jc" aria-label="Napló: ${j.n}. Másik napló választása">${jmark(j)}<span class="cn">${j.n}</span>${ic('down',18)}</button>`;
 const barsX=n=>Array.from({length:n},(_,i)=>`<span class="${i>n*.75?'old':''}" style="height:${14+Math.abs(Math.sin(i*.55)*Math.cos(i*.21))*92}px"></span>`).join('');
 const ctrlsX=`<div class="ctrls"><button class="ctrl del"><span class="c">${ic('trash')}</span>Elvetés</button>
   <button class="ctrl stop"><span class="c"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></span>Leállítás</button>
   <button class="ctrl"><span class="c">${ic('pause')}</span>Szünet</button></div>`;
-const actsE=o=>`<button class="icbtn star" aria-pressed="${!!o.fav}" aria-label="Kedvenc">${ic(o.fav?'starf':'star')}</button><button class="icbtn" aria-label="Szerkesztés">${ic('pen')}</button><button class="icbtn del" aria-label="Törlés">${ic('trash')}</button><button class="icbtn" aria-label="További műveletek" aria-haspopup="menu" aria-expanded="false">${ic('more')}</button>`;
+const entryTopbar=`<div class="topbar"><button class="back">${ic('back')}Idővonal</button><div><button class="icbtn star" aria-pressed="false" aria-label="Kedvenc">${ic('star')}</button><button class="icbtn" aria-label="Továbbiak">${ic('more')}</button></div></div>`;
 
 /* ================= 019 Calendar and gentle stats ================= */
 const JALLEN={...JALL,n:'All journals'};
 
-/* where the calendar lives */
-S.calA=calPage('Place A (recommended): "Lista / Naptár" switch on Idővonal. Days marked with the day\'s mood face, a dot when no mood. Today selected, its entries under the month (beside it on desktop). Stats A under it',
+S.calA=calPage('Calendar (picked): "Lista / Naptár" switch on Idővonal. Days marked with the day\'s mood face, a dot when no mood. Today selected, its entries under the month (beside it on desktop). Month stats under it: entries, days, minutes recorded, mood per face, longest run this year, and a link to Settings › Statisztika',
   {j:J.sz,sel:26});
-S.calAall=calPage('Place A with "Minden napló": another day picked (Monday 23), journal shown on each card, stats for all journals',
+S.calAall=calPage('With "Minden napló": another day picked (Monday 23), journal shown on each card, stats for all journals',
   {j:JALL,sel:23});
-S.calB=calPage('Place B: its own "Naptár" tab (five tabs on the phone, one more item in the sidebar). Same calendar and stats',
-  {j:J.sz,sel:26,tab:1});
-
-/* how days are marked */
-S.markB=calPage('Marking B: the day is tinted with its mood colour, no face. Colour only, so it needs the legend (mood colours are close for colour-blind eyes)',
-  {j:JALL,sel:26,heat:1});
-
-/* how stats are shown */
-S.statsB=calPage('Stats B: a third view, "Áttekintés", with the last 12 weeks: entries per week and mood per week (face axis). 12 months as a second period',
-  {j:JALL,three:1,stats:null,dayHtml:()=>''});
-S.statsB.body=()=>`${tlHead('stats',1)}<div class="tools">${jpill(JALL)}</div>${statsB()}`;
-S.statsB.d=()=>`<div class="page"><div class="col wide">${S.statsB.body()}</div></div>`;
-S.statsC=calPage('Stats C: no numbers grid, just a few calm sentences about the month under the calendar',
-  {j:J.sz,sel:26,stats:statsC});
-
-/* states */
+S.calWords=calPage('O-35, option B (recommended): the third tile counts words (written and spoken, the same rule as Settings › Statisztika) instead of recording time',
+  {j:J.sz,sel:26,stats:statsA({words:1})});
 S.dayEmpty=calPage('A past day with no entries (Tuesday 24): calm empty state, "Írás erre a napra" opens the writer with that date',
   {j:J.sz,sel:24});
 S.monthPick=calPage('Jump to a month: the month title opens a year view with entry counts per month (future months off)',
@@ -1292,7 +1418,7 @@ S.calEmpty=calPage('Empty: a new user, nothing this month yet. No marks, no stat
   {j:JALL,sel:26,none:1,stats:null,dayHtml:()=>`<section class="dayp"><div class="empty" role="status">${ic('cal')}<h2>Itt fognak látszani a napjaid</h2><p>Minden nap, amikor felveszel vagy írsz valamit, kap egy jelet a naptárban. A hangulatod is itt lesz.</p></div></section>`});
 S.statsNoMood=calPage('Stats with little data and no moods yet: numbers stay, the mood chart explains how to add one',
   {j:JALL,sel:26,src:{25:[['sz',0]],26:[['sz',0]]},stats:()=>statsEmptyMood(),dayHtml:()=>`<section class="dayp"><div class="sech"><h2 class="sec">Ma, november 26.</h2><span class="hint">1 bejegyzés</span></div>${card({i:'mic',t:'20:42 · 1:48',v:0,f:0,j:'sz',ex:'Hosszú nap, de jó értelemben. Délelőtt a megbeszélés jobban sikerült, mint vártam.'})}</section>`});
-S.calLoading=calPage('Loading: month and stats as placeholders',{j:J.sz,state:'loading'});
+S.calLoading=calPage('Loading (0.7.2 style): the month grid and day numbers show at once (no data needed), the marks, the stats and the day\'s cards are quiet bars, only after 200 ms',{j:J.sz,sel:26,state:'loading'});
 S.calError=calPage('Error: the calendar could not load, with "Újra"',{j:J.sz,state:'error'});
 S.calEn=calPage('English text check: calendar, day and stats',{j:JALLEN,sel:23,en:1});
 
@@ -1302,29 +1428,31 @@ function monthPicker(id){const MO=['jan.','febr.','márc.','ápr.','máj.','jún
   <div class="ygrid">${MO.map((m,i)=>`<button class="mo"${i===10?' aria-current="true"':''}${i===11?' aria-disabled="true"':''}>${m}<small>${i===11?'&nbsp;':C[i]?C[i]+' bejegyzés':'nincs bejegyzés'}</small></button>`).join('')}</div>
   <div class="actions"><button class="btn line block">Vissza a mai naphoz</button></div>`;}
 
-/* ---- render (as 016, plus a five-tab option and English screens) ---- */
-const NAV4=()=>[['ma','home',L('Ma','Today')],['ido','list',L('Idővonal','Timeline')],['kereses','search',L('Keresés','Search')],['beall','gear',L('Beállítások','Settings')]];
-const NAV5=()=>[['ma','home','Ma'],['ido','list','Idővonal'],['naptar','cal','Naptár'],['kereses','search','Keresés'],['beall','gear','Beállítások']];
+/* ---- render (as 025/027: Android phone frame with the fixed tab bar and the horizon glow, or desktop) ---- */
+const NAV=()=>[['ma','home',L('Ma','Today')],['ido','list',L('Idővonal','Timeline')],['kereses','search',L('Keresés','Search')],['beall','gear',L('Beállítások','Settings')]];
+const tabsHtml=sc=>`<nav class="tabs" aria-label="${L('Fő navigáció','Main navigation')}">${NAV().map(([k,i,l])=>`<a href="#" ${sc.nav===k?'aria-current="page" ':''}>${ic(i)}${l}</a>`).join('')}</nav>`;
 function render(id,dev,theme){
   const sc=S[id];const m=dev==='m';const w=m?390:+dev;M=m;JV='emoji';EN=!!sc.en;
-  const nav=sc.nav5?NAV5():NAV4();
+  const over=sc.over||(m?sc.overM:sc.overD);
+  const tall=m&&!over;
   const f=document.getElementById('frame');
-  const cls=`frame ${m?'m':'d'} ${theme==='light'?'light':''}`;
-  let h='';
+  f.className=`frame ${m?'m android':'d'}${tall?' tall':''} ${theme==='light'?'light':''} v-a${m&&sc.tabs?' has-tabs tb-fix':''}`;
+  let h='<div class="sky" aria-hidden="true"></div>';
   if(m){
-    h+=`<div class="status"><span>21:14</span><span>5G ▮▮▮</span></div><div class="scroll">${sc.body()}</div>`;
-    if(sc.tabs)h+=`<nav class="tabs${sc.nav5?' five':''}" aria-label="${L('Fő navigáció','Main navigation')}">${nav.map(([k,i,l])=>`<a href="#" ${sc.nav===k?'aria-current="page"':''}>${ic(i)}${l}</a>`).join('')}</nav>`;
+    h+=`<div class="status"><span>${sc.clock||'21:14'}</span><span class="sic">5G ▮▮▮ 82%</span></div><div class="scroll">${sc.body()}</div>`;
+    if(sc.tabs)h+=tabsHtml(sc);
+    h+=`<div class="sysnav${sc.tabs?' on-tabs':''}" aria-hidden="true"><i></i></div>`;
+    if(sc.fold)h+=`<div class="ruler" style="top:${sc.tabs?760:824}px"><span>end of the first screen (390 × 844)</span></div>`;
   }else{
-    h+=`<nav class="side" aria-label="${L('Fő navigáció','Main navigation')}"><div class="brand">${ic('bird')}Nightjar</div>${nav.map(([k,i,l])=>`<a class="nav" href="#" ${sc.nav===k?'aria-current="page"':''}>${ic(i)}${l}</a>`).join('')}<div class="grow"></div>${sc.rec?`<button class="newrec">${ic('mic')}${L('Felvétel indítása','Start recording')}</button>`:''}</nav>`;
+    h+=`<nav class="side" aria-label="${L('Fő navigáció','Main navigation')}"><div class="brand">${ic('bird')}Nightjar</div>${NAV().map(([k,i,l])=>`<a class="nav" href="#" ${sc.nav===k?'aria-current="page"':''}>${ic(i)}${l}</a>`).join('')}<div class="grow"></div>${sc.nav&&sc.nav!=='ma'?`<button class="newrec">${ic('mic')}${L('Új felvétel','New recording')}</button>`:''}</nav>`;
     h+=`<main class="main">${sc.d?sc.d():`<div class="page"><div class="col">${sc.body()}</div></div>`}</main>`;
   }
-  const over=sc.over||(m?sc.overM:sc.overD);
   if(over)h+=typeof over==='function'?over():over;
-  f.className=cls;f.style.width=m?'':w+'px';f.style.minHeight=m?'':(w>=1440?900:800)+'px';
+  f.style.width=m?'':w+'px';f.style.minHeight=m?'':(w>=1440?900:800)+'px';
   f.innerHTML=h;document.title='Nightjar Alkony: '+sc.label;EN=false;
 }
 const sel=document.getElementById('s');
-sel.innerHTML=Object.entries(S).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
+sel.innerHTML=Object.entries(S).map(([k,v])=>`<option value="${k}">${k}: ${v.label}</option>`).join('');
 const q=new URLSearchParams(location.hash.slice(1));
 if(q.get('chrome')==='0')document.body.classList.add('nochrome');
 sel.value=q.get('s')||Object.keys(S)[0];document.getElementById('d').value=q.get('d')||'m';document.getElementById('t').value=q.get('t')||'dark';

@@ -1,8 +1,8 @@
 # Roadmap
 
-**Now:** 0.7.4 released 2026-12-06 (user stats: Settings stats tab, next-book progress, last sign-in and totals for admins; PR #86). 0.7.3 released 2026-12-06 (background glow reaches the bottom on screens without the tab bar). 0.7.2 released 2026-12-06 (polish, faster app, first-login intro; PR #78). 0.7.1 released (chunked, resumable audio uploads; default upload date from the file). 0.7.0 released (photos, "has photos" filter, word-highlight playback, calmer phone glow). 0.8 is designed: calendar and stats, look-backs, prompts (mockups 019 to 021, branch `design/0.8`) and what's new after an update (mockup 023, branch `design/whats-new`, owner answers in `docs/research/whats-new.md`).
+**Now:** 0.7.4 released 2026-12-06 (user stats: Settings stats tab, next-book progress, last sign-in and totals for admins; PR #86). 0.7.3 released 2026-12-06 (background glow reaches the bottom on screens without the tab bar). 0.7.2 released 2026-12-06 (polish, faster app, first-login intro; PR #78). 0.7.1 released (chunked, resumable audio uploads; default upload date from the file). 0.7.0 released (photos, "has photos" filter, word-highlight playback, calmer phone glow). 0.8 design round 2: the owner answered the 10 questions for calendar, look-backs and prompts (D-126 to D-135), mockups 019 to 021 are redrawn in the 0.7.4 look and wait for the owner's review with open items O-34 to O-39 (branch `design/0.8`). What's new after an update is designed too (mockup 023, branch `design/whats-new`, owner answers in `docs/research/whats-new.md`).
 0.7.2 notes: perf AC-8 (first visit, slow) sits at 1.95 to 2.2 s against 2 s locally (CI only reports times). Backup test not re-run after the review fixes (CI upgrade and perf jobs green).
-**Next:** owner answers the 10 questions for calendar, look-backs and prompts, then 0.8 specs and build (small agents, one spec or part each). Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and /readyz db_down; CI flake in api `010-cloud-transcription` AC-20 (a copy left by a stopped server, saw an extra `sf-left`, passed on rerun). Later: a smaller main script (vendor chunk, lazy markdown) to give perf AC-8 margin.
+**Next:** owner reviews the aligned 0.8 mockups and answers O-34 to O-39, then 0.8 specs and build (small agents, one spec or part each). Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and /readyz db_down; CI flake in api `010-cloud-transcription` AC-20 (a copy left by a stopped server, saw an extra `sf-left`, passed on rerun). Later: a smaller main script (vendor chunk, lazy markdown) to give perf AC-8 margin.
 
 Legend: `[ ]` todo, `[~]` in progress, `[x]` done. Each milestone ends with something usable.
 
@@ -100,9 +100,12 @@ Scope S-28, owner answers D-119 to D-124 (2026-12-06), data and rules D-125. Moc
 - [x] 025 Settings › Felhasználók: last sign-in in the list, "Áttekintés" totals in the edit dialog
 
 ### 0.8 Reflect
-- [x] Calendar + gentle stats (mood over time)
-- [x] Look-backs (on this day, 1 month / 1 year ago)
-- [x] Prompts (HU + EN library, daily prompt, custom prompts)
+Owner answers on the round 1 mockups D-126 to D-135 (2026-12-07): the recommended option everywhere except the daily
+question, which becomes Ma's greeting (B). Mockups 019 to 021 redrawn in the 0.7.4 look (round 2), waiting for the
+owner's review and O-34 to O-39. Specs after that.
+- [ ] Calendar + gentle stats (mood over time): calendar on Idővonal, mood faces, month stats with a link to Settings › Statisztika
+- [ ] Look-backs (on this day, 1 month / 1 year ago): on Ma, switch in Általános
+- [ ] Prompts (HU + EN library, daily prompt, custom prompts): the question as the greeting, "Kérdések" settings tab
 
 Done when: the owner can attach photos, filter entries, switch journals and get a daily prompt.
 Tests: API tests for filters, journals and look-back dates (fixed clock and time zone). E2E for photo upload, calendar and prompt flow.

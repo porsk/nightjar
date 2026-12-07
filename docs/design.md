@@ -106,17 +106,27 @@ User stats and fun comparisons (S-28). The owner picked the Stats tab, last sign
 
 Book list and sources in `docs/research/stats-comparisons.md`.
 
-## 0.8 mockups (draft, waiting for the owner)
+## 0.8 mockups (round 2, waiting for the owner)
 
-Round 1 with options. Nothing approved yet; specs come after the owner's answers.
+Round 1 (2026-11-30) had options. The owner picked the recommended option on all ten questions except the daily
+question, which takes the greeting's place (B) instead of a card that repeated the record and write buttons
+(D-126 to D-135). Round 2 (2026-12-07) keeps only the picked options and redraws them in the 0.7.4 look: Android
+phone frame, fixed tab bar with the amber pressed state, horizon glow, no brand row outside Ma, Ma spacing and the
+time-of-day greeting from 0.7.2, 0.7.2 loading bars, photo thumbnails on cards, the "Statisztika" settings tab.
+Phone screens grow to show the whole page; a dashed line marks the end of the first screen where it matters. Open
+items O-34 to O-39. Specs come after the owner's review.
 
 | Mockup | What | Status |
 |---|---|---|
-| `design/alkony/019-calendar.html` | Month calendar that follows the journal pill. Place A: "Lista / Naptár" switch on Idővonal, B: own "Naptár" tab. Days marked with the day's mood face (or B: mood colour). Tap a day for its entries. Stats A: month numbers and mood per face under the calendar, B: "Áttekintés" view with 12 weeks, C: a few sentences. "Longest run this year", no current streak. Empty, no mood, loading, error, month picker, English check | draft |
-| `design/alkony/020-lookbacks.html` | "Ezen a napon" (1 month, 1 year, 2 years… ago, exact days). Place A: card row on Ma, B: one card plus "more", C: only in the calendar. Several entries that day, one, none (section hidden), loading, error, on / off switch, English check | draft |
-| `design/alkony/021-prompts.html` | Daily question on Ma (A: card under the buttons, B: as the greeting), answering by voice or in writing, question saved with the entry, Settings "Kérdések" tab (A) or under Általános (B), own questions (add, edit, duplicate error, delete), built-in list, English check. Library draft: `docs/research/0.8-prompt-library.md` | draft |
+| `design/alkony/019-calendar.html` | Month calendar on Idővonal behind a "Lista / Naptár" switch, follows the journal pill. Days marked with the day's mood face, a dot without mood. Tap a day for its entries. Month stats under it: entries, days with an entry, minutes recorded, mood per face, "longest run this year", a link to Settings › Statisztika. `calWords` shows words instead of minutes (O-35). Empty day, month picker, empty month, no mood yet, loading, error, English check | round 2, waiting for the owner (D-126 to D-130, O-34, O-35) |
+| `design/alkony/020-lookbacks.html` | "Ezen a napon" on Ma after the buttons (1 month, 1 year, 2 years… ago, exact days), one card per distance with a photo thumbnail when the old entry has photos, "+1 további bejegyzés aznapról" opens the filtered Idővonal, one look-back, none (section hidden), loading, error, the switch in Általános, English check | round 2, waiting for the owner (D-131, D-132, O-39) |
+| `design/alkony/021-prompts.html` | The daily question as Ma's greeting ("Jó estét, Dóra! A mai kérdés:"), morning version, back to the time-of-day question after "Kérdés nélkül" or an answer, everything on Ma at once, answering in writing (× in the writer) and by voice ("Kérdés nélkül" on the recorder), the saved entry, Settings › Kérdések after Statisztika, own questions (add, duplicate error, edit, delete), built-in list, loading, English check. Library: `docs/research/0.8-prompt-library.md` | round 2, waiting for the owner (D-133 to D-135, O-36 to O-38) |
 
-Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/019/` to `021/`. Review page with the owner questions (git-ignored): `design/review/0.8-mockups.html`.
+Dropped in round 2: the "Naptár" tab, colour-tinted days, the "Áttekintés" view, the sentence stats, the one-card and
+calendar-only look-backs, the prompt card under the buttons, the prompt settings under Általános.
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/019/` to `021/`. Review page with the open
+items (git-ignored): `design/review/0.8-mockups.html`.
 
 ## Direction feedback
 
