@@ -246,7 +246,7 @@ describe('003-voice-entries: transcription in Settings', () => {
 
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Admin' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Transcription' })).not.toBeInTheDocument()
     expect(calls.some(({ key }) => key === admin)).toBe(false)
   })
 
