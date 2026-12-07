@@ -114,14 +114,14 @@ test.describe('024-first-login-intro: the intro', () => {
     }
 
     const before = await readIntroSeenAt()
-    await page.goto('/settings/general')
+    await page.goto('/settings/about')
     await page.getByRole('link', { name: /Bemutató/ }).click()
     await expect(page.getByRole('heading', { name: /Üdv a Nightjarban/ })).toBeVisible()
     await page.getByRole('button', { name: 'Kezdjük' }).click()
     await expect(page.getByText('Meglévő naplóid:').locator('..')).toContainText('Munka')
     await expect(page.getByRole('checkbox', { name: /Munka/ })).toHaveCount(0)
     await page.getByRole('button', { name: 'Bemutató bezárása' }).click()
-    await expect(page).toHaveURL(/\/settings\/general$/)
+    await expect(page).toHaveURL(/\/settings\/about$/)
     expect(await readIntroSeenAt()).toBe(before)
   })
 
@@ -162,7 +162,7 @@ test.describe('024-first-login-intro: the intro', () => {
     await signIn(page)
     await page.getByRole('button', { name: 'Kihagyom most' }).first().click()
     await expect(page.getByRole('heading', { name: greetingHu })).toBeVisible()
-    await page.goto('/settings/general')
+    await page.goto('/settings/about')
     await page.getByRole('link', { name: /Bemutató/ }).click()
     await page.getByRole('button', { name: 'Kezdjük' }).click()
     await page.getByRole('button', { name: 'Kihagyom most' }).click()

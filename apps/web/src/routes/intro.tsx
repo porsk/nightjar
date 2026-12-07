@@ -116,7 +116,7 @@ export function IntroPage() {
 
   const leave = () => {
     endIntro()
-    void navigate(firstRun ? '/' : '/settings/general', { replace: true })
+    void navigate(firstRun ? '/' : '/settings/about', { replace: true })
   }
 
   const toggle = (id: string) => {

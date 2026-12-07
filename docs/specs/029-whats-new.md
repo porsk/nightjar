@@ -1,6 +1,6 @@
 # 029 What's new after an update
 
-Status: approved
+Status: building
 Milestone: 0.8
 
 ## Why

@@ -37,10 +37,10 @@ describe('015-journals: Settings > Journals', () => {
     })
     renderApp('/settings/journals')
     await screen.findByRole('button', { name: 'New journal' })
-    expect(tabNames()).toEqual(['General', 'Journals', 'Stats', 'Account'])
+    expect(tabNames()).toEqual(['General', 'Journals', 'Stats', 'Account', 'About'])
   })
 
-  it('AC-21: an admin sees General, Journals, Stats, Transcription, Users and Account', async () => {
+  it('AC-21: an admin sees General, Journals, Stats, Transcription, Users, Account and About', async () => {
     stubApi({
       ...signedInIn(),
       ...journalsRoute(),
@@ -55,6 +55,7 @@ describe('015-journals: Settings > Journals', () => {
       'Transcription',
       'Users',
       'Account',
+      'About',
     ])
   })
 

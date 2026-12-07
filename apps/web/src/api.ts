@@ -135,6 +135,11 @@ export const markIntroSeen = async () => {
   await request('POST', '/api/v1/me/intro/seen')
 }
 
+/** Tells the server this user has seen the notes up to a version. */
+export const markWhatsNewSeen = async (version: string) => {
+  await request('POST', '/api/v1/me/whats-new/seen', { version })
+}
+
 export const changePassword = async (input: ChangePassword) => {
   await request('POST', '/api/v1/me/password', input)
 }

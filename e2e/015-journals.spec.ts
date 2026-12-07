@@ -167,6 +167,7 @@ test.describe('015-journals: Settings > Journals', () => {
       'Transcription',
       'Users',
       'Account',
+      'About',
     ])
     await expect(
       page.getByText("Only you see your journals and favourites, admins don't either."),
@@ -183,7 +184,7 @@ test.describe('015-journals: Settings > Journals', () => {
     const second = await context.newPage()
     await signInAs(second, username, secondPassword)
     await second.goto('/settings/journals')
-    expect(await tabs(second)).toEqual(['General', 'Journals', 'Stats', 'Account'])
+    expect(await tabs(second)).toEqual(['General', 'Journals', 'Stats', 'Account', 'About'])
     await context.close()
   })
 

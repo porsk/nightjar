@@ -350,7 +350,7 @@ describe('024-first-login-intro: the intro', () => {
     ).toBeInTheDocument()
   })
 
-  it('AC-12: Settings › Általános has a Súgó row that reopens the intro, with × going back and nothing sent', async () => {
+  it('AC-12: Settings › Általános has no Súgó block, Névjegy has the Bemutató row that reopens the intro, with × going back to Névjegy and nothing sent', async () => {
     const calls = stubApi({
       ...baseRoutes({ ...fresh, introSeen: true }, [
         personal,
@@ -359,6 +359,9 @@ describe('024-first-login-intro: the intro', () => {
     })
     const user = userEvent.setup()
     renderApp('/settings/general')
+    await screen.findByRole('radiogroup', { name: 'A felület nyelve' })
+    expect(screen.queryByRole('heading', { name: 'Súgó' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Névjegy' }))
     expect(await screen.findByRole('heading', { name: 'Súgó' })).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: /Bemutató/ }))
     await screen.findByRole('heading', { name: 'Üdv a Nightjarban, Dóra!' })
@@ -368,6 +371,7 @@ describe('024-first-login-intro: the intro', () => {
     expect(screen.queryByRole('checkbox', { name: /Munka/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Bemutató bezárása' }))
     expect(await screen.findByRole('heading', { name: 'Beállítások' })).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/settings/about')
     expect(callsTo(calls, 'POST /api/v1/me/intro/seen')).toBe(0)
   })
 })

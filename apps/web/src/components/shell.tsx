@@ -1,8 +1,12 @@
+import { compareVersions, appVersion } from '@nightjar/shared/version'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { useEffect, useLayoutEffect } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { warmUpRoutes } from '../routes/lazy.tsx'
 import { markNavigation } from './loading.tsx'
+import { meQuery } from '../api.ts'
+import { useUpdateReady } from '../app-update.ts'
 import { useLiveUpdates } from '../use-live-updates.ts'
 import { useMediaQuery } from '../use-media-query.ts'
 import { useJournals } from '../journals.ts'
@@ -22,6 +26,50 @@ const items: {
 ]
 
 const focusedPaths = ['/write', '/record', '/upload']
+
+const WhatsNewSheet = lazy(() => import('./whats-new-sheet.tsx'))
+
+const isCapturing = (pathname: string) =>
+  focusedPaths.includes(pathname) || /^\/entries\/[^/]+\/edit$/.test(pathname)
+
+/** The sheet waits while the user records or writes, and its code loads only for a user who is behind. */
+function WhatsNewGate() {
+  const me = useQuery(meQuery).data
+  const { pathname } = useLocation()
+  if (!me?.introSeen || isCapturing(pathname)) return null
+  if (compareVersions(me.lastSeenVersion, appVersion) >= 0) return null
+  return (
+    <Suspense fallback={null}>
+      <WhatsNewSheet me={me} />
+    </Suspense>
+  )
+}
+
+/** Offers the reload for a newer app. It never reloads by itself, and it stays out of the recorder. */
+function UpdateBar({ wide }: { wide: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <div className="upbar" role="status">
+      <span>
+        <Icon name="spark" />
+        <span>
+          {t('update.available')}
+          {wide ? <small>{t('update.hint')}</small> : null}
+        </span>
+      </span>
+      <button
+        type="button"
+        className="btn sm"
+        onClick={() => {
+          location.reload()
+        }}
+      >
+        <Icon name="retry" />
+        {t('update.reload')}
+      </button>
+    </div>
+  )
+}
 
 function isCurrent(to: string, pathname: string) {
   if (to === '/timeline') return pathname === to || pathname.startsWith('/entries/')
@@ -51,6 +99,7 @@ export function Shell() {
   }, [])
   const { multiple } = useJournals()
   const wide = useMediaQuery('(min-width: 900px)')
+  const updateReady = useUpdateReady()
   // on the phone only Ma has the brand row, the other pages start with their title
   const showBrand = pathname === '/'
   const headerExtra =
@@ -95,6 +144,8 @@ export function Shell() {
           <Outlet />
         </div>
       </main>
+      {updateReady && pathname !== '/record' ? <UpdateBar wide={wide} /> : null}
+      <WhatsNewGate />
       {focused ? null : (
         <nav className="tabs" aria-label={t('nav.main')}>
           {links()}
