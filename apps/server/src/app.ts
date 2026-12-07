@@ -27,6 +27,7 @@ import { registerPhotoRoutes } from './modules/photos/routes.ts'
 import { registerJournalRoutes } from './modules/journals/routes.ts'
 import { registerSearchRoutes } from './modules/search/routes.ts'
 import { registerStatsRoutes } from './modules/stats/routes.ts'
+import { registerCalendarRoutes } from './modules/calendar/routes.ts'
 import { registerUserRoutes } from './modules/users/routes.ts'
 import { registerTranscriptionRoutes } from './modules/transcription/routes.ts'
 import type { CloudProvider } from './modules/transcription/cloud/provider.ts'
@@ -193,6 +194,7 @@ export async function buildApp({
   registerSearchRoutes(app, { database })
   registerUserRoutes(app, { database, storage, events, queueCloudCleanup })
   registerStatsRoutes(app, { database })
+  registerCalendarRoutes(app, { database, now: clock })
   registerTranscriptionRoutes(app, { transcription, providers })
   registerEventRoutes(app, { events })
 

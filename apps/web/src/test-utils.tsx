@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, render, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
-import { MemoryRouter, useLocation } from 'react-router'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 import { App } from './app.tsx'
 import { createQueryClient } from './query-client.ts'
 import { FakeXhr, recording, uploadState } from './test-browser.ts'
@@ -44,8 +44,9 @@ export function stubApi(handlers: Record<string, Handler>) {
   return calls
 }
 
-/** Shows where the router is, so tests can read the path and the history state. */
+/** Shows where the router is, so tests can read the path and the history state. Its hidden button steps one back in the history. */
 function LocationProbe() {
+  const navigate = useNavigate()
   const { pathname, search, state } = useLocation() as {
     pathname: string
     search: string
@@ -54,6 +55,13 @@ function LocationProbe() {
   return (
     <span hidden data-testid="location" data-state={JSON.stringify(state)} data-search={search}>
       {pathname}
+      <button
+        type="button"
+        data-testid="history-back"
+        onClick={() => {
+          void navigate(-1)
+        }}
+      />
     </span>
   )
 }

@@ -1,8 +1,8 @@
-import { todayIn, type Entry, type Mood } from '@nightjar/shared'
+import { entryDateSchema, todayIn, type Entry, type Mood } from '@nightjar/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import {
   createEntry,
   deleteEntry,
@@ -59,6 +59,11 @@ function WriterLoading() {
   )
 }
 
+/** The day a new entry starts on: the `date` of the URL when it is a real day that is not in the future, else today. */
+function wantedDay(date: string | null, today: string) {
+  return date !== null && entryDateSchema.safeParse(date).success && date <= today ? date : today
+}
+
 function Writer({ initial }: { initial: Entry | undefined }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
@@ -68,7 +73,8 @@ function Writer({ initial }: { initial: Entry | undefined }) {
 
   const [isNew] = useState(!initial)
   const [text, setText] = useState(initial?.bodyMd ?? '')
-  const [day, setDay] = useState(initial?.entryDate ?? today)
+  const [params] = useSearchParams()
+  const [day, setDay] = useState(initial?.entryDate ?? wantedDay(params.get('date'), today))
   const [mood, setMood] = useState<Mood | null>(initial?.mood ?? null)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [dialog, setDialog] = useState<'date' | 'delete' | null>(null)
