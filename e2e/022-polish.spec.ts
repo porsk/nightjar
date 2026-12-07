@@ -285,7 +285,8 @@ test.describe('022-polish: the brand row', () => {
         await expect(page.locator('.page-head')).toHaveCount(0)
         const first = await page.evaluate(() => {
           const column = document.querySelector('.col')
-          const heading = column?.firstElementChild
+          const first = column?.firstElementChild
+          const heading = first?.classList.contains('thead') ? first.firstElementChild : first
           return {
             tag: heading?.tagName,
             top: heading?.getBoundingClientRect().top ?? -1,
