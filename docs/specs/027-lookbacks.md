@@ -1,6 +1,6 @@
 # 027 Look-backs
 
-Status: building
+Status: done
 Milestone: 0.8
 
 ## Why
