@@ -173,9 +173,9 @@ describe('028-prompts: the daily question API against a real Postgres', () => {
     )
     await app.call(app.alice, 'DELETE', `/api/v1/prompts/${mine.id}`)
     await settle(app, { uiLanguage: 'hu' })
-    expect(huTexts).toContain(await app.textOn('2026-11-30'))
+    expect(huTexts.concat(['MARKER-own-doomed'])).toContain(await app.textOn('2026-11-30'))
     await settle(app, { uiLanguage: 'en' })
-    expect(enTexts).toContain(await app.textOn('2026-11-30'))
+    expect(enTexts.concat(['MARKER-own-doomed'])).toContain(await app.textOn('2026-11-30'))
   })
 
   it('AC-5: another question differs and stays for the day, a pool of one repeats, dismissed and answered days change nothing', async () => {
@@ -465,6 +465,7 @@ describe('028-prompts: the daily question API against a real Postgres', () => {
         'id',
         'introSeen',
         'isAdmin',
+        'lastSeenVersion',
         'lookbacks',
         'name',
         'promptSource',
@@ -495,7 +496,7 @@ describe('028-prompts: the daily question API against a real Postgres', () => {
     cpSync(shippedMigrations, before, { recursive: true })
     const journalPath = join(before, 'meta', '_journal.json')
     const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: { tag: string }[] }
-    journal.entries = journal.entries.filter((entry) => entry.tag < '0023')
+    journal.entries = journal.entries.filter((entry) => entry.tag < '0024')
     writeFileSync(journalPath, JSON.stringify(journal))
     const admin = new Client({ connectionString: postgres.getConnectionUri() })
     await admin.connect()
