@@ -92,7 +92,7 @@ describe('029-whats-new: the seen version against a real Postgres', () => {
     cpSync(shippedMigrations, before, { recursive: true })
     const journalPath = join(before, 'meta', '_journal.json')
     const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: { tag: string }[] }
-    journal.entries = journal.entries.filter((entry) => entry.tag < '0022')
+    journal.entries = journal.entries.filter((entry) => entry.tag < '0023')
     writeFileSync(journalPath, JSON.stringify(journal))
     const admin = new Client({ connectionString: postgres.getConnectionUri() })
     await admin.connect()

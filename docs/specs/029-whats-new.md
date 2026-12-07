@@ -1,6 +1,6 @@
 # 029 What's new after an update
 
-Status: building
+Status: done
 Milestone: 0.8
 
 ## Why

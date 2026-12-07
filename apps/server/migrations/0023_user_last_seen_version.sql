@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "last_seen_version" text DEFAULT '0.7.0' NOT NULL;
