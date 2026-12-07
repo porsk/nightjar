@@ -55,6 +55,7 @@ test.describe('011-settings-tabs: tabs', () => {
         'General',
         'Journals',
         'Stats',
+        'Questions',
         'Transcription',
         'Users',
         'Account',

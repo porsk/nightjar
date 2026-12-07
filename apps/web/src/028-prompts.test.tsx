@@ -158,7 +158,12 @@ describe('028-prompts: Ma', () => {
     await waitFor(() => {
       expect(document.querySelector('.greet-sk')).not.toBeNull()
     })
-    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Betöltés…' })).toBeInTheDocument()
+    expect(
+      screen
+        .getAllByRole('status', { name: '' })
+        .filter((node) => node.textContent === 'Betöltés…'),
+    ).toHaveLength(1)
     act(() => {
       answer(json({ text: question }))
     })
@@ -593,6 +598,38 @@ describe('028-prompts: Settings > Kérdések', () => {
     expect(calls.some((call) => call.key === 'DELETE /api/v1/prompts/p2')).toBe(true)
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('AC-14: editing or deleting an own question marks the cached daily question stale', async () => {
+    let items = [...own]
+    stubApi({
+      ...settingsRoutes(),
+      'GET /api/v1/prompts': () => json({ prompts: items }),
+      'PATCH /api/v1/prompts/p2': () => json({ ...second, text: 'Mi nevettetett meg ma?' }),
+      'DELETE /api/v1/prompts/p2': () => {
+        items = items.filter((item) => item.id !== 'p2')
+        return new Response(null, { status: 204 })
+      },
+    })
+    const { client } = renderApp('/settings/prompts')
+    const cached = () => client.getQueryState(['prompt', day])?.isInvalidated
+    client.setQueryData(['prompt', day], second.text)
+    await userEvent.click(await screen.findByRole('button', { name: rowName(second.text) }))
+    await userEvent.type(await screen.findByLabelText('Kérdés'), '!')
+    await userEvent.click(screen.getByRole('button', { name: 'Mentés' }))
+    await waitFor(() => {
+      expect(cached()).toBe(true)
+    })
+
+    client.setQueryData(['prompt', day], second.text)
+    expect(cached()).toBe(false)
+    await userEvent.click(await screen.findByRole('button', { name: rowName(second.text) }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Kérdés törlése' }))
+    const alert = await screen.findByRole('alertdialog')
+    await userEvent.click(within(alert).getByRole('button', { name: 'Törlés' }))
+    await waitFor(() => {
+      expect(cached()).toBe(true)
+    })
   })
 
   it('AC-24: the library dialog lists 30 questions under the five themes in Hungarian and × closes it', async () => {

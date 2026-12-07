@@ -172,7 +172,7 @@ async function markIntroSeen(username: string) {
 }
 
 /** Most tests are not about the daily question, so their accounts have it off and Ma shows the plain greeting. */
-async function setDailyPromptSwitch(username: string, on: boolean) {
+export async function setDailyPromptSwitch(username: string, on: boolean) {
   await withDatabase((client) =>
     client.query('update users set daily_prompt = $1 where username = $2', [on, username]),
   )

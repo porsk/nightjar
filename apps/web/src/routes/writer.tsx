@@ -236,6 +236,7 @@ function Writer({ initial }: { initial: Entry | undefined }) {
     }
     deleted.current = true
     await queryClient.invalidateQueries({ queryKey: ['timeline'] })
+    await queryClient.invalidateQueries({ queryKey: ['prompt'] })
     await navigate('/', { replace: true })
   }
 

@@ -7,6 +7,7 @@ import {
   password,
   readTranscriptionFlag,
   resetDatabase,
+  setDailyPromptSwitch,
   setupCodeFromLog,
   uniqueIp,
   serial,
@@ -29,6 +30,12 @@ async function fillAccount(page: Page, code = setupCodeFromLog()) {
   await page.getByRole('button', { name: 'Next' }).click()
 }
 
+async function closeIntroWithQuestionOff(page: Page, language: 'en' | 'hu' = 'en') {
+  await expect(page).toHaveURL(/\/intro$/)
+  await setDailyPromptSwitch(adminUsername, false)
+  await closeIntro(page, language)
+}
+
 async function login(page: Page, pass = password) {
   await page.getByLabel('Username').fill(adminUsername)
   await page.getByLabel('Password').fill(pass)
@@ -49,7 +56,7 @@ serial.describe('001-setup-login: setup wizard and login', () => {
     await fillAccount(page)
     await page.getByRole('button', { name: 'Next' }).click()
     await page.getByRole('button', { name: 'Finish', exact: true }).click()
-    await closeIntro(page)
+    await closeIntroWithQuestionOff(page)
     await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
     await expect(page).toHaveURL(/\/$/)
     await page.reload()
@@ -64,7 +71,7 @@ serial.describe('001-setup-login: setup wizard and login', () => {
     await expect(page.getByRole('heading', { name: 'Nyelv és időzóna' })).toBeVisible()
     await page.getByRole('button', { name: 'Tovább' }).click()
     await page.getByRole('button', { name: 'Befejezés', exact: true }).click()
-    await closeIntro(page, 'hu')
+    await closeIntroWithQuestionOff(page, 'hu')
     await expect(page.getByRole('heading', { name: greetingHu })).toBeVisible()
   })
 
@@ -74,7 +81,7 @@ serial.describe('001-setup-login: setup wizard and login', () => {
     await page.getByRole('button', { name: 'Next' }).click()
     await page.getByRole('radio', { name: /Turn on transcription/ }).check({ force: true })
     await page.getByRole('button', { name: 'Finish and start download' }).click()
-    await closeIntro(page)
+    await closeIntroWithQuestionOff(page)
     await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
     expect(await readTranscriptionFlag()).toBe(true)
   })
@@ -92,7 +99,7 @@ serial.describe('001-setup-login: setup wizard and login', () => {
     await page.getByRole('button', { name: 'Next' }).click()
     await page.getByRole('button', { name: 'Next' }).click()
     await page.getByRole('button', { name: 'Finish', exact: true }).click()
-    await closeIntro(page)
+    await closeIntroWithQuestionOff(page)
     await expect(page.getByRole('heading', { name: greetingEn })).toBeVisible()
   })
 

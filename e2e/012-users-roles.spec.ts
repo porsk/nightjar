@@ -5,6 +5,7 @@ import {
   resetDatabase,
   seedEntry,
   seedRecording,
+  setDailyPromptSwitch,
   uniqueIp,
   serial,
 } from './support/server.ts'
@@ -70,6 +71,7 @@ serial.describe('012-users-roles: managing users', () => {
     await language.getByRole('radio', { name: 'Magyar' }).click({ force: true })
     await dialog.getByRole('button', { name: 'Create' }).click()
     await expect(page.getByRole('button', { name: 'Edit Bence' })).toBeVisible()
+    await setDailyPromptSwitch('bence.k', false)
 
     const other = await browser.newContext({ extraHTTPHeaders: headers })
     const bencePage = await other.newPage()

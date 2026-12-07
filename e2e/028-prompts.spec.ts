@@ -310,7 +310,7 @@ test.describe('028-prompts: Settings > Kérdések', () => {
     await createAccount('hu', true, false)
     await signInAs(page)
     const username = uniqueUsername('anna')
-    await addUser(page, { name: 'Anna', username, uiLanguage: 'hu' })
+    await addUser(page, { name: 'Anna', username, uiLanguage: 'hu', dailyPrompt: true })
     const other = await browser.newContext({ extraHTTPHeaders: headers, serviceWorkers: 'block' })
     const annaPage = await other.newPage()
     await signInAs(annaPage, username, secondPassword)

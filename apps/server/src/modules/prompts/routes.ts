@@ -43,7 +43,7 @@ interface QuestionState {
   answered: boolean
   pool: string[]
   textOf: (ref: string) => string | null
-  /** Today's ref, picking one first when the day has none or its question is no longer in the pool. */
+  /** Today's ref, picking one first when the day has none or its question is gone (deleted, other language). */
   todaysRef: () => Promise<string>
   setPick: (ref: string) => Promise<string>
 }
@@ -103,10 +103,8 @@ export function registerPromptRoutes(
       const builtIn = promptLibrary[user.uiLanguage].flatMap((theme) =>
         theme.items.map((item) => item.id),
       )
-      const pool =
-        user.promptSource === 'own' && own.length > 0
-          ? [...ownTexts.keys()]
-          : [...ownTexts.keys(), ...builtIn]
+      const everything = [...ownTexts.keys(), ...builtIn]
+      const pool = user.promptSource === 'own' && own.length > 0 ? [...ownTexts.keys()] : everything
 
       const setPick = async (ref: string) => {
         await tx
@@ -117,7 +115,7 @@ export function registerPromptRoutes(
       }
       const todaysRef = async () => {
         const kept = user.promptDate === day && user.promptRef !== null ? user.promptRef : null
-        if (kept !== null && pool.includes(kept)) return kept
+        if (kept !== null && everything.includes(kept)) return kept
         return setPick(nextPromptRef(userId, pool, user.promptRef))
       }
       const [answered] = await tx

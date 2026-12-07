@@ -149,6 +149,7 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
     await deleteEntry(id)
     queryClient.removeQueries({ queryKey: entryQuery(id).queryKey })
     await queryClient.invalidateQueries({ queryKey: ['timeline'] })
+    await queryClient.invalidateQueries({ queryKey: ['prompt'] })
     await navigate('/', { replace: true })
   }
 

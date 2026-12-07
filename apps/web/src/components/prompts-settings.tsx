@@ -49,6 +49,7 @@ function PromptDialog({
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ownPromptsQuery.queryKey })
+      await queryClient.invalidateQueries({ queryKey: ['prompt'] })
       onClose()
     },
     onError: (error) => {
@@ -152,6 +153,7 @@ function DeletePromptDialog({
     onSuccess: async () => {
       onDone()
       await queryClient.invalidateQueries({ queryKey: ownPromptsQuery.queryKey })
+      await queryClient.invalidateQueries({ queryKey: ['prompt'] })
     },
     onError: (error) => {
       setFailure(errorText(error))

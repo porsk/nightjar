@@ -19,6 +19,7 @@ describe('016-favourites: shared schemas', () => {
       bodyMd: '',
       mood: null,
       journalId: 'j',
+      promptText: null,
       createdAt: 'x',
       updatedAt: 'x',
     }

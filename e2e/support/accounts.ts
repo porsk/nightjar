@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { account, password, readIntroSeenAt } from './server.ts'
+import { account, password, readIntroSeenAt, setDailyPromptSwitch } from './server.ts'
 
 export const secondPassword = 'second user password'
 
@@ -29,12 +29,15 @@ export async function addUser(
     isAdmin?: boolean
     password?: string
     uiLanguage?: 'hu' | 'en'
+    dailyPrompt?: boolean
   },
 ) {
+  const { dailyPrompt = false, ...fields } = user
   const response = await page.request.post('/api/v1/admin/users', {
-    data: { isAdmin: false, password: secondPassword, ...user },
+    data: { isAdmin: false, password: secondPassword, ...fields },
   })
   expect(response.status()).toBe(201)
+  await setDailyPromptSwitch(user.username, dailyPrompt)
   return (await response.json()) as { id: string }
 }
 

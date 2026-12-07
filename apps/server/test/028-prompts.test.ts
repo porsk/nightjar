@@ -146,13 +146,36 @@ describe('028-prompts: the daily question API against a real Postgres', () => {
     expect(huTexts).toContain(await app.textOn('2026-11-30'))
   })
 
-  it('AC-4: a deleted own question is replaced, an edited one shows its new text, a new language switches the question', async () => {
+  it('AC-4: adding the first own question mid-day on the own source keeps the built-in one of the day', async () => {
+    const app = await launch()
+    await settle(app, { promptSource: 'own' })
+    const builtIn = await app.textOn('2026-11-30')
+    expect(huTexts).toContain(builtIn)
+    await app.addOwn('MARKER-own-first')
+    expect(await app.textOn('2026-11-30')).toBe(builtIn)
+  })
+
+  it('AC-4: switching the source to own replaces a built-in question when own ones exist', async () => {
+    const app = await launch()
+    await app.addOwn('MARKER-own-switch')
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const first = await app.textOn('2026-11-30')
+      if (first !== 'MARKER-own-switch') break
+      await app.call(app.alice, 'POST', '/api/v1/me/prompt/next', { date: today })
+    }
+    expect(await app.textOn('2026-11-30')).not.toBe('MARKER-own-switch')
+    await settle(app, { promptSource: 'own' })
+    expect(await app.textOn('2026-11-30')).toBe('MARKER-own-switch')
+  })
+
+  it('AC-4: a deleted own question is replaced and an edited one shows its new text', async () => {
     const app = await launch()
     await settle(app, { promptSource: 'own' })
     const mine = await app.addOwn('MARKER-own-keep')
     const doomed = await app.addOwn('MARKER-own-doomed')
     const picked = await app.textOn('2026-11-30')
     const pickedRow = picked === 'MARKER-own-keep' ? mine : doomed
+    const otherText = picked === 'MARKER-own-keep' ? 'MARKER-own-doomed' : 'MARKER-own-keep'
 
     const edited = await app.call(app.alice, 'PATCH', `/api/v1/prompts/${pickedRow.id}`, {
       text: 'MARKER-own-edited',
@@ -163,19 +186,45 @@ describe('028-prompts: the daily question API against a real Postgres', () => {
     expect(
       (await app.call(app.alice, 'DELETE', `/api/v1/prompts/${pickedRow.id}`)).statusCode,
     ).toBe(204)
-    const replaced = await app.textOn('2026-11-30')
-    expect(replaced).not.toBe('MARKER-own-edited')
-    expect(replaced).not.toBeNull()
+    expect(await app.textOn('2026-11-30')).toBe(otherText)
+  })
 
-    await settle(app, { promptSource: 'all', uiLanguage: 'en' })
-    expect(enTexts.concat(['MARKER-own-keep', 'MARKER-own-doomed'])).toContain(
-      await app.textOn('2026-11-30'),
-    )
-    await app.call(app.alice, 'DELETE', `/api/v1/prompts/${mine.id}`)
+  it('AC-4: a new language replaces the question of the same day', async () => {
+    const app = await launch()
+    expect(huTexts).toContain(await app.textOn('2026-11-30'))
+    expect((await settle(app, { uiLanguage: 'en' })).statusCode).toBe(200)
+    expect(enTexts).toContain(await app.textOn('2026-11-30'))
     await settle(app, { uiLanguage: 'hu' })
-    expect(huTexts.concat(['MARKER-own-doomed'])).toContain(await app.textOn('2026-11-30'))
-    await settle(app, { uiLanguage: 'en' })
-    expect(enTexts.concat(['MARKER-own-doomed'])).toContain(await app.textOn('2026-11-30'))
+    expect(huTexts).toContain(await app.textOn('2026-11-30'))
+  })
+
+  it('AC-3: two tabs reading a new day at once store one pick', async () => {
+    const app = await launch()
+    const [one, two] = await Promise.all([app.read('2026-11-30'), app.read('2026-11-30')])
+    expect(one.statusCode).toBe(200)
+    expect(two.json()).toEqual(one.json())
+    const [date, ref] = await app.pickOf()
+    expect(date).toBe('2026-11-30')
+    expect(huTexts).toContain(one.json<PromptJson>().text)
+    expect(await app.textOn('2026-11-30')).toBe(one.json<PromptJson>().text)
+    expect(await app.pickOf()).toEqual([date, ref, false])
+  })
+
+  it('AC-5: an answered entry moved to another date makes the day unanswered again', async () => {
+    const app = await launch()
+    const question = await app.textOn('2026-11-30')
+    const created = await app.createEntry(app.alice, {
+      entryDate: today,
+      bodyMd: 'x',
+      promptText: question,
+    })
+    const id = created.json<{ id: string }>().id
+    expect((await app.read('2026-11-30')).json()).toEqual({ text: null })
+    const moved = await app.call(app.alice, 'PATCH', `/api/v1/entries/${id}`, {
+      entryDate: '2026-11-29',
+    })
+    expect(moved.statusCode).toBe(200)
+    expect(await app.textOn('2026-11-30')).toBe(question)
   })
 
   it('AC-5: another question differs and stays for the day, a pool of one repeats, dismissed and answered days change nothing', async () => {

@@ -127,10 +127,13 @@ export function HomePage() {
         ) : null}
         <div className="greet-block" aria-live="polite">
           {waitingForQuestion ? (
-            <Skeleton when quiet className="greet-sk">
-              <Bar width="86%" />
-              <Bar width="58%" />
-            </Skeleton>
+            <>
+              <h1 className="visually-hidden">{t('common.loading')}</h1>
+              <Skeleton when className="greet-sk">
+                <Bar width="86%" />
+                <Bar width="58%" />
+              </Skeleton>
+            </>
           ) : (
             <>
               {question === null ? null : (

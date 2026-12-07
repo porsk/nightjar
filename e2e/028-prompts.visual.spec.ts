@@ -8,9 +8,8 @@ const day = '2026-11-26'
 const evening = new Date('2026-11-26T20:14:00Z')
 const morning = new Date('2026-11-26T06:40:00Z')
 
-const eighty =
-  'Mi az a három dolog, amiért ma hálás vagy, és miért pont azok jutottak eszedbe, Dóra?'
-const twoHundred = `${'Mi az, amit ma elkezdtél, és még nem fejeztél be, és miért pont az nem hagy nyugodni? '.repeat(2)}Írd le.`
+const eighty = 'Mi az a három dolog, amiért ma hálás vagy, és miért azok jutottak eszedbe, Dóra?'
+const twoHundred = `${'Mi az, amit ma elkezdtél, és még nem fejeztél be, és miért pont az nem hagy nyugodni? '.repeat(2)}Írd le, ahogy eszedbe jut ma`
 
 test.use(fakeMic('hu-sample.wav'))
 
