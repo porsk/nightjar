@@ -296,6 +296,7 @@ describe('027-lookbacks: the look-backs route and the switch against a real Post
         'id',
         'introSeen',
         'isAdmin',
+        'lastSeenVersion',
         'lookbacks',
         'name',
         'theme',

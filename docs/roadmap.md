@@ -106,7 +106,7 @@ question, which becomes Ma's greeting (B). Round 2 mockups approved with the rec
 - [x] 026 Calendar + gentle stats (mood over time): calendar on Idővonal, mood faces, month stats (words) with a link to Settings › Statisztika
 - [x] 027 Look-backs (on this day, 1 month / 1 year ago): on Ma, switch in Általános
 - [ ] 028 Prompts (HU + EN library, daily prompt, custom prompts): the question as the greeting, "Kérdések" settings tab
-- [ ] 029 What's new after an update: sheet once per user, Névjegy settings tab, "Új verzió érhető el" bar, notes for 0.5 to 0.8
+- [x] 029 What's new after an update: sheet once per user, Névjegy settings tab, "Új verzió érhető el" bar, notes for 0.5 to 0.8
 
 Done when: the owner can attach photos, filter entries, switch journals and get a daily prompt.
 Tests: API tests for filters, journals and look-back dates (fixed clock and time zone). E2E for photo upload, calendar and prompt flow.

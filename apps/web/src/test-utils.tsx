@@ -1,3 +1,4 @@
+import { appVersion } from '@nightjar/shared/version'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, render, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
@@ -24,6 +25,7 @@ export const me = {
   theme: 'system',
   currentJournalId: null,
   introSeen: true,
+  lastSeenVersion: appVersion,
   createdByAdmin: false,
   lookbacks: true,
 }

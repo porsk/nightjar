@@ -21,6 +21,7 @@ import {
   updateSettings,
 } from '../api.ts'
 import { Icon } from '../components/icon.tsx'
+import { AboutSettings } from '../components/about-settings.tsx'
 import { JournalsSettings } from '../components/journals-settings.tsx'
 import { StatsSettings } from '../components/stats-settings.tsx'
 import { Segmented } from '../components/segmented.tsx'
@@ -33,7 +34,7 @@ import { timeZoneOptions } from '../time-zones.ts'
 
 type Failure = 'settings.saveFailed' | 'error.invalid_time_zone'
 
-const tabs = ['general', 'journals', 'stats', 'transcription', 'users', 'account'] as const
+const tabs = ['general', 'journals', 'stats', 'transcription', 'users', 'account', 'about'] as const
 type Tab = (typeof tabs)[number]
 
 const adminOnly: Tab[] = ['transcription', 'users']
@@ -196,17 +197,6 @@ function GeneralSettings({ me }: { me: Me }) {
             />
           </div>
         </div>
-      </div>
-      <h2 className="sec">{t('settings.help.title')}</h2>
-      <div className="group">
-        <Link to="/intro" className="srow help-row">
-          <Icon name="star" />
-          <span>
-            <b>{t('settings.help.intro')}</b>
-            <span className="hint">{t('settings.help.introText')}</span>
-          </span>
-          <Icon name="next" />
-        </Link>
       </div>
     </>
   )
@@ -477,6 +467,7 @@ export function SettingsPage() {
       {current === 'transcription' ? <TranscriptionSettings /> : null}
       {current === 'users' ? <UsersSettings me={me} /> : null}
       {current === 'account' ? <AccountSettings me={me} /> : null}
+      {current === 'about' ? <AboutSettings me={me} /> : null}
     </>
   )
 }

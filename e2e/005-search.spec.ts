@@ -74,7 +74,7 @@ test.describe('005-search: search screen', () => {
     await openSearch(page)
     await searchBox(page).fill('költözés')
     await expect(results(page)).toHaveCount(2)
-    await expect(page.getByRole('status')).toHaveText('2 results')
+    await expect(page.locator('main').getByRole('status')).toHaveText('2 results')
     await expect(results(page).first().locator('mark')).toHaveText('költözés')
     await expect(results(page).first()).toContainText('Nov 23, 2026')
     await expect(results(page).first()).toContainText('text')

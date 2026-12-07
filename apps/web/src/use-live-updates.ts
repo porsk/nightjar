@@ -1,6 +1,7 @@
 import { liveEventSchema } from '@nightjar/shared/recordings'
 import { useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { checkForUpdate } from './app-update.ts'
 import { meQuery, transcriptionAvailabilityQuery, transcriptionQuery } from './api.ts'
 import {
   headRefresh,
@@ -69,6 +70,7 @@ export function useLiveUpdates() {
       current.addEventListener('open', () => {
         retryMs = firstRetryMs
         if (connectedBefore) {
+          checkForUpdate()
           eachList((queryKey) => headRefresh(queryClient, queryKey))
           void queryClient.invalidateQueries({
             predicate: ({ queryKey }) => !isTimelinePages(queryKey),

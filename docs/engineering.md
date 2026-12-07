@@ -248,6 +248,19 @@ shared pnpm + Node install with the pnpm store cached.
 - PR titles are checked against the conventional commit format (`pr-title` job in `ci.yml`), since squash merge uses the title.
 - E2E still runs against `vite preview`. Switching it to the built image is a follow-up.
 
+### Release notes ("What's new")
+
+The notes users see after an update live in `packages/shared/src/release-notes.ts` (hu + en, newest first). The
+version comes from `packages/shared/src/version.ts`, which release-please bumps through the `x-release-please-version`
+marker (`extra-files` in `release-please-config.json`).
+
+- When release-please opens a **minor or major** release PR, add the notes entry to that PR: 3 to 5 user-facing lines
+  per language drafted from the changelog section, `**bold lead**` first, and the release date. The owner reads them
+  before merging. A unit test fails the release if a minor or major has no entry.
+- For a **patch**, add an entry only when it ships a change worth mentioning. Otherwise users see nothing.
+- Pushing the commit starts CI on the release PR (release-please PRs alone don't).
+- Text never changes after it ships. Admin-only lines get `admins: true`.
+
 - Images go to **Docker Hub** only: `porsk/nightjar`. Secrets needed: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`.
 - Dependabot for npm, Docker and Actions, weekly, grouped. CodeQL runs from `codeql.yml` (do not also enable default setup).
 - Versioning: SemVer, `0.x` until 1.0. Database migrations only move forward and run on startup.

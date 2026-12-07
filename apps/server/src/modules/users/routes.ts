@@ -53,11 +53,13 @@ export function registerUserRoutes(
     storage,
     events,
     queueCloudCleanup,
+    appVersion,
   }: {
     database: Database
     storage: Pick<Storage, 'removeFolder'>
     events: Pick<Events, 'publishToUser'>
     queueCloudCleanup?: (() => Promise<void>) | undefined
+    appVersion: string
   },
 ) {
   const { db } = database
@@ -125,6 +127,7 @@ export function registerUserRoutes(
             timeZone: caller.timeZone,
             theme: 'system',
             createdByAdmin: true,
+            lastSeenVersion: appVersion,
           })
           .returning()
         if (!row) throw new Error('user was not created')

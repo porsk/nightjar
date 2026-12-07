@@ -493,6 +493,28 @@ export const hu = {
     newRecording: 'Új felvétel',
     settings: 'Beállítások',
   },
+  whatsNew: {
+    title: 'Újdonságok',
+    versionPrefix: 'Verzió',
+    updated: 'A Nightjar frissült. Ezek az újak:',
+    updates_one: 'Mióta legutóbb itt jártál, {{count}} frissítés is volt.',
+    updates_other: 'Mióta legutóbb itt jártál, {{count}} frissítés is volt.',
+    ok: 'Rendben',
+    later: 'Később is megtalálod: Beállítások › Névjegy',
+    forAdmins: 'Rendszergazdáknak',
+    new: 'Új',
+  },
+  about: {
+    version: 'Verzió',
+    versionValue: 'Nightjar {{version}}',
+    source: 'Forráskód',
+    licence: 'Licenc',
+  },
+  update: {
+    available: 'Új verzió érhető el.',
+    hint: 'Frissíts, és már az újat használod.',
+    reload: 'Frissítés',
+  },
   settings: {
     help: {
       title: 'Súgó',
@@ -508,6 +530,7 @@ export const hu = {
       transcription: 'Átírás',
       users: 'Felhasználók',
       account: 'Fiók',
+      about: 'Névjegy',
     },
     theme: 'Megjelenés',
     themes: { system: 'Rendszer', light: 'Világos', dark: 'Sötét' },

@@ -23,6 +23,10 @@ export const shortDate = (day: string, language: string) =>
 export const longDate = (day: string, language: string) =>
   formatDate(parseDay(day), language as Language, 'UTC')
 
+/** "December 4, 2026" or "2026. december 4." */
+export const longNoteDate = (day: string, language: string) =>
+  format(day, language, { year: 'numeric', month: 'long', day: 'numeric' })
+
 /** Today and yesterday by name, any other day in full. */
 export function dateLabel(day: string, today: string, language: string, t: TFunction) {
   const short = () => format(day, language, { month: 'long', day: 'numeric' })

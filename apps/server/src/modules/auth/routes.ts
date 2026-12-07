@@ -4,8 +4,10 @@ import {
   setupRequestSchema,
   setupStatusSchema,
   usernameSchema,
+  whatsNewSeenSchema,
   type Me,
 } from '@nightjar/shared'
+import { compareVersions } from '@nightjar/shared/version'
 import { and, count, eq, isNull, sql } from 'drizzle-orm'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
@@ -67,6 +69,7 @@ export const toMe = (user: {
   introSeenAt?: Date | null | undefined
   createdByAdmin?: boolean | null | undefined
   lookbacksEnabled?: boolean | null | undefined
+  lastSeenVersion?: string | null | undefined
 }): Me =>
   meResponseSchema.parse({
     id: user.id,
@@ -81,6 +84,7 @@ export const toMe = (user: {
     introSeen: user.introSeenAt !== null && user.introSeenAt !== undefined,
     createdByAdmin: user.createdByAdmin ?? false,
     lookbacks: user.lookbacksEnabled ?? true,
+    lastSeenVersion: user.lastSeenVersion,
   })
 
 const signInBodySchema = z.object({ username: usernameSchema, password: z.string() })
@@ -115,12 +119,14 @@ export function registerAuthRoutes(
     transcription,
     events,
     now,
+    appVersion,
   }: {
     database: Database
     getAuth: () => Auth
     transcription: Pick<TranscriptionService, 'resume'>
     events: Pick<Events, 'publishToUser'>
     now: () => Date
+    appVersion: string
   },
 ) {
   const { db } = database
@@ -187,6 +193,7 @@ export function registerAuthRoutes(
           uiLanguage: input.uiLanguage,
           entryLanguage: input.uiLanguage,
           timeZone: input.timeZone,
+          lastSeenVersion: appVersion,
         })
         .returning()
       if (!created) throw new Error('user was not created')
@@ -242,6 +249,25 @@ export function registerAuthRoutes(
       .update(users)
       .set({ introSeenAt: sql`now()` })
       .where(and(eq(users.id, me.id), isNull(users.introSeenAt)))
+    return reply.code(204).send()
+  })
+
+  app.post(`${apiPrefix}/me/whats-new/seen`, async (request, reply) => {
+    const me = request.me
+    if (!me) throw new AppError(401, 'unauthorized')
+    const parsed = whatsNewSeenSchema.safeParse(request.body)
+    if (!parsed.success) throw new AppError(400, 'invalid_request')
+    const seen =
+      compareVersions(parsed.data.version, appVersion) > 0 ? appVersion : parsed.data.version
+    await db
+      .update(users)
+      .set({ lastSeenVersion: seen })
+      .where(
+        and(
+          eq(users.id, me.id),
+          sql`string_to_array(${users.lastSeenVersion}, '.')::int[] < string_to_array(${seen}, '.')::int[]`,
+        ),
+      )
     return reply.code(204).send()
   })
 

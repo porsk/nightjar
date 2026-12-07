@@ -141,6 +141,27 @@ export async function readIntroSeenAt(username = account.username) {
   })
 }
 
+/** Sets the newest version whose notes an account has seen, to put it behind the running app. */
+export async function setLastSeenVersion(version: string, username = account.username) {
+  await withDatabase((client) =>
+    client.query('update users set last_seen_version = $1 where username = $2', [
+      version,
+      username,
+    ]),
+  )
+}
+
+/** The newest version whose notes an account has seen. */
+export async function readLastSeenVersion(username = account.username) {
+  return withDatabase(async (client) => {
+    const result = await client.query<{ version: string }>(
+      'select last_seen_version as version from users where username = $1',
+      [username],
+    )
+    return result.rows[0]?.version
+  })
+}
+
 /** Most tests are not about the intro, so the accounts they sign in with have already seen it. */
 async function markIntroSeen(username: string) {
   await withDatabase((client) =>

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { versionPattern } from './version.ts'
 
 // Zod's code generation calls Function(''), which the page's Content-Security-Policy blocks
 z.config({ jitless: true })
@@ -83,8 +84,12 @@ export const meResponseSchema = z.object({
   introSeen: z.boolean(),
   createdByAdmin: z.boolean(),
   lookbacks: z.boolean(),
+  /** The newest version whose release notes this user has seen. */
+  lastSeenVersion: z.string(),
 })
 export type Me = z.infer<typeof meResponseSchema>
+
+export const whatsNewSeenSchema = z.strictObject({ version: z.string().regex(versionPattern) })
 
 /** The time zone is checked by the route, which answers `invalid_time_zone` for it. */
 export const settingsPatchSchema = z

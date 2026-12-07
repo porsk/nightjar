@@ -37,6 +37,7 @@ test.describe('025-user-stats: Stats tab', () => {
       'Journals',
       'Stats',
       'Account',
+      'About',
     ])
     await strip(annaPage).getByRole('link', { name: 'Stats' }).click()
     await expect(annaPage).toHaveURL(/\/settings\/stats$/)
