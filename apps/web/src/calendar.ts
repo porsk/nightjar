@@ -1,12 +1,10 @@
 import { entryDateSchema } from '@nightjar/shared'
 import type { CalendarDay } from '@nightjar/shared/calendar'
-import { daysIn, firstColumn } from './dates.ts'
-
-const pad = (value: number) => String(value).padStart(2, '0')
+import { daysIn, firstColumn, pad } from './dates.ts'
 
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/
 
-export const isMonth = (value: string | null): value is string =>
+const isMonth = (value: string | null): value is string =>
   value !== null && monthPattern.test(value)
 
 const isDay = (value: string | null): value is string =>
@@ -16,11 +14,11 @@ const isDay = (value: string | null): value is string =>
 export function monthCells(month: string) {
   const blanks = firstColumn(month) - 1
   const days = Array.from({ length: daysIn(month) }, (_, index) => `${month}-${pad(index + 1)}`)
-  return { blanks, days, rows: Math.ceil((blanks + days.length) / 7) }
+  return { blanks, days }
 }
 
 /** What the page URL holds for the calendar: a month, and a day when one was picked. */
-export interface CalendarUrl {
+interface CalendarUrl {
   month: string
   day: string | undefined
 }

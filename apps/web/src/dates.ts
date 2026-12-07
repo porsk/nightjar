@@ -99,7 +99,7 @@ export function rangeLabel(
 export const fieldDay = (day: string, language: string) =>
   format(day, language, { year: 'numeric', month: '2-digit', day: '2-digit' })
 
-const pad = (value: number) => String(value).padStart(2, '0')
+export const pad = (value: number) => String(value).padStart(2, '0')
 
 /** The month `amount` months from a `YYYY-MM` month. */
 export function shiftMonth(month: string, amount: number) {

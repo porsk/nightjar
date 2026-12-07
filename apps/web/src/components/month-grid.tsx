@@ -100,10 +100,12 @@ export function MonthGrid({
               trigger={title}
               onPick={(next) => {
                 setPicking(false)
+                title.current?.focus()
                 onMonth(next)
               }}
               onToday={() => {
                 setPicking(false)
+                title.current?.focus()
                 onToday()
               }}
               onClose={() => {

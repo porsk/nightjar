@@ -5,11 +5,11 @@ import { defaultDay, monthCells, readCalendarUrl, runWhen } from './calendar.ts'
 const params = (query: string) => new URLSearchParams(query)
 
 describe('026-calendar: month helpers', () => {
-  it('AC-8: February 2026 has 6 blanks and 28 days, March 2026 has 6 blanks, 31 days and 6 rows, February 2028 has 1 blank and 29 days', () => {
+  it('AC-8: February 2026 has 6 blanks and 28 days, March 2026 has 6 blanks and 31 days, February 2028 has 1 blank and 29 days', () => {
     const february = monthCells('2026-02')
     expect([february.blanks, february.days.length]).toEqual([6, 28])
     const march = monthCells('2026-03')
-    expect([march.blanks, march.days.length, march.rows]).toEqual([6, 31, 6])
+    expect([march.blanks, march.days.length]).toEqual([6, 31])
     const leap = monthCells('2028-02')
     expect([leap.blanks, leap.days.length]).toEqual([1, 29])
     expect(monthCells('2026-11').days.at(-1)).toBe('2026-11-30')

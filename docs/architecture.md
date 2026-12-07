@@ -174,6 +174,7 @@ instance_settings (one row, no user)       pg-boss jobs { userId, recordingId }
 - Download: `GET /api/v1/recordings/:id/audio?download=1` adds `content-disposition: attachment; filename="nightjar-YYYY-MM-DD-HHMM.<ext>"` (saved time in the owner's time zone, stored extension). `recording.fileName` carries the same name.
 - Journals (spec 015): `GET/POST /api/v1/journals`, `PATCH/DELETE /api/v1/journals/:id`, all scoped to the signed-in user (another user's id answers 404 `journal_not_found`, admins too). `journalId` on entries, timeline items, search results and new recordings; `currentJournalId` on `me` and `PATCH /api/v1/me/settings`.
 - Favourites and filters (specs 016, 017): `isFavourite` on entries; `GET /api/v1/entries` takes `journal`, `from`, `to`, `mood=4,5`, `favourite=1`, `audio=1` and answers `total` only when a filter other than the journal is set; `POST /api/v1/search` takes the same as `journalId`, `from`, `to`, `mood[]`, `favourite`, `audio`. One server helper turns them into SQL conditions for both routes.
+- Calendar (spec 026): `GET /api/v1/calendar?month=YYYY-MM[&journal=]` answers the marks per day (entries, rounded average mood), the month numbers (entries, active days, words, mood counts, longest run) and `hasEntries`; `GET /api/v1/calendar/year?year=YYYY[&journal=]` answers the entries per month for the month picker. Both are per-user and read-only.
 - Errors: one consistent JSON shape `{ error: { code, message } }`; the UI maps `code` to an i18n key.
 
 ## 6. Transcription

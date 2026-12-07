@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { calendarYearQuery } from '../api.ts'
-import { shortMonthName } from '../dates.ts'
+import { pad, shortMonthName } from '../dates.ts'
 import { Icon } from './icon.tsx'
 import { Panel } from './panel.tsx'
 
@@ -17,8 +17,6 @@ interface MonthPickerProps {
   onToday: () => void
   onClose: () => void
 }
-
-const pad = (value: number) => String(value).padStart(2, '0')
 
 /** "Jump to a month": a year of months with how many entries each has. */
 export function MonthPicker({

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './i18n/index.ts'
+import { createQueryClient } from './query-client.ts'
 import { entryBody } from './test-browser.ts'
 import { FakeEventSource } from './test-fakes.ts'
 import {
@@ -582,8 +583,9 @@ describe('026-calendar: the calendar view of Idővonal', () => {
       })
       expect(monthItem(/^febr\./)).toHaveTextContent('nincs bejegyzés')
       await user.click(monthItem(/^márc\./))
-      expect(await monthButton('2025. március')).toBeInTheDocument()
+      const title = await monthButton('2025. március')
       expect(screen.queryByRole('dialog')).toBeNull()
+      expect(title).toHaveFocus()
     })
 
     it('AC-14: "Vissza a mai naphoz" returns to November with 26 picked', async () => {
@@ -596,8 +598,9 @@ describe('026-calendar: the calendar view of Idővonal', () => {
           name: 'Vissza a mai naphoz',
         }),
       )
-      expect(await monthButton('2026. november')).toBeInTheDocument()
+      const title = await monthButton('2026. november')
       expect(screen.queryByRole('dialog')).toBeNull()
+      expect(title).toHaveFocus()
       await waitFor(() => {
         expect(dayButton(26)).toHaveAttribute('aria-pressed', 'true')
       })
@@ -761,6 +764,25 @@ describe('026-calendar: the calendar view of Idővonal', () => {
       await user.click(screen.getByRole('button', { name: 'Újra' }))
       expect(await screen.findByRole('group', { name: '2026. november' })).toBeInTheDocument()
       expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('AC-17: a month refetch that fails while the month is on screen keeps the calendar', async () => {
+      let failing = false
+      const client = createQueryClient()
+      stubApi({
+        ...calendarRoutes('hu', null),
+        [monthUrl('2026-11')]: () =>
+          failing ? apiError(500, 'internal_error') : json(monthBody()),
+      })
+      renderApp('/timeline?view=calendar', client)
+      expect(await screen.findByRole('group', { name: '2026. november' })).toBeInTheDocument()
+      failing = true
+      await act(async () => {
+        await client.refetchQueries({ queryKey: ['timeline', 'calendar'] })
+      })
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.getByRole('group', { name: '2026. november' })).toBeInTheDocument()
+      expect(screen.getByRole('region', { name: 'Novemberben' })).toBeInTheDocument()
     })
 
     it('AC-17: a failing day request shows the generic error in the panel and keeps the grid and stats', async () => {

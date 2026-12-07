@@ -96,7 +96,7 @@ export function CalendarView() {
           <JournalPill />
         </div>
       ) : null}
-      {monthData.isError && !journalGone ? (
+      {monthData.isError && !data && !journalGone ? (
         <CalendarError
           retry={() => {
             void monthData.refetch()
