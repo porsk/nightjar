@@ -1,6 +1,6 @@
 # 028 Prompts (daily question)
 
-Status: building
+Status: done
 Milestone: 0.8
 
 ## Why
