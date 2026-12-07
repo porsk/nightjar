@@ -54,6 +54,7 @@ export async function createAuth(database: Database) {
         theme: { type: 'string', input: false },
         currentJournalId: { type: 'string', required: false, input: false },
         introSeenAt: { type: 'date', required: false, input: false },
+        lastSeenVersion: { type: 'string', input: false },
         createdByAdmin: { type: 'boolean', input: false },
         lookbacksEnabled: { type: 'boolean', input: false },
       },

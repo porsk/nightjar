@@ -48,6 +48,8 @@ export const users = pgTable(
     currentJournalId: uuid('current_journal_id'),
     /** When the first-login intro first ended. Null until then. */
     introSeenAt: timestamp('intro_seen_at', { withTimezone: true }),
+    /** The newest version whose release notes this user has seen. */
+    lastSeenVersion: text('last_seen_version').notNull().default('0.7.0'),
     /** True for accounts an admin made in Settings. */
     createdByAdmin: boolean('created_by_admin').notNull().default(false),
     lookbacksEnabled: boolean('lookbacks_enabled').notNull().default(true),

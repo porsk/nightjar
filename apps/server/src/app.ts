@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { join, resolve, sep } from 'node:path'
 import { constants } from 'node:zlib'
 import compress from '@fastify/compress'
+import { appVersion as sharedAppVersion } from '@nightjar/shared/version'
 import helmet from '@fastify/helmet'
 import rateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
@@ -50,6 +51,8 @@ export interface AppDependencies {
   /** How long a part sender may go quiet before the connection is dropped. */
   uploadPartIdleTimeoutMs?: number | undefined
   uploadPartsPerAddress?: number | undefined
+  /** The running version. Tests pass another one. */
+  appVersion?: string | undefined
   /** The current time. Tests pass a fixed clock. */
   now?: (() => Date) | undefined
   /** Returns the auth instance, which exists once migrations are done. */
@@ -95,6 +98,7 @@ export async function buildApp({
   uploadPartIdleTimeoutMs,
   uploadPartsPerAddress,
   now,
+  appVersion = sharedAppVersion,
   getAuth,
   trustProxy,
   rateLimitMax,
@@ -164,7 +168,7 @@ export async function buildApp({
     zlibOptions: { level: 6 },
   })
   const clock = now ?? (() => new Date())
-  registerAuthRoutes(app, { database, getAuth, transcription, events, now: clock })
+  registerAuthRoutes(app, { database, getAuth, transcription, events, now: clock, appVersion })
   registerSettingsRoutes(app, { database })
   registerEntryRoutes(app, { database, storage, now: clock })
   registerLookbackRoutes(app, { database })
@@ -191,7 +195,7 @@ export async function buildApp({
   registerPhotoRoutes(app, { database, storage, metrics })
   registerJournalRoutes(app, { database, storage, queueCloudCleanup })
   registerSearchRoutes(app, { database })
-  registerUserRoutes(app, { database, storage, events, queueCloudCleanup })
+  registerUserRoutes(app, { database, storage, events, queueCloudCleanup, appVersion })
   registerStatsRoutes(app, { database })
   registerTranscriptionRoutes(app, { transcription, providers })
   registerEventRoutes(app, { events })

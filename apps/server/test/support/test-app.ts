@@ -70,6 +70,7 @@ export async function buildTestApp(
     queueUploadExpire?: (data: UploadExpireJobData, startAfter: Date) => Promise<void>
     capture?: LogCapture
     now?: () => Date
+    appVersion?: string
     auth?: Auth
     trustProxy?: number
     rateLimitMax?: number
@@ -97,6 +98,7 @@ export async function buildTestApp(
     uploadPartsPerAddress: options.uploadPartsPerAddress,
     queueUploadExpire: options.queueUploadExpire,
     now: options.now,
+    appVersion: options.appVersion,
     getAuth: () => {
       if (!options.auth) throw new Error('this test app has no auth')
       return options.auth

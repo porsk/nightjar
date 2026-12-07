@@ -11,7 +11,9 @@
     "./words": "./src/words.ts",
     "./recordings": "./src/recordings.ts",
     "./search": "./src/search.ts",
-    "./stats": "./src/stats.ts"
+    "./stats": "./src/stats.ts",
+    "./version": "./src/version.ts",
+    "./release-notes": "./src/release-notes.ts"
   },
   "scripts": {
     "typecheck": "tsc",

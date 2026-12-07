@@ -1,3 +1,4 @@
+import { appVersion } from '@nightjar/shared/version'
 import type { Config } from './config.ts'
 import { createDatabase } from './database.ts'
 import { createEvents } from './events.ts'
@@ -164,7 +165,7 @@ export async function start({
       throw error
     },
   )
-  logger.info({ port: web.port, metricsPort: metricsServer.port }, 'listening')
+  logger.info({ version: appVersion, port: web.port, metricsPort: metricsServer.port }, 'listening')
 
   let worker: Awaited<ReturnType<typeof startWorker>> | undefined
   const ready = database
