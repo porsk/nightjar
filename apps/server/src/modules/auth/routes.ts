@@ -66,6 +66,7 @@ export const toMe = (user: {
   currentJournalId?: string | null | undefined
   introSeenAt?: Date | null | undefined
   createdByAdmin?: boolean | null | undefined
+  lookbacksEnabled?: boolean | null | undefined
 }): Me =>
   meResponseSchema.parse({
     id: user.id,
@@ -79,6 +80,7 @@ export const toMe = (user: {
     currentJournalId: user.currentJournalId ?? null,
     introSeen: user.introSeenAt !== null && user.introSeenAt !== undefined,
     createdByAdmin: user.createdByAdmin ?? false,
+    lookbacks: user.lookbacksEnabled ?? true,
   })
 
 const signInBodySchema = z.object({ username: usernameSchema, password: z.string() })

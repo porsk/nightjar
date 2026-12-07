@@ -104,7 +104,7 @@ Owner answers on the round 1 mockups D-126 to D-135 (2026-12-07): the recommende
 question, which becomes Ma's greeting (B). Round 2 mockups approved with the recommended option on O-34 to O-39
 (D-136 to D-142). What's new answers D-143. Specs 026 to 029 approved (D-148). Build: round 1 026, 027, 029 in parallel; round 2 028.
 - [ ] 026 Calendar + gentle stats (mood over time): calendar on Idővonal, mood faces, month stats (words) with a link to Settings › Statisztika
-- [ ] 027 Look-backs (on this day, 1 month / 1 year ago): on Ma, switch in Általános
+- [x] 027 Look-backs (on this day, 1 month / 1 year ago): on Ma, switch in Általános
 - [ ] 028 Prompts (HU + EN library, daily prompt, custom prompts): the question as the greeting, "Kérdések" settings tab
 - [ ] 029 What's new after an update: sheet once per user, Névjegy settings tab, "Új verzió érhető el" bar, notes for 0.5 to 0.8
 

@@ -82,6 +82,7 @@ export const meResponseSchema = z.object({
   /** False until the first-login intro has ended once. */
   introSeen: z.boolean(),
   createdByAdmin: z.boolean(),
+  lookbacks: z.boolean(),
 })
 export type Me = z.infer<typeof meResponseSchema>
 
@@ -94,6 +95,7 @@ export const settingsPatchSchema = z
     name: nameSchema,
     theme: themeSchema,
     currentJournalId: z.uuid().nullable(),
+    lookbacks: z.boolean(),
   })
   .partial()
   .refine((value) => Object.keys(value).length > 0)

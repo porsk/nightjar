@@ -25,6 +25,7 @@ export const me = {
   currentJournalId: null,
   introSeen: true,
   createdByAdmin: false,
+  lookbacks: true,
 }
 
 /** Answers fetch calls by "METHOD /path". Returns the calls made so tests can check bodies. */

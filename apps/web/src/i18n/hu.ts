@@ -160,6 +160,16 @@ export const hu = {
   auth: {
     logout: 'Kijelentkezés',
   },
+  lookbacks: {
+    title: 'Ezen a napon',
+    monthAgo: 'Egy hónapja',
+    yearAgo: 'Egy éve',
+    twoYearsAgo: 'Két éve',
+    yearsAgo: '{{count}} éve',
+    more: '+{{count}} további bejegyzés aznapról',
+    error: 'Az emlékeket most nem sikerült betölteni.',
+    retry: 'Újra',
+  },
   home: {
     write: 'Inkább írok',
     record: 'Felvétel indítása',
@@ -449,6 +459,9 @@ export const hu = {
     auto: 'Automatikus',
     timeZone: 'Időzóna',
     saveFailed: 'Nem sikerült menteni a beállítást.',
+    homePage: 'Ma oldal',
+    lookbacks: 'Visszatekintések',
+    lookbacksHint: 'Régi bejegyzések ugyanerről a napról: egy hónapja, egy éve, két éve…',
     transcription: 'Átírás',
     transcriptionHint:
       'A felvételek szöveggé alakítása a saját szervereden. Egyszeri, kb. {{size}} letöltés kell hozzá.',

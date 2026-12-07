@@ -1,4 +1,3 @@
-import { todayIn } from '@nightjar/shared'
 import type { Language } from '@nightjar/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
@@ -11,9 +10,11 @@ import { JournalPill } from '../components/journal-pill.tsx'
 import { Skeleton } from '../components/loading.tsx'
 import { CardsSkeleton } from '../components/skeletons.tsx'
 import { TodayDate } from '../components/today-date.tsx'
+import { Lookbacks } from '../components/lookbacks.tsx'
 import { weekdayName } from '../dates.ts'
 import { greetingPeriod, hourIn } from '../format.ts'
 import { useJournals, useRefreshMeWhenJournalGone } from '../journals.ts'
+import { useToday } from '../today.ts'
 import { useMediaQuery } from '../use-media-query.ts'
 
 export function HomePage() {
@@ -22,7 +23,7 @@ export function HomePage() {
   const me = useQuery(meQuery).data
   const timeZone = me?.timeZone ?? 'UTC'
   const now = new Date()
-  const today = todayIn(timeZone, now)
+  const today = useToday()
   const journals = useJournals()
   const wide = useMediaQuery('(min-width: 900px)')
   const entriesToday = useQuery(dayEntriesQuery(today, journals.scope))
@@ -75,6 +76,7 @@ export function HomePage() {
         </div>
       </section>
       <section className="today" aria-label={t('home.todayEntries')}>
+        <Lookbacks today={today} />
         <h2 className="sec">{t('home.todayEntries')}</h2>
         <Skeleton when={entriesToday.isPending || isJournalGone(entriesToday.error)}>
           <CardsSkeleton count={wide ? 3 : 2} />
