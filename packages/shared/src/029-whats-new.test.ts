@@ -108,6 +108,34 @@ describe('029-whats-new: release notes and versions', () => {
     expect(releaseNotes.find((note) => note.version === '0.7.0')?.date).toBe('2026-12-04')
   })
 
+  it('AC-3: the lines are the ones written in the spec', () => {
+    const spec = read('docs/specs/029-whats-new.md')
+    const specLines = new Map<string, ReleaseNote['items']>()
+    let version = ''
+    for (const line of spec.split(/\r?\n/)) {
+      const heading = /^\*\*(\d+\.\d+\.\d+)\*\*/.exec(line)
+      if (heading) {
+        version = heading[1] ?? ''
+        specLines.set(version, [])
+        continue
+      }
+      const row = /^\| `([a-z0-9-]+)`( \[admin\])? \| (\w+) \| (.+) \| (.+) \|$/.exec(line)
+      if (!row || !version) continue
+      const [, id = '', admin, icon = '', hu = '', en = ''] = row
+      specLines.get(version)?.push({
+        id,
+        icon: icon as NoteIcon,
+        ...(admin ? { admins: true as const } : {}),
+        hu,
+        en,
+      })
+    }
+    expect([...specLines.keys()]).toEqual(['0.8.0', '0.7.0', '0.6.0', '0.5.0'])
+    for (const [specVersion, items] of specLines) {
+      expect(releaseNotes.find((note) => note.version === specVersion)?.items).toEqual(items)
+    }
+  })
+
   it('AC-3: missingNotes is false for the running version and true for a minor or major without an entry', () => {
     expect(missingNotes(releaseNotes, appVersion)).toBe(false)
     expect(missingNotes(fixture, '0.9.0')).toBe(true)

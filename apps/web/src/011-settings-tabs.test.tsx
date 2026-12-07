@@ -322,7 +322,9 @@ describe('011-settings-tabs: account and password', () => {
     await screen.findByLabelText('Current password')
     await fill(user, { current: 'old password', next: 'brand new one', again: 'brand new one' })
     await submit(user)
-    expect(await screen.findByRole('status')).toHaveTextContent('Your password has been changed.')
+    expect(await within(screen.getByRole('main')).findByRole('status')).toHaveTextContent(
+      'Your password has been changed.',
+    )
     expect(calls.find((call) => call.key.startsWith('POST'))?.body).toEqual({
       currentPassword: 'old password',
       newPassword: 'brand new one',

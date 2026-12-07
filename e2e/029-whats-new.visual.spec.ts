@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { addUser, greetingEn, greetingHu, secondPassword, signInAs } from './support/accounts.ts'
-import { createAccount, setLastSeenVersion, uniqueIp, uniqueUsername } from './support/server.ts'
+import {
+  createAccount,
+  seedEntry,
+  serialTag,
+  setLastSeenVersion,
+  uniqueIp,
+  uniqueUsername,
+} from './support/server.ts'
 import { checkScreen, combos, viewports } from './support/visual.ts'
 import { arrangeNewVersion, beforeAll, justBelowNewest } from './support/whats-new.ts'
 
@@ -95,28 +102,62 @@ test.describe('029-whats-new: the screens are accessible and fit the screen', ()
       test.describe('bar', () => {
         test.use({ serviceWorkers: 'allow' })
 
-        test(`AC-17: the update bar does not cover the tab bar (${tag})`, async ({
-          page,
-          context,
-        }, testInfo) => {
-          await context.setExtraHTTPHeaders({ 'x-forwarded-for': uniqueIp() })
-          await createAccount(language)
-          const newVersion = await arrangeNewVersion(context)
-          await signInAs(page)
-          await page
-            .getByRole('link', { name: hu ? 'Idővonal' : 'Timeline', exact: true })
-            .locator('visible=true')
-            .click()
-          await newVersion.serverUpdated(page)
-          const bar = page.getByText(hu ? 'Új verzió érhető el.' : 'A new version is available.')
-          await expect(bar).toBeVisible({ timeout: 30_000 })
-          await checkScreen(page, testInfo, 'update bar', tag)
-          if (width === 390) {
-            const barBox = await page.locator('.upbar').boundingBox()
-            const tabsBox = await page.locator('nav.tabs').boundingBox()
-            expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeLessThanOrEqual(tabsBox?.y ?? 0)
-          }
-        })
+        test(
+          `AC-17: the update bar does not cover the tab bar, the page end or the follow pill (${tag})`,
+          { tag: serialTag },
+          async ({ page, context }, testInfo) => {
+            await context.setExtraHTTPHeaders({ 'x-forwarded-for': uniqueIp() })
+            await createAccount(language)
+            await seedEntry({ bodyMd: 'Update bar entry', entryDate: '2026-11-26' })
+            const newVersion = await arrangeNewVersion(context)
+            try {
+              await signInAs(page)
+              await page
+                .getByRole('link', { name: hu ? 'Idővonal' : 'Timeline', exact: true })
+                .locator('visible=true')
+                .click()
+              await newVersion.serverUpdated(page)
+              const bar = page.getByText(
+                hu ? 'Új verzió érhető el.' : 'A new version is available.',
+              )
+              await expect(bar).toBeVisible({ timeout: 30_000 })
+              await checkScreen(page, testInfo, 'update bar', tag)
+              const barBox = await page.locator('.upbar').boundingBox()
+              if (width === 390) {
+                const tabsBox = await page.locator('nav.tabs').boundingBox()
+                expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeLessThanOrEqual(
+                  tabsBox?.y ?? 0,
+                )
+              }
+              await page
+                .getByRole('link', { name: /Update bar entry/ })
+                .first()
+                .click()
+              await expect(page.locator('.upbar')).toBeVisible()
+              const entryBarBox = await page.locator('.upbar').boundingBox()
+              await page.evaluate(() => {
+                window.scrollTo(0, document.documentElement.scrollHeight)
+              })
+              const mainEnd = await page.locator('main').evaluate((main) => {
+                const style = getComputedStyle(main)
+                return main.getBoundingClientRect().bottom - Number.parseFloat(style.paddingBottom)
+              })
+              expect(mainEnd).toBeLessThanOrEqual(entryBarBox?.y ?? 0)
+              await page.locator('main').evaluate((main) => {
+                const pill = document.createElement('button')
+                pill.className = 'follow-pill'
+                pill.textContent = 'pill'
+                main.append(pill)
+              })
+              const pillBox = await page.locator('.follow-pill').boundingBox()
+              expect((pillBox?.y ?? 0) + (pillBox?.height ?? 0)).toBeLessThanOrEqual(
+                entryBarBox?.y ?? 0,
+              )
+            } finally {
+              newVersion.restore()
+            }
+          },
+        )
       })
     })
   }

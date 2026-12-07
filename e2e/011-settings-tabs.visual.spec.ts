@@ -51,7 +51,7 @@ test.describe('011-settings-tabs: every tab state is accessible and fits the scr
 
         await page.route('**/api/v1/me/password', (route) => route.fulfill({ status: 204 }))
         await page.locator('form button[type=submit]').click()
-        await expect(page.getByRole('status')).toBeVisible()
+        await expect(page.locator('main').getByRole('status')).toBeVisible()
         await checkScreen(page, testInfo, 'account done', tag)
         await page.unroute('**/api/v1/me/password')
 

@@ -10,6 +10,7 @@ import {
   readLastSeenVersion,
   resetDatabase,
   serial,
+  serialTag,
   setLastSeenVersion,
   uniqueIp,
   uniqueUsername,
@@ -191,22 +192,27 @@ test.describe('029-whats-new: the update bar', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'one browser is enough')
   test.use({ serviceWorkers: 'allow' })
 
-  test('AC-15: after the stream drops and comes back, the new sw.js shows the bar and Frissítés reloads', async ({
-    page,
-    context,
-  }) => {
-    await context.setExtraHTTPHeaders({ 'x-forwarded-for': uniqueIp() })
-    await createAccount('hu')
-    const newVersion = await arrangeNewVersion(context)
-    await signInAs(page)
-    await expect(page.getByRole('heading', { name: greetingHu })).toBeVisible()
-    await expect(page.getByText('Új verzió érhető el.')).toHaveCount(0)
-    await newVersion.serverUpdated(page)
-    await expect(page.getByText('Új verzió érhető el.')).toBeVisible({ timeout: 30_000 })
-    const reloaded = page.waitForEvent('load')
-    await page.getByRole('button', { name: 'Frissítés' }).click()
-    await reloaded
-    await expect(page.getByRole('heading', { name: greetingHu })).toBeVisible()
-    await expect(page.getByText('Új verzió érhető el.')).toHaveCount(0)
-  })
+  test(
+    'AC-15: after the stream drops and comes back, the new sw.js shows the bar and Frissítés reloads',
+    { tag: serialTag },
+    async ({ page, context }) => {
+      await context.setExtraHTTPHeaders({ 'x-forwarded-for': uniqueIp() })
+      await createAccount('hu')
+      const newVersion = await arrangeNewVersion(context)
+      try {
+        await signInAs(page)
+        await expect(page.getByRole('heading', { name: greetingHu })).toBeVisible()
+        await expect(page.getByText('Új verzió érhető el.')).toHaveCount(0)
+        await newVersion.serverUpdated(page)
+        await expect(page.getByText('Új verzió érhető el.')).toBeVisible({ timeout: 30_000 })
+        const reloaded = page.waitForEvent('load')
+        await page.getByRole('button', { name: 'Frissítés' }).click()
+        await reloaded
+        await expect(page.getByRole('heading', { name: greetingHu })).toBeVisible()
+        await expect(page.getByText('Új verzió érhető el.')).toHaveCount(0)
+      } finally {
+        newVersion.restore()
+      }
+    },
+  )
 })

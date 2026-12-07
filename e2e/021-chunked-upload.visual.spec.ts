@@ -129,7 +129,9 @@ test.describe('021-chunked-upload: the upload screen states are accessible and f
           else await route.continue()
         })
         await page.getByRole('button', { name: word.upload, exact: true }).click()
-        await expect(page.getByRole('status')).toContainText(word.retry, { timeout: 30_000 })
+        await expect(page.locator('main').getByRole('status')).toContainText(word.retry, {
+          timeout: 30_000,
+        })
         await shot('upload-retrying')
         const cont = page.getByRole('button', { name: word.cont })
         for (let step = 0; step < 40 && !(await cont.isVisible()); step++) {
@@ -205,7 +207,9 @@ test.describe('021-chunked-upload: the upload screen states are accessible and f
         await page.goto('/record')
         await expect(page.getByRole('timer')).not.toHaveText('00:00', { timeout: 15_000 })
         await page.getByRole('button', { name: word.stop }).click()
-        await expect(page.getByRole('status').filter({ hasText: word.retry })).toBeVisible({
+        await expect(
+          page.locator('main').getByRole('status').filter({ hasText: word.retry }),
+        ).toBeVisible({
           timeout: 30_000,
         })
         await shot('recorder-retrying')

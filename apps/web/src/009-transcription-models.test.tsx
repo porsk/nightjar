@@ -424,7 +424,9 @@ describe('009-transcription-models: recording card', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Transcribe again' }))
 
     expect(calls.find(({ key }) => key === again)?.body).toEqual({})
-    expect(await screen.findByRole('status')).toHaveTextContent('Transcribing again…')
+    expect(await within(screen.getByRole('main')).findByRole('status')).toHaveTextContent(
+      'Transcribing again…',
+    )
     expect(screen.getByTestId('transcript')).toHaveClass('old')
     expect(screen.getByTestId('transcript')).toHaveTextContent('Ma reggel korán keltem.')
     expect(screen.queryByRole('button', { name: 'Edit transcript' })).not.toBeInTheDocument()

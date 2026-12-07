@@ -247,9 +247,12 @@ test.describe('011-settings-tabs: password', () => {
     await page.getByLabel('New password', { exact: true }).fill('a much better one')
     await page.getByLabel('New password again').fill('a much better one')
     await page.getByRole('button', { name: 'Change password' }).click()
-    await expect(page.getByRole('status')).toHaveText('Your password has been changed.', {
-      timeout: 20_000,
-    })
+    await expect(page.locator('main').getByRole('status')).toHaveText(
+      'Your password has been changed.',
+      {
+        timeout: 20_000,
+      },
+    )
     await expect(page.getByLabel('Current password')).toHaveValue('')
 
     await page.getByRole('button', { name: 'Sign out' }).click()
@@ -285,7 +288,7 @@ test.describe('011-settings-tabs: password', () => {
     await page.getByLabel('New password', { exact: true }).fill('a much better one')
     await page.getByLabel('New password again').fill('a much better one')
     await page.getByRole('button', { name: 'Change password' }).click()
-    await expect(page.getByRole('status')).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator('main').getByRole('status')).toBeVisible({ timeout: 20_000 })
 
     await expect(otherPage.getByRole('heading', { name: 'Welcome back.' })).toBeVisible({
       timeout: 15_000,

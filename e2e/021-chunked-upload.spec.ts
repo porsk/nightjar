@@ -100,7 +100,9 @@ test('AC-19: a part that fails once is sent again by itself and the others are n
   await pick(page, file)
   await page.getByRole('button', { name: 'Upload' }).click()
 
-  await expect(page.getByRole('status')).toContainText('Connection lost. Trying again… (attempt 1)')
+  await expect(page.locator('main').getByRole('status')).toContainText(
+    'Connection lost. Trying again… (attempt 1)',
+  )
   await expect(page.getByTestId('recording-card')).toBeVisible({ timeout: 60_000 })
   const puts = seen.filter((request) => request.method === 'PUT')
   const count = (n: number) =>
@@ -122,7 +124,9 @@ test('AC-21: after a reload the same file is picked again and only the missing p
   })
   await pick(page, file)
   await page.getByRole('button', { name: 'Upload' }).click()
-  await expect(page.getByRole('status')).toContainText('Trying again', { timeout: 30_000 })
+  await expect(page.locator('main').getByRole('status')).toContainText('Trying again', {
+    timeout: 30_000,
+  })
 
   await page.unrouteAll({ behavior: 'ignoreErrors' })
   const seen = watchUploads(page)

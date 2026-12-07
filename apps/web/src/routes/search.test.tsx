@@ -88,7 +88,7 @@ describe('005-search: search screen', () => {
     expect(result).toHaveTextContent('Went on the move today')
     const other = cards.find((card) => card.getAttribute('href') === '/entries/e2') as HTMLElement
     expect(within(other).getByText('transcript')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('2 results')
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('2 results')
   })
 
   it('AC-6: the snippet is never read as HTML, only the marks are', async () => {
@@ -117,7 +117,7 @@ describe('005-search: search screen', () => {
     await open()
     type('move')
     await pass(350)
-    expect(screen.getByRole('status')).toHaveTextContent('1 result')
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('1 result')
   })
 
   it('AC-6: everything on the screen is Hungarian for a Hungarian user', async () => {
@@ -131,7 +131,7 @@ describe('005-search: search screen', () => {
       target: { value: 'move' },
     })
     await pass(350)
-    expect(screen.getByRole('status')).toHaveTextContent('2 találat')
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('2 találat')
     expect(screen.getByText('átirat')).toBeInTheDocument()
     expect(screen.getByText('szöveg')).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /2026\. nov\. 26\./ })).toHaveLength(2)
@@ -142,7 +142,7 @@ describe('005-search: search screen', () => {
     await open()
     type('move')
     await pass(350)
-    expect(screen.getByRole('status')).toHaveTextContent('73 results')
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('73 results')
   })
 
   it('AC-7: no match shows the empty state with its hint', async () => {
@@ -150,7 +150,7 @@ describe('005-search: search screen', () => {
     await open()
     type('zzz')
     await pass(350)
-    const empty = screen.getByRole('status')
+    const empty = within(screen.getByRole('main')).getByRole('status')
     expect(empty).toHaveTextContent('No results')
     expect(empty).toHaveTextContent("Try a shorter or different word. Accents don't matter.")
   })
@@ -161,7 +161,7 @@ describe('005-search: search screen', () => {
     type('a')
     await pass(1000)
     expect(searchCalls(calls)).toHaveLength(0)
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByRole('status')).not.toBeInTheDocument()
     type('a ')
     await pass(1000)
     expect(searchCalls(calls)).toHaveLength(0)
@@ -203,7 +203,7 @@ describe('005-search: search screen', () => {
     expect(box()).toHaveValue('')
     expect(box()).toHaveFocus()
     expect(screen.queryByRole('link', { name: /Went on/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('AC-8: a card opens its entry', async () => {

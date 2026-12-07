@@ -131,7 +131,7 @@ describe('021-chunked-upload: upload screen', () => {
       held.options().onRetrying?.(1)
       await Promise.resolve()
     })
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent(
       'Connection lost. Trying again… (attempt 1)',
     )
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '31')
@@ -141,7 +141,7 @@ describe('021-chunked-upload: upload screen', () => {
     act(() => {
       held.options().onRetrying?.(0)
     })
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('AC-20: when the tries run out the screen says what is kept, and Continue carries on with the same upload', async () => {
@@ -194,7 +194,9 @@ describe('021-chunked-upload: upload screen', () => {
       held.options().onFinishing?.()
       await Promise.resolve()
     })
-    expect(screen.getByRole('status')).toHaveTextContent('Checking on the server…')
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent(
+      'Checking on the server…',
+    )
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100')
     expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
   })

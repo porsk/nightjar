@@ -8,9 +8,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './i18n/index.ts'
 import { markUpdateReady, rememberRegistration, resetAppUpdate } from './app-update.ts'
 import { Icon, type IconName } from './components/icon.tsx'
+import { longNoteDate } from './dates.ts'
+import {
+  FakeMediaRecorder,
+  entryBody,
+  installRecorderFakes,
+  installXhrFake,
+  recording,
+} from './test-browser.ts'
 import { FakeEventSource } from './test-fakes.ts'
 import { journal, pageOf } from './test-journals.ts'
-import { apiError, json, me, renderApp, stubApi } from './test-utils.tsx'
+import { answerPart, apiError, json, me, renderApp, stubApi, uploadRoutes } from './test-utils.tsx'
 import { useLiveUpdates } from './use-live-updates.ts'
 import { forgetShownVersions } from './whats-new-session.ts'
 
@@ -111,7 +119,10 @@ describe('029-whats-new: the sheet', () => {
       within(dialog)
         .getAllByRole('heading', { level: 3 })
         .map((h) => h.textContent),
-    ).toEqual(['0.8' + '2026. december 8.', '0.7' + '2026. december 4.'])
+    ).toEqual([
+      `0.8${longNoteDate(entry('0.8.0').date, 'hu')}`,
+      `0.7${longNoteDate(entry('0.7.0').date, 'hu')}`,
+    ])
     expect(within(dialog).queryByText('Rendszergazdáknak')).not.toBeInTheDocument()
     first.unmount()
     stubApi(routes({ ...hu, lastSeenVersion: '0.6.0', isAdmin: true }))
@@ -137,6 +148,24 @@ describe('029-whats-new: the sheet', () => {
       expect(await screen.findByRole('dialog', { name: 'Újdonságok' })).toBeInTheDocument()
     },
   )
+
+  it('AC-17: closing the sheet gives focus back to the element that had it before', async () => {
+    stubApi(routes(hu))
+    const user = userEvent.setup()
+    renderApp('/write')
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent('/write')
+    })
+    const link = (await screen.findAllByRole('link', { name: 'Ma' }))[0] as HTMLElement
+    await user.click(link)
+    const dialog = await screen.findByRole('dialog', { name: 'Újdonságok' })
+    expect(within(dialog).getByRole('button', { name: 'Rendben' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(link).toHaveFocus()
+  })
 
   it('AC-8: a new account starts at the running version, so the intro and Ma show no sheet', async () => {
     stubApi(routes({ ...hu, introSeen: false, lastSeenVersion: '0.8.0' }))
@@ -340,6 +369,8 @@ describe('029-whats-new: the update bar', () => {
       '[role=status]',
     ) as HTMLElement
 
+  const statusRegion = () => document.querySelector<HTMLElement>('.upstatus[role=status]')
+
   const signedIn = () => stubApi(routes({ ...me, lastSeenVersion: '0.7.4' }))
 
   it('AC-13: the bar shows when a new version is waiting and Reload reloads, never before', async () => {
@@ -350,10 +381,12 @@ describe('029-whats-new: the update bar', () => {
     renderApp('/timeline')
     await screen.findByRole('heading', { name: 'Timeline' })
     expect(screen.queryByText('A new version is available.')).not.toBeInTheDocument()
+    expect(statusRegion()).toBeEmptyDOMElement()
     act(() => {
       markUpdateReady()
     })
     const bar = await findBar()
+    expect(statusRegion()).toContainElement(bar.querySelector('.upbar'))
     expect(within(bar).getByText('A new version is available.')).toBeInTheDocument()
     expect(reload).not.toHaveBeenCalled()
     await user.click(within(bar).getByRole('button', { name: 'Reload' }))
@@ -379,11 +412,23 @@ describe('029-whats-new: the update bar', () => {
     expect(await findBar()).toHaveTextContent('Reload to start using it.')
   })
 
-  it('AC-14: no bar on /record, and the entry page shows it afterwards', async () => {
-    signedIn()
-    const first = renderApp('/record')
+  it('AC-14: no bar on /record, and the entry page shows it after Stop', async () => {
+    installRecorderFakes()
+    installXhrFake()
+    stubApi(
+      routes(
+        { ...me, lastSeenVersion: '0.7.4' },
+        {
+          ...uploadRoutes(),
+          'GET /api/v1/entries/e1': () => json(entryBody),
+          'GET /api/v1/entries/e1/recordings': () => json([recording()]),
+        },
+      ),
+    )
+    const user = userEvent.setup()
+    renderApp('/record')
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent('/record')
+      expect(FakeMediaRecorder.instances[0]?.state).toBe('recording')
     })
     act(() => {
       markUpdateReady()
@@ -392,9 +437,11 @@ describe('029-whats-new: the update bar', () => {
       await Promise.resolve()
     })
     expect(screen.queryByText('A new version is available.')).not.toBeInTheDocument()
-    first.unmount()
-    stubApi(routes({ ...me, lastSeenVersion: '0.7.4' }))
-    renderApp('/timeline')
+    await user.click(screen.getByRole('button', { name: 'Stop' }))
+    await answerPart(0)
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent('/entries/e1')
+    })
     expect(await findBar()).toHaveTextContent('A new version is available.')
   })
 

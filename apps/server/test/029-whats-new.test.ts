@@ -190,6 +190,8 @@ describe('029-whats-new: the seen version against a real Postgres', () => {
     const bad: (object | undefined)[] = [
       { version: '0.8' },
       { version: 'v0.8.0' },
+      { version: '0.7.99999999999' },
+      { version: '0.08.0' },
       { version: '0.8.0', extra: true },
       { version: 8 },
       {},
