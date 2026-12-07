@@ -496,6 +496,33 @@ test.describe('023-performance: the app against the real image', () => {
     })
   })
 
+  test.describe('027-lookbacks: speed', () => {
+    test('AC-17: the look-backs route answers within 100 ms at p95', async () => {
+      // the routes before it used most of the 300 requests a minute an address gets, so start a fresh window
+      test.setTimeout(150_000)
+      await new Promise((resolve) => setTimeout(resolve, 61_000))
+      const cookie = `${env.cookie.name}=${env.cookie.value}`
+      const times: number[] = []
+      for (let run = 0; run < 52; run++) {
+        const started = performance.now()
+        const response = await fetch(`${env.base}/api/v1/lookbacks?date=2026-12-05`, {
+          headers: { cookie, origin: env.base },
+        })
+        await response.arrayBuffer()
+        expect(response.status).toBe(200)
+        if (run >= 2) times.push(performance.now() - started)
+      }
+      check({
+        ac: 'AC-17',
+        what: 'look-backs p95 over 50 requests',
+        value: percentile(times, 0.95),
+        budget: 100,
+        unit: 'ms',
+        kind: 'time',
+      })
+    })
+  })
+
   test('AC-12: on the slow profile every screen shows a placeholder or its content, never a blank area', async ({
     browser,
   }) => {

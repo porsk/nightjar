@@ -1,5 +1,6 @@
 const paths = {
   bird: null,
+  history: 'M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3 4v4.5h4.5M12 7.5V12l3 2',
   alert: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v6M12 16.5v.5',
   down: 'M6 9l6 6 6-6',
   home: 'M4 11l8-7 8 7v9H4z',

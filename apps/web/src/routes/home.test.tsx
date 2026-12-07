@@ -44,6 +44,8 @@ describe('004-timeline: Home', () => {
       ...signedIn(user),
       'GET /api/v1/entries?date=2026-11-26': () => today(entries),
       'GET /api/v1/entries?date=2026-11-27': () => today(),
+      'GET /api/v1/lookbacks?date=2026-11-26': () => json({ lookbacks: [] }),
+      'GET /api/v1/lookbacks?date=2026-11-27': () => json({ lookbacks: [] }),
     })
     renderApp('/')
     await screen.findByRole('heading', { level: 1 })

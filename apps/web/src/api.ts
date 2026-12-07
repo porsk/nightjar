@@ -47,6 +47,7 @@ import {
   photosResponseSchema,
   type Photo,
 } from '@nightjar/shared/photos'
+import { lookbacksResponseSchema } from '@nightjar/shared/lookbacks'
 import { searchResponseSchema, type SearchResponse } from '@nightjar/shared/search'
 import {
   ownStatsSchema,
@@ -241,6 +242,20 @@ export const dayEntriesQuery = (day: string, journal?: string) =>
           `/api/v1/entries?${[`date=${day}`, ...scopeParams({ journal })].join('&')}`,
         ),
       ),
+  })
+
+export const lookbacksQuery = (date: string, journal?: string, enabled = true) =>
+  queryOptions({
+    queryKey: ['timeline', 'lookbacks', date, journal ?? null],
+    queryFn: async () =>
+      parse(
+        lookbacksResponseSchema,
+        await request(
+          'GET',
+          `/api/v1/lookbacks?${[`date=${date}`, ...scopeParams({ journal })].join('&')}`,
+        ),
+      ),
+    enabled,
   })
 
 export const journalsQuery = queryOptions({
