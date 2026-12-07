@@ -102,7 +102,7 @@ cloud_copies   id, provider_id, user_id, recording_id, vendor_ref (jsonb ids)   
 photos         id, user_id, entry_id, width, height, size_bytes, created_at          (spec 018; files at media/<user>/photos/<id>.jpg + .thumb.webp)
                index (entry_id, created_at, id); no path columns, the keys come from ids
 tags, entry_tags (entry_id, tag_id, source 'user'|'ai')
-prompts        id, user_id (null = built-in), text_hu, text_en
+prompts        id, user_id, text, created_at (own questions only; the built-in library is code in packages/shared, spec 028)
 suggestions    id, entry_id, provider, model, payload (jsonb), status, created_at
 ```
 
