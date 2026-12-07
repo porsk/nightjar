@@ -1,6 +1,6 @@
 export const appVersion = '0.7.4' // x-release-please-version
 
-export const versionPattern = /^\d+\.\d+\.\d+$/
+export const versionPattern = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/
 
 const parts = (version: string) => version.split('.').map(Number)
 

@@ -204,8 +204,9 @@ The sheet
   shows there; once the user is on Ma, it shows. Given a new account (setup wizard, then an admin-made user) going
   through the intro, then neither sees the sheet on `/intro` nor on Ma afterwards.
 - **AC-9** Given the sheet, then Escape closes it and marks it seen like "Rendben"; with the seen call failing (500),
-  it closes and shows again after a restart; given `lastSeenVersion` equal to `appVersion` (or a patch above it with no entry), then
-  no sheet, no sheet chunk request and no seen call.
+  it closes and shows again after a restart; given `lastSeenVersion` equal to `appVersion`, then
+  no sheet, no sheet chunk request and no seen call; given a patch above it with no entry, then no sheet and no
+  seen call (the small sheet chunk may load).
 
 Névjegy
 - **AC-10** Given a basic user and an admin, then the tab rows end with "Névjegy" in the D-140 order; `/settings/about`

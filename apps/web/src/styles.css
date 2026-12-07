@@ -3822,6 +3822,30 @@ svg.fc.tint .mo {
   align-self: center;
 }
 
+/* the live region is always there, so a screen reader announces the bar when it appears */
+.upstatus {
+  position: fixed;
+  z-index: 6;
+  width: 0;
+  height: 0;
+}
+
+.shell.has-upbar {
+  --upbar-room: 80px;
+}
+
+.shell.has-upbar main {
+  padding-bottom: calc(28px + var(--upbar-room));
+}
+
+.shell.has-upbar main:has(.split) {
+  padding-bottom: var(--upbar-room);
+}
+
+.shell.has-upbar .follow-pill {
+  bottom: calc(var(--upbar-room) + 12px + env(safe-area-inset-bottom));
+}
+
 .upbar {
   position: fixed;
   z-index: 6;
@@ -3868,6 +3892,10 @@ svg.fc.tint .mo {
 }
 
 @media (min-width: 900px) {
+  .shell.has-upbar {
+    --upbar-room: 112px;
+  }
+
   .upbar,
   .shell.focused .upbar {
     left: calc(232px + 56px);

@@ -49,7 +49,7 @@ function WhatsNewGate() {
 function UpdateBar({ wide }: { wide: boolean }) {
   const { t } = useTranslation()
   return (
-    <div className="upbar" role="status">
+    <div className="upbar">
       <span>
         <Icon name="spark" />
         <span>
@@ -104,6 +104,7 @@ export function Shell() {
   const showBrand = pathname === '/'
   const headerExtra =
     !showBrand || (multiple && wide) ? null : multiple ? <JournalPill /> : <TodayDate />
+  const showUpdateBar = updateReady && pathname !== '/record'
   const focused = focusedPaths.includes(pathname) || pathname.startsWith('/entries/')
   const links = (className?: string) =>
     items.map(({ to, icon, label }) => (
@@ -118,7 +119,11 @@ export function Shell() {
       </Link>
     ))
   return (
-    <div className={focused ? 'app shell focused' : 'app shell'}>
+    <div
+      className={['app shell', focused ? 'focused' : '', showUpdateBar ? 'has-upbar' : '']
+        .filter(Boolean)
+        .join(' ')}
+    >
       <nav className="side" aria-label={t('nav.main')}>
         <div className="brand">
           <Icon name="bird" />
@@ -144,7 +149,9 @@ export function Shell() {
           <Outlet />
         </div>
       </main>
-      {updateReady && pathname !== '/record' ? <UpdateBar wide={wide} /> : null}
+      <div className="upstatus" role="status">
+        {showUpdateBar ? <UpdateBar wide={wide} /> : null}
+      </div>
       <WhatsNewGate />
       {focused ? null : (
         <nav className="tabs" aria-label={t('nav.main')}>
