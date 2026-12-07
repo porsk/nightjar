@@ -166,6 +166,48 @@ async function mockCalendar(page: Page, ids: { a: string; b: string; c: string }
   return mock
 }
 
+/** The grid has 7 columns, the tile labels sit inside their tiles, and on a wide screen grid and stats are left of the day panel. */
+async function expectCalendarLayout(page: Page, width: number) {
+  const boxes = async (selector: string) =>
+    await page.locator(selector).evaluateAll((elements) =>
+      elements.map((element) => {
+        const rect = element.getBoundingClientRect()
+        return {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          overflows: element.scrollWidth > element.clientWidth + 1,
+        }
+      }),
+    )
+  const cells = await boxes('.mgrid button')
+  const columns = new Set(cells.map((cell) => Math.round(cell.left)))
+  expect(columns.size, 'columns of the grid').toBe(7)
+  const rows = new Map<number, number>()
+  for (const cell of cells)
+    rows.set(Math.round(cell.top), (rows.get(Math.round(cell.top)) ?? 0) + 1)
+  expect(Math.max(...rows.values()), 'days in a row').toBe(7)
+
+  const tiles = await boxes('.cmtile')
+  const labels = await boxes('.cmtile span')
+  expect(tiles).toHaveLength(3)
+  expect(labels).toHaveLength(3)
+  for (const [index, label] of labels.entries()) {
+    const tile = tiles[index]
+    expect(label.left, `label ${String(index)} left`).toBeGreaterThanOrEqual((tile?.left ?? 0) - 1)
+    expect(label.right, `label ${String(index)} right`).toBeLessThanOrEqual((tile?.right ?? 0) + 1)
+    expect(label.overflows, `label ${String(index)} overflows`).toBe(false)
+  }
+
+  if (width === 1280) {
+    const [grid] = await boxes('.mcal')
+    const [stats] = await boxes('.stats')
+    const [panel] = await boxes('.dayp')
+    expect(grid?.right, 'grid left of the day panel').toBeLessThanOrEqual(panel?.left ?? 0)
+    expect(stats?.right, 'stats left of the day panel').toBeLessThanOrEqual(panel?.left ?? 0)
+  }
+}
+
 test.describe('026-calendar: the calendar screens are accessible and fit the screen', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'one browser is enough')
 
@@ -211,6 +253,7 @@ test.describe('026-calendar: the calendar screens are accessible and fit the scr
         await expect(stats).toBeVisible()
         await expect(page.getByRole('link', { name: /Hosszú nap/ })).toBeVisible()
         await checkScreen(page, testInfo, 'calendar words', tag)
+        await expectCalendarLayout(page, width)
 
         await day(24).click()
         await expect(
