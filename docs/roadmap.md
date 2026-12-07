@@ -1,8 +1,8 @@
 # Roadmap
 
-**Now:** 0.7.4 released 2026-12-06 (user stats: Settings stats tab, next-book progress, last sign-in and totals for admins; PR #86). 0.7.3 released 2026-12-06 (background glow reaches the bottom on screens without the tab bar). 0.7.2 released 2026-12-06 (polish, faster app, first-login intro; PR #78). 0.7.1 released (chunked, resumable audio uploads; default upload date from the file). 0.7.0 released (photos, "has photos" filter, word-highlight playback, calmer phone glow). 0.8 design round 2: the owner answered the 10 questions for calendar, look-backs and prompts (D-126 to D-135), mockups 019 to 021 are redrawn in the 0.7.4 look and wait for the owner's review with open items O-34 to O-39 (branch `design/0.8`). What's new after an update is designed too (mockup 023, branch `design/whats-new`, owner answers in `docs/research/whats-new.md`).
+**Now:** 0.7.4 released 2026-12-06 (user stats: Settings stats tab, next-book progress, last sign-in and totals for admins; PR #86). 0.7.3 released 2026-12-06 (background glow reaches the bottom on screens without the tab bar). 0.7.2 released 2026-12-06 (polish, faster app, first-login intro; PR #78). 0.7.1 released (chunked, resumable audio uploads; default upload date from the file). 0.7.0 released (photos, "has photos" filter, word-highlight playback, calmer phone glow). 0.8 design approved 2026-12-07: calendar and stats, look-backs, prompts (mockups 019 to 021, D-126 to D-142) and what's new after an update (mockup 023, D-143). 0.8 specs 026 to 029 being written (branch `design/0.8`).
 0.7.2 notes: perf AC-8 (first visit, slow) sits at 1.95 to 2.2 s against 2 s locally (CI only reports times). Backup test not re-run after the review fixes (CI upgrade and perf jobs green).
-**Next:** owner reviews the aligned 0.8 mockups and answers O-34 to O-39, then 0.8 specs and build (small agents, one spec or part each). Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and /readyz db_down; CI flake in api `010-cloud-transcription` AC-20 (a copy left by a stopped server, saw an extra `sf-left`, passed on rerun). Later: a smaller main script (vendor chunk, lazy markdown) to give perf AC-8 margin.
+**Next:** owner approves specs 026 to 029, then the 0.8 build (small agents, one spec or part each). Owner tries Soniox and journals for a week (M1 done-when) and rotates the Soniox and Gladia keys shared in chat. Open: local-only flakes in model-manager.test.ts and /readyz db_down; CI flake in api `010-cloud-transcription` AC-20 (a copy left by a stopped server, saw an extra `sf-left`, passed on rerun). Later: a smaller main script (vendor chunk, lazy markdown) to give perf AC-8 margin.
 
 Legend: `[ ]` todo, `[~]` in progress, `[x]` done. Each milestone ends with something usable.
 
@@ -101,11 +101,12 @@ Scope S-28, owner answers D-119 to D-124 (2026-12-06), data and rules D-125. Moc
 
 ### 0.8 Reflect
 Owner answers on the round 1 mockups D-126 to D-135 (2026-12-07): the recommended option everywhere except the daily
-question, which becomes Ma's greeting (B). Mockups 019 to 021 redrawn in the 0.7.4 look (round 2), waiting for the
-owner's review and O-34 to O-39. Specs after that.
-- [ ] Calendar + gentle stats (mood over time): calendar on Idővonal, mood faces, month stats with a link to Settings › Statisztika
-- [ ] Look-backs (on this day, 1 month / 1 year ago): on Ma, switch in Általános
-- [ ] Prompts (HU + EN library, daily prompt, custom prompts): the question as the greeting, "Kérdések" settings tab
+question, which becomes Ma's greeting (B). Round 2 mockups approved with the recommended option on O-34 to O-39
+(D-136 to D-142). What's new answers D-143. Specs 026 to 029 (draft).
+- [ ] 026 Calendar + gentle stats (mood over time): calendar on Idővonal, mood faces, month stats (words) with a link to Settings › Statisztika
+- [ ] 027 Look-backs (on this day, 1 month / 1 year ago): on Ma, switch in Általános
+- [ ] 028 Prompts (HU + EN library, daily prompt, custom prompts): the question as the greeting, "Kérdések" settings tab
+- [ ] 029 What's new after an update: sheet once per user, Névjegy settings tab, "Új verzió érhető el" bar, notes for 0.5 to 0.8
 
 Done when: the owner can attach photos, filter entries, switch journals and get a daily prompt.
 Tests: API tests for filters, journals and look-back dates (fixed clock and time zone). E2E for photo upload, calendar and prompt flow.
