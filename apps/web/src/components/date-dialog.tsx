@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { BusyButton } from './busy-button.tsx'
 import { useTranslation } from 'react-i18next'
-import { monthTitle, weekdayNames } from '../dates.ts'
+import { daysIn, firstColumn, monthTitle, shiftMonth, weekdayNames } from '../dates.ts'
 import { Dialog } from './dialog.tsx'
 import { Icon } from './icon.tsx'
 
@@ -15,20 +15,6 @@ interface DateDialogProps {
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')
-
-function shiftMonth(month: string, amount: number) {
-  const [year = 0, number = 1] = month.split('-').map(Number)
-  const moved = new Date(Date.UTC(year, number - 1 + amount, 1))
-  return `${String(moved.getUTCFullYear())}-${pad(moved.getUTCMonth() + 1)}`
-}
-
-const daysIn = (month: string) => {
-  const [year = 0, number = 1] = month.split('-').map(Number)
-  return new Date(Date.UTC(year, number, 0)).getUTCDate()
-}
-
-/** Weekday of the first of the month, counting Monday as 1. */
-const firstColumn = (month: string) => ((new Date(`${month}-01T00:00:00Z`).getUTCDay() + 6) % 7) + 1
 
 export function DateDialog({ value, today, onConfirm, onCancel, busy = false }: DateDialogProps) {
   const { t, i18n } = useTranslation()
