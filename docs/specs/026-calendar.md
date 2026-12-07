@@ -1,6 +1,6 @@
 # 026 Calendar and gentle stats
 
-Status: building
+Status: done
 Milestone: 0.8
 
 ## Why
