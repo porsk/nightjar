@@ -36,6 +36,7 @@ const entryColumns = {
   mood: entries.mood,
   journalId: entries.journalId,
   isFavourite: entries.isFavourite,
+  promptText: entries.promptText,
   createdAt: entries.createdAt,
   updatedAt: entries.updatedAt,
 }
@@ -50,6 +51,7 @@ const toEntry = (row: EntryRow): Entry =>
     mood: row.mood,
     journalId: row.journalId,
     isFavourite: row.isFavourite,
+    promptText: row.promptText,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   })
@@ -108,6 +110,7 @@ export function registerEntryRoutes(
         wordCount: countWords(parsed.data.bodyMd ?? ''),
         mood: parsed.data.mood ?? null,
         journalId,
+        promptText: parsed.data.promptText ?? null,
       })
       .returning(entryColumns)
     if (!row) throw new Error('entry was not created')
@@ -166,6 +169,7 @@ export function registerEntryRoutes(
         ...(parsed.data.mood !== undefined ? { mood: parsed.data.mood } : {}),
         ...(parsed.data.journalId !== undefined ? { journalId: parsed.data.journalId } : {}),
         ...(parsed.data.isFavourite !== undefined ? { isFavourite: parsed.data.isFavourite } : {}),
+        ...(parsed.data.promptText !== undefined ? { promptText: null } : {}),
       })
       .where(ownedBy(user.id, id))
       .returning(entryColumns)

@@ -7,6 +7,7 @@
     "./filters": "./src/filters.ts",
     "./journals": "./src/journals.ts",
     "./lookbacks": "./src/lookbacks.ts",
+    "./prompts": "./src/prompts.ts",
     "./photos": "./src/photos.ts",
     "./words": "./src/words.ts",
     "./recordings": "./src/recordings.ts",

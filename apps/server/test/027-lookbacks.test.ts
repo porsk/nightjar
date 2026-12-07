@@ -292,6 +292,7 @@ describe('027-lookbacks: the look-backs route and the switch against a real Post
       [
         'createdByAdmin',
         'currentJournalId',
+        'dailyPrompt',
         'entryLanguage',
         'id',
         'introSeen',
@@ -299,6 +300,7 @@ describe('027-lookbacks: the look-backs route and the switch against a real Post
         'lastSeenVersion',
         'lookbacks',
         'name',
+        'promptSource',
         'theme',
         'timeZone',
         'uiLanguage',

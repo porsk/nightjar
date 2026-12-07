@@ -30,6 +30,8 @@ export interface SaveRequest {
   entryId?: string | null | undefined
   entryDate?: string | null | undefined
   journalId?: string | null | undefined
+  /** The question a newly made entry answers. */
+  promptText?: string | null | undefined
   requestId: string
   /** Runs in the same transaction as the recording insert. */
   inTransaction?: (tx: Transaction, recordingId: string) => Promise<void>
@@ -68,6 +70,7 @@ export async function saveRecording(dependencies: SaveDependencies, request: Sav
             journalId,
             entryDate: request.entryDate ?? todayIn(user.timeZone, now()),
             wordCount: 0,
+            promptText: request.promptText ?? null,
           })
           .returning({ id: entries.id })
         if (!created) throw new Error('entry was not created')

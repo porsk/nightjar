@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import { bodyMaxLength, entryDateSchema, entryLanguageSchema, languageSchema } from './index.ts'
+import {
+  bodyMaxLength,
+  entryDateSchema,
+  entryLanguageSchema,
+  languageSchema,
+  promptTextSchema,
+} from './index.ts'
 
 export const maxUploadBytes = 200 * 1024 * 1024
 
@@ -186,11 +192,13 @@ export const createUploadSchema = z
     entryId: z.uuid().optional(),
     entryDate: entryDateSchema.optional(),
     journalId: z.uuid().optional(),
+    promptText: promptTextSchema.optional(),
   })
   .refine(
     (value) =>
       (value.entryId === undefined) !== (value.entryDate === undefined) &&
-      (value.entryId === undefined || value.journalId === undefined),
+      (value.entryId === undefined ||
+        (value.journalId === undefined && value.promptText === undefined)),
   )
 export type CreateUpload = z.infer<typeof createUploadSchema>
 
