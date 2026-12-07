@@ -74,7 +74,7 @@ test.describe('029-whats-new: the screens are accessible and fit the screen', ()
           page.getByRole('heading', { level: 2, name: hu ? 'Újdonságok' : "What's new" }),
         ).toBeVisible()
         await expect(page.getByText(hu ? 'Új' : 'New', { exact: true }).first()).toBeVisible()
-        await expect(tabsOf(page).getByRole('link')).toHaveCount(7)
+        await expect(tabsOf(page).getByRole('link')).toHaveCount(8)
         await checkScreen(page, testInfo, 'about admin', tag)
 
         const username = uniqueUsername('anna')
@@ -93,7 +93,7 @@ test.describe('029-whats-new: the screens are accessible and fit the screen', ()
           anna.getByRole('heading', { name: hu ? greetingHu : greetingEn }),
         ).toBeVisible()
         await anna.goto('/settings/about')
-        await expect(tabsOf(anna).getByRole('link')).toHaveCount(5)
+        await expect(tabsOf(anna).getByRole('link')).toHaveCount(6)
         await expect(anna.getByRole('heading', { level: 3 }).first()).toBeVisible()
         await checkScreen(anna, testInfo, 'about basic', tag)
         await other.close()

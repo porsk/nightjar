@@ -53,6 +53,14 @@ export const users = pgTable(
     /** True for accounts an admin made in Settings. */
     createdByAdmin: boolean('created_by_admin').notNull().default(false),
     lookbacksEnabled: boolean('lookbacks_enabled').notNull().default(true),
+    dailyPrompt: boolean('daily_prompt').notNull().default(true),
+    promptSource: text('prompt_source', { enum: ['all', 'own'] })
+      .notNull()
+      .default('all'),
+    /** The day of today's question, its ref and whether the user chose none. */
+    promptDate: date('prompt_date', { mode: 'string' }),
+    promptRef: text('prompt_ref'),
+    promptDismissed: boolean('prompt_dismissed').notNull().default(false),
     /** Set by a successful sign-in. Null when none is known. */
     lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true }),
     createdAt: createdAt(),
@@ -60,6 +68,7 @@ export const users = pgTable(
   },
   (table) => [
     check('users_username_lowercase', sql`${table.username} = lower(${table.username})`),
+    check('users_prompt_source', sql`${table.promptSource} in ('all', 'own')`),
     // the migration narrows SET NULL to current_journal_id, which drizzle cannot express
     foreignKey({
       name: 'users_current_journal',
@@ -67,6 +76,20 @@ export const users = pgTable(
       foreignColumns: [journals.id, journals.userId],
     }).onDelete('set null'),
   ],
+)
+
+export const prompts = pgTable(
+  'prompts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [uniqueIndex('prompts_user_text').on(table.userId, sql`lower(${table.text})`)],
 )
 
 export const sessions = pgTable('sessions', {
@@ -162,6 +185,8 @@ export const entries = pgTable(
     isFavourite: boolean('is_favourite').notNull().default(false),
     /** Words in `body_md`. Null until counted. */
     wordCount: integer('word_count'),
+    /** The question the entry answered, as it was shown. Not part of the body, search or word count. */
+    promptText: text('prompt_text'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -300,6 +325,8 @@ export const uploads = pgTable(
     entryId: uuid('entry_id'),
     entryDate: date('entry_date', { mode: 'string' }),
     journalId: uuid('journal_id'),
+    /** The question a new entry made from this upload answers. */
+    promptText: text('prompt_text'),
     status: text('status', { enum: ['receiving', 'joining', 'done', 'failed'] })
       .notNull()
       .default('receiving'),

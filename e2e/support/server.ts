@@ -105,6 +105,7 @@ export async function createAdmin(
   uiLanguage: 'hu' | 'en' = 'en',
   transcriptionEnabled = false,
   introSeen = true,
+  dailyPrompt = false,
 ) {
   const api = await playwrightRequest.newContext({
     baseURL: `http://localhost:${process.env['NIGHTJAR_E2E_WEB_PORT'] ?? ''}`,
@@ -128,6 +129,7 @@ export async function createAdmin(
   }
   account.username = adminUsername
   if (introSeen) await markIntroSeen(adminUsername)
+  await setDailyPromptSwitch(adminUsername, dailyPrompt)
 }
 
 /** When an account's intro first ended, as text, or null while it has not. */
@@ -169,6 +171,24 @@ async function markIntroSeen(username: string) {
   )
 }
 
+/** Most tests are not about the daily question, so their accounts have it off and Ma shows the plain greeting. */
+export async function setDailyPromptSwitch(username: string, on: boolean) {
+  await withDatabase((client) =>
+    client.query('update users set daily_prompt = $1 where username = $2', [on, username]),
+  )
+}
+
+/** Turns the daily question on and fixes today's pick: a day as `YYYY-MM-DD` and a ref such as `hu-02`. */
+export async function setTodayPrompt(username: string, date: string, ref: string) {
+  await withDatabase((client) =>
+    client.query(
+      `update users set daily_prompt = true, prompt_date = $1, prompt_ref = $2, prompt_dismissed = false
+       where username = $3`,
+      [date, ref, username],
+    ),
+  )
+}
+
 let bootstrapAdmin: Promise<APIRequestContext> | undefined
 
 /** The admin the global setup made, signed in once per worker. */
@@ -190,7 +210,11 @@ function signedInBootstrapAdmin() {
 }
 
 /** A user of its own on the shared instance, so tests do not see each other's entries. An admin, like the first user. */
-export async function createAccount(uiLanguage: 'hu' | 'en' = 'en', introSeen = true) {
+export async function createAccount(
+  uiLanguage: 'hu' | 'en' = 'en',
+  introSeen = true,
+  dailyPrompt = false,
+) {
   const username = uniqueUsername('user')
   const admin = await signedInBootstrapAdmin()
   const response = await admin.post('/api/v1/admin/users', {
@@ -210,6 +234,7 @@ export async function createAccount(uiLanguage: 'hu' | 'en' = 'en', introSeen = 
   }
   account.username = username
   if (introSeen) await markIntroSeen(username)
+  await setDailyPromptSwitch(username, dailyPrompt)
 }
 
 /**

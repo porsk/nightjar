@@ -36,6 +36,7 @@ test.describe('025-user-stats: Stats tab', () => {
       'General',
       'Journals',
       'Stats',
+      'Questions',
       'Account',
       'About',
     ])

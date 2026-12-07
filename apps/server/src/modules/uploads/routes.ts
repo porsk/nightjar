@@ -256,7 +256,7 @@ function addUploadRoutes(
     await limited(createLimit, request, reply)
     const parsed = createUploadSchema.safeParse(request.body)
     if (!parsed.success) throw new AppError(400, 'invalid_request')
-    const { size, language, entryId, entryDate, journalId } = parsed.data
+    const { size, language, entryId, entryDate, journalId, promptText } = parsed.data
     if (size > maxBytes) throw new AppError(413, 'file_too_large')
     if (journalId !== undefined) await ownedJournal(db, user.id, journalId)
     if (entryDate !== undefined && entryDate > todayIn(user.timeZone, now())) {
@@ -280,6 +280,7 @@ function addUploadRoutes(
         entryId: entryId ?? null,
         entryDate: entryDate ?? null,
         journalId: journalId ?? null,
+        promptText: promptText ?? null,
       })
       .returning()
     if (!row) throw new Error('upload was not saved')
@@ -445,6 +446,7 @@ function addUploadRoutes(
           entryId: row.entryId,
           entryDate: row.entryDate,
           journalId: row.journalId,
+          promptText: row.promptText,
           requestId: request.id,
           inTransaction: async (tx, recordingId) => {
             await tx

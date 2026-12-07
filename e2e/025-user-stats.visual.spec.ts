@@ -137,7 +137,7 @@ test.describe('025-user-stats: the stats screens are accessible and fit the scre
           name: hu ? 'Beállítások' : 'Settings',
           exact: true,
         })
-        await expect(tabs.getByRole('link')).toHaveCount(7)
+        await expect(tabs.getByRole('link')).toHaveCount(8)
         const bars = page.getByRole('progressbar')
         await expect(bars).toHaveCount(2)
         for (const bar of await bars.all()) {

@@ -70,6 +70,14 @@ export type SetupRequest = z.infer<typeof setupRequestSchema>
 
 export const setupStatusSchema = z.object({ needed: z.boolean() })
 
+export const promptMaxLength = 200
+
+/** A question as written, at most `promptMaxLength` characters. */
+export const promptTextSchema = z.string().trim().min(1).max(promptMaxLength)
+
+export const promptSourceSchema = z.enum(['all', 'own'])
+export type PromptSource = z.infer<typeof promptSourceSchema>
+
 export const meResponseSchema = z.object({
   id: z.string(),
   username: z.string().nullable(),
@@ -86,6 +94,8 @@ export const meResponseSchema = z.object({
   lookbacks: z.boolean(),
   /** The newest version whose release notes this user has seen. */
   lastSeenVersion: z.string(),
+  dailyPrompt: z.boolean(),
+  promptSource: promptSourceSchema,
 })
 export type Me = z.infer<typeof meResponseSchema>
 
@@ -101,6 +111,8 @@ export const settingsPatchSchema = z
     theme: themeSchema,
     currentJournalId: z.uuid().nullable(),
     lookbacks: z.boolean(),
+    dailyPrompt: z.boolean(),
+    promptSource: promptSourceSchema,
   })
   .partial()
   .refine((value) => Object.keys(value).length > 0)
@@ -173,10 +185,15 @@ export const createEntrySchema = z.strictObject({
   entryDate: entryDateSchema.optional(),
   mood: moodSchema.nullable().optional(),
   journalId: z.uuid().optional(),
+  promptText: promptTextSchema.optional(),
 })
 export type CreateEntry = z.infer<typeof createEntrySchema>
 
-export const updateEntrySchema = createEntrySchema.extend({ isFavourite: z.boolean().optional() })
+/** A question can only be taken off an entry, never added to one that exists. */
+export const updateEntrySchema = createEntrySchema.omit({ promptText: true }).extend({
+  isFavourite: z.boolean().optional(),
+  promptText: z.null().optional(),
+})
 export type UpdateEntry = z.infer<typeof updateEntrySchema>
 
 export const entryResponseSchema = z.object({
@@ -186,6 +203,7 @@ export const entryResponseSchema = z.object({
   mood: moodSchema.nullable(),
   journalId: z.string(),
   isFavourite: z.boolean(),
+  promptText: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })

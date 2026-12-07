@@ -12,6 +12,7 @@ const entry = (overrides: object = {}) => ({
   mood: null,
   journalId: 'j1',
   isFavourite: false,
+  promptText: null,
   photoCount: 0,
   firstPhotoId: null,
   createdAt: '2026-11-25T20:30:00.000Z',

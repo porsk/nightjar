@@ -70,6 +70,8 @@ export const toMe = (user: {
   createdByAdmin?: boolean | null | undefined
   lookbacksEnabled?: boolean | null | undefined
   lastSeenVersion?: string | null | undefined
+  dailyPrompt?: boolean | null | undefined
+  promptSource?: string | null | undefined
 }): Me =>
   meResponseSchema.parse({
     id: user.id,
@@ -85,6 +87,8 @@ export const toMe = (user: {
     createdByAdmin: user.createdByAdmin ?? false,
     lookbacks: user.lookbacksEnabled ?? true,
     lastSeenVersion: user.lastSeenVersion,
+    dailyPrompt: user.dailyPrompt ?? true,
+    promptSource: user.promptSource ?? 'all',
   })
 
 const signInBodySchema = z.object({ username: usernameSchema, password: z.string() })

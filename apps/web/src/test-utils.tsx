@@ -28,6 +28,8 @@ export const me = {
   lastSeenVersion: appVersion,
   createdByAdmin: false,
   lookbacks: true,
+  dailyPrompt: false,
+  promptSource: 'all',
 }
 
 /** Answers fetch calls by "METHOD /path". Returns the calls made so tests can check bodies. */

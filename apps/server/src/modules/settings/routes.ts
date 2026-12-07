@@ -29,7 +29,13 @@ export function registerSettingsRoutes(app: App, { database }: { database: Datab
     }
     const [updated] = await db
       .update(users)
-      .set({ ...patch, ...(lookbacks === undefined ? {} : { lookbacksEnabled: lookbacks }) })
+      .set({
+        ...patch,
+        ...(lookbacks === undefined ? {} : { lookbacksEnabled: lookbacks }),
+        ...(patch.promptSource === undefined || patch.promptSource === me.promptSource
+          ? {}
+          : { promptRef: null }),
+      })
       .where(eq(users.id, me.id))
       .returning()
     if (!updated) throw new AppError(401, 'unauthorized')

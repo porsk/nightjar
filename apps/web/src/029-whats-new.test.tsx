@@ -263,7 +263,14 @@ describe('029-whats-new: Settings › About', () => {
     renderApp('/settings/about')
     await screen.findByText('Nightjar 0.8.0')
     expect(tabNames().at(-1)).toBe('Névjegy')
-    expect(tabNames()).toEqual(['Általános', 'Naplók', 'Statisztika', 'Fiók', 'Névjegy'])
+    expect(tabNames()).toEqual([
+      'Általános',
+      'Naplók',
+      'Statisztika',
+      'Kérdések',
+      'Fiók',
+      'Névjegy',
+    ])
     const link = screen.getByRole('link', { name: /github\.com\/porsk\/nightjar/ })
     expect(link).toHaveAttribute('href', 'https://github.com/porsk/nightjar')
     expect(link).toHaveAttribute('target', '_blank')
@@ -280,6 +287,7 @@ describe('029-whats-new: Settings › About', () => {
       'Általános',
       'Naplók',
       'Statisztika',
+      'Kérdések',
       'Átírás',
       'Felhasználók',
       'Fiók',

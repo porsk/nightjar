@@ -54,6 +54,13 @@ import {
   type CalendarYear,
 } from '@nightjar/shared/calendar'
 import { lookbacksResponseSchema } from '@nightjar/shared/lookbacks'
+import {
+  dailyPromptSchema,
+  ownPromptSchema,
+  ownPromptsResponseSchema,
+  type OwnPrompt,
+  type SavePrompt,
+} from '@nightjar/shared/prompts'
 import { searchResponseSchema, type SearchResponse } from '@nightjar/shared/search'
 import {
   ownStatsSchema,
@@ -298,6 +305,38 @@ export const lookbacksQuery = (date: string, journal?: string, enabled = true) =
       ),
     enabled,
   })
+
+/** The question for a day, or `null` when Ma shows the plain greeting. */
+export const promptQuery = (date: string, enabled = true) =>
+  queryOptions({
+    queryKey: ['prompt', date],
+    queryFn: async (): Promise<string | null> =>
+      parse(dailyPromptSchema, await request('GET', `/api/v1/me/prompt?date=${date}`)).text,
+    enabled,
+  })
+
+export const nextPrompt = async (date: string): Promise<string | null> =>
+  parse(dailyPromptSchema, await request('POST', '/api/v1/me/prompt/next', { date })).text
+
+export const dismissPrompt = async (date: string) => {
+  await request('POST', '/api/v1/me/prompt/dismiss', { date })
+}
+
+export const ownPromptsQuery = queryOptions({
+  queryKey: ['prompts'],
+  queryFn: async (): Promise<OwnPrompt[]> =>
+    parse(ownPromptsResponseSchema, await request('GET', '/api/v1/prompts')).prompts,
+})
+
+export const createOwnPrompt = async (input: SavePrompt): Promise<OwnPrompt> =>
+  parse(ownPromptSchema, await request('POST', '/api/v1/prompts', input))
+
+export const updateOwnPrompt = async (id: string, input: SavePrompt): Promise<OwnPrompt> =>
+  parse(ownPromptSchema, await request('PATCH', `/api/v1/prompts/${id}`, input))
+
+export const deleteOwnPrompt = async (id: string) => {
+  await request('DELETE', `/api/v1/prompts/${id}`)
+}
 
 export const journalsQuery = queryOptions({
   queryKey: ['journals'],

@@ -136,6 +136,7 @@ test.describe('029-whats-new: the sheet', () => {
       'Általános',
       'Naplók',
       'Statisztika',
+      'Kérdések',
       'Fiók',
       'Névjegy',
     ])

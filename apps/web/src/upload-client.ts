@@ -23,6 +23,8 @@ export interface UploadTarget {
   entryDate?: string | undefined
   /** The journal of a new entry. Not allowed with `entryId`. */
   journalId?: string | undefined
+  /** The daily question this recording answers. Only with `entryDate`. */
+  promptText?: string | undefined
 }
 
 export interface UploadAudioOptions {
@@ -231,6 +233,7 @@ async function transfer(
           ...(target.entryId ? { entryId: target.entryId } : {}),
           ...(target.entryDate ? { entryDate: target.entryDate } : {}),
           ...(target.journalId ? { journalId: target.journalId } : {}),
+          ...(target.promptText ? { promptText: target.promptText } : {}),
         },
         signal,
       ),

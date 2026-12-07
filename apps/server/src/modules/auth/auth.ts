@@ -57,6 +57,8 @@ export async function createAuth(database: Database) {
         lastSeenVersion: { type: 'string', input: false },
         createdByAdmin: { type: 'boolean', input: false },
         lookbacksEnabled: { type: 'boolean', input: false },
+        dailyPrompt: { type: 'boolean', input: false },
+        promptSource: { type: 'string', input: false },
       },
     },
     advanced: {

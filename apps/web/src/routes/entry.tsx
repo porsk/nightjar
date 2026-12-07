@@ -149,6 +149,7 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
     await deleteEntry(id)
     queryClient.removeQueries({ queryKey: entryQuery(id).queryKey })
     await queryClient.invalidateQueries({ queryKey: ['timeline'] })
+    await queryClient.invalidateQueries({ queryKey: ['prompt'] })
     await navigate('/', { replace: true })
   }
 
@@ -269,6 +270,15 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
           <Icon name="alert" />
           <span>{t('error.generic')}</span>
         </div>
+      ) : null}
+      {entry.data.promptText ? (
+        <p className="pask">
+          <Icon name="bulb" />
+          <span>
+            <span className="visually-hidden">{t('prompt.entryLabel')}</span>
+            {entry.data.promptText}
+          </span>
+        </p>
       ) : null}
       <div
         className="body-text md"

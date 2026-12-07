@@ -21,6 +21,7 @@ import { registerAuthRoutes } from './modules/auth/routes.ts'
 import { registerSettingsRoutes } from './modules/settings/routes.ts'
 import { registerEntryRoutes } from './modules/entries/routes.ts'
 import { registerLookbackRoutes } from './modules/lookbacks/routes.ts'
+import { registerPromptRoutes } from './modules/prompts/routes.ts'
 import { registerEventRoutes } from './modules/events/routes.ts'
 import { registerRecordingRoutes } from './modules/recordings/routes.ts'
 import { registerUploadRoutes } from './modules/uploads/routes.ts'
@@ -173,6 +174,7 @@ export async function buildApp({
   registerSettingsRoutes(app, { database })
   registerEntryRoutes(app, { database, storage, now: clock })
   registerLookbackRoutes(app, { database })
+  registerPromptRoutes(app, { database, now: clock })
   registerRecordingRoutes(app, {
     database,
     storage,
