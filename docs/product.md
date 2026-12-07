@@ -87,7 +87,7 @@ audio, and the entry page shows typed text and recordings together. Search and A
 | "Has photos" filter | 0.7 |
 | Manual tags, tag filters, tag management | backlog (D-71) |
 | Multiple journals (optional emoji each, header pill, move, delete), favourites (specs 015, 016) | 0.6 |
-| Calendar view (days with entries, mood colour) | 0.8 |
+| Calendar view (days with entries, mood face) | 0.8 |
 
 ### Reflect
 | Feature | Milestone |

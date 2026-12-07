@@ -106,6 +106,38 @@ User stats and fun comparisons (S-28). The owner picked the Stats tab, last sign
 
 Book list and sources in `docs/research/stats-comparisons.md`.
 
+## 0.8 mockups (approved 2026-12-07)
+
+Round 1 (2026-11-30) had options. The owner picked the recommended option on all ten questions except the daily
+question, which takes the greeting's place (B) instead of a card that repeated the record and write buttons
+(D-126 to D-135). Round 2 (2026-12-07) keeps only the picked options and redraws them in the 0.7.4 look: Android
+phone frame, fixed tab bar with the amber pressed state, horizon glow, no brand row outside Ma, Ma spacing and the
+time-of-day greeting from 0.7.2, 0.7.2 loading bars, photo thumbnails on cards, the "Statisztika" settings tab.
+Phone screens grow to show the whole page; a dashed line marks the end of the first screen where it matters. The
+owner approved round 2 with the recommended option on O-34 to O-39 (D-136 to D-142). Specs 026 to 028.
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/019-calendar.html` | Month calendar on Idővonal behind a "Lista / Naptár" switch, follows the journal pill. Days marked with the day's mood face, a dot without mood. Tap a day for its entries. Month stats under it: entries, days with an entry, minutes recorded, mood per face, "longest run this year", a link to Settings › Statisztika. `calWords` shows words instead of minutes (O-35). Empty day, month picker, empty month, no mood yet, loading, error, English check | approved: `calA` with words as the third number (`calWords`, D-137); spec 026 |
+| `design/alkony/020-lookbacks.html` | "Ezen a napon" on Ma after the buttons (1 month, 1 year, 2 years… ago, exact days), one card per distance with a photo thumbnail when the old entry has photos, "+1 további bejegyzés aznapról" opens the filtered Idővonal, one look-back, none (section hidden), loading, error, the switch in Általános, English check | approved (D-131, D-132, D-141); spec 027 |
+| `design/alkony/021-prompts.html` | The daily question as Ma's greeting ("Jó estét, Dóra! A mai kérdés:"), morning version, back to the time-of-day question after "Kérdés nélkül" or an answer, everything on Ma at once, answering in writing (× in the writer) and by voice ("Kérdés nélkül" on the recorder), the saved entry, Settings › Kérdések after Statisztika, own questions (add, duplicate error, edit, delete), built-in list, loading, English check. Library: `docs/research/0.8-prompt-library.md` | approved (D-133 to D-135, D-138 to D-140); spec 028 |
+
+Dropped in round 2: the "Naptár" tab, colour-tinted days, the "Áttekintés" view, the sentence stats, the one-card and
+calendar-only look-backs, the prompt card under the buttons, the prompt settings under Általános.
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/019/` to `021/`. Review page with the open
+items (git-ignored): `design/review/0.8-mockups.html`.
+
+## What's new mockups (owner answers 2026-12-04)
+
+S-27, 0.8. Background and owner answers: `docs/research/whats-new.md` (D-143). Spec 029.
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/023-whats-new.html` | What's new after an update. A: a sheet after the update ("Rendben"), B: a card on Ma under the greeting (× or "Mind"), C: quiet, a dot on Beállítások only. Notes of skipped versions combined, the "Újdonságok" page in Settings › Általános (every variant), a sixth "Névjegy" tab as the other option, the "Új verzió érhető el" bar for an open tab, English check, and the optional admin update check (not asked for, marked) | owner picked: sheet A, Névjegy tab, reload bar, notes from 0.5 on, no update check (D-143; spec 029) |
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/023/`. Review page with the owner questions (git-ignored): `design/review/whats-new.html`.
+
 ## Direction feedback
 
 | Round | Feedback |
