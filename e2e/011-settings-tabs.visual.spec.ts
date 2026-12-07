@@ -75,7 +75,7 @@ test.describe('011-settings-tabs: every tab state is accessible and fits the scr
               exact: true,
             })
             .getByRole('link'),
-        ).toHaveCount(4)
+        ).toHaveCount(5)
         await checkScreen(annaPage, testInfo, 'general basic', tag)
         await other.close()
       })
