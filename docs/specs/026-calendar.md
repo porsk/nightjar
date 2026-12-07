@@ -1,6 +1,6 @@
 # 026 Calendar and gentle stats
 
-Status: draft
+Status: approved
 Milestone: 0.8
 
 ## Why
@@ -347,12 +347,6 @@ reuse `mood.values`.
   over midnight catches up on the next render (027 handles the midnight refetch for Ma only).
 
 ## Open questions
-Not drawn or decided. The spec above uses the recommended option until the owner says otherwise.
-
-| # | Question | Options | Recommendation |
-|---|---|---|---|
-| O-40 | Which day is picked after moving to another month? | A: the latest day with an entry, else the 1st. B: the same day number. C: none, the panel asks to pick a day | A: something useful shows at once |
-| O-41 | A month with no entries for a user who has entries elsewhere | A: no stats, no legend (like `calEmpty`). B: tiles with zeros | A: no zero tiles, as in Statisztika |
-| O-42 | When does the run line show? | A: from 3 days (matches `statsNoMood`, where a 2-day run has no line). B: from 2 days. C: always | A |
-| O-43 | The run line on a month of an earlier year | A: always this year's run, as drawn. B: hide it on earlier years. C: that year's run ("2025-ben…") | A: one rule, matches D-129's "this year" |
-| O-44 | Should the Idővonal tab remember the last view? | A: no, the tab always opens the list. B: remember it on this device | A: smallest change; the calendar URL still works with back |
+None. The owner took the recommended option on O-40 to O-44 (D-148): the latest day with an entry after a
+month change, no stats on an empty month, the run line from 3 days, always this year's run, the tab always opens the
+list.

@@ -1,6 +1,6 @@
 # 028 Prompts (daily question)
 
-Status: draft
+Status: approved
 Milestone: 0.8
 
 ## Why
@@ -352,11 +352,6 @@ New keys, in both `hu` and `en`. Questions and their ids are library data, not k
 - Nothing leaves the server. The built-in library ships in the image.
 
 ## Open questions
-- **O-46 Default for the switch.** The mockups draw it on; no answer says the default. A: on for everyone, existing
-  users too (they see the question after the update). B: on for new accounts, off for existing ones. **Recommend A**,
-  like the look-backs switch (D-132); the 0.8 what's-new notes (029) can mention it.
-- **O-47 The library text.** `docs/research/0.8-prompt-library.md` is marked "draft for the owner". A: ship the 30 + 30
-  as written. B: the owner edits the lists first. **Recommend A**; wording can change later without touching old
-  entries (they keep their own copy), ids stay.
-- **O-48 Cap on own questions (suggestion, not drawn).** A: no cap, the global rate limit is enough. B: a cap (for
-  example 500) with an error message. **Recommend A** for a personal app.
+None. Answered by the owner (D-148): O-46 A, the switch is on for everyone, existing users too; O-47 the library
+ships as written except Hungarian 11 and 12, which were replaced (they did not sound natural); O-48 A, no cap on own
+questions.

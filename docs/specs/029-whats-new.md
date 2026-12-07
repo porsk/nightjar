@@ -1,6 +1,6 @@
 # 029 What's new after an update
 
-Status: draft
+Status: approved
 Milestone: 0.8
 
 ## Why
@@ -78,14 +78,15 @@ export function missingNotes(notes: ReleaseNote[], appVersion: string): boolean
 - Item text is plain text with one optional `**bold lead**`; the web renders the bold part as `<b>`, no HTML or other
   markdown. Text never changes after it ships.
 - An entry may sit above `appVersion` (notes written before the release); it shows only once the version is bumped.
-- Entries are keyed `x.y.0`; a patch needs no entry and shows nothing (see open question 1).
+- Entries are keyed by version. Minor and major releases must have one; a patch may have one when it ships a change
+  worth mentioning (D-148), otherwise it shows nothing. The past 0.7 patches stay inside the 0.7 entry.
 - `appVersion` lives in its own tiny file so the main web bundle can import it without the notes.
 
 ### Release tooling
 - `release-please-config.json`, package `"."`: `"extra-files": ["packages/shared/src/version.ts"]` (generic updater,
   `x-release-please-version` marker), so the server, the web bundle and the tag always agree.
 - Routine (written into `docs/engineering.md` by the build PR): when release-please opens a minor or major release PR,
-  Claude adds the notes entry to that PR (3 to 5 lines per language, user-facing, drafted from its changelog section)
+  Claude adds the notes entry to that PR (for a patch only when it has a change worth mentioning) (3 to 5 lines per language, user-facing, drafted from its changelog section)
   and sets its date; the owner reads them before merging. The pushed commit starts CI on the release PR (release-please
   PRs alone don't, `docs/engineering.md`).
 
@@ -168,7 +169,7 @@ Data and API
   `invalid_request`; another user's row doesn't change; without a session, 401.
 
 Notes and release
-- **AC-3** Given `releaseNotes`, then versions match `x.y.0`, are unique and newest first; every entry has a
+- **AC-3** Given `releaseNotes`, then versions match `x.y.z`, are unique and newest first; every entry has a
   `YYYY-MM-DD` date, 3 to 5 items, ids unique in the entry (kebab-case), non-empty `hu` and `en` with at most one
   `**bold**` part, and icons from `NoteIcon`; entries 0.8.0, 0.7.0, 0.6.0 and 0.5.0 exist with the text in this spec;
   `missingNotes(releaseNotes, appVersion)` is false, and on a fixture it is true for 0.9.0 and 1.0.0 without entries
@@ -183,7 +184,8 @@ Notes and release
   | 0.7.0 | 0.8.0 | [0.8.0] |
   | 0.5.0 | 0.8.0 | [0.8.0, 0.7.0, 0.6.0], 0.6.0 without `new-user-language` |
   | same, admin | 0.8.0 | admin lines kept |
-  | 0.8.0 | 0.8.1 | [] (patch) |
+  | 0.8.0 | 0.8.1 | [] (patch, no entry) |
+  | 0.8.0 | 0.8.1, with a 0.8.1 entry | [0.8.1] |
   | 0.9.0 | 0.8.0 | [] (downgrade) |
   | 0.7.0 | 0.7.4 | [] |
   | an entry with only admin lines, basic user | | that entry is dropped |
@@ -202,7 +204,7 @@ The sheet
   shows there; once the user is on Ma, it shows. Given a new account (setup wizard, then an admin-made user) going
   through the intro, then neither sees the sheet on `/intro` nor on Ma afterwards.
 - **AC-9** Given the sheet, then Escape closes it and marks it seen like "Rendben"; with the seen call failing (500),
-  it closes and shows again after a restart; given `lastSeenVersion` equal to `appVersion` (or a patch above it), then
+  it closes and shows again after a restart; given `lastSeenVersion` equal to `appVersion` (or a patch above it with no entry), then
   no sheet, no sheet chunk request and no seen call.
 
 Névjegy
@@ -234,6 +236,7 @@ Quality
   dark, then axe reports no violations and the layout checks pass (eight tabs scroll with the fade, the skipped-version
   sheet scrolls inside the viewport at 390, the bar doesn't cover the tab bar); focus returns to where it was after
   the sheet closes.
+- **AC-18** Given the server starts, then its start log line (`listening`) carries `version` equal to `appVersion`, once.
 
 ## Test plan
 
@@ -256,6 +259,7 @@ Quality
 | AC-15 | reconnect calls `checkForUpdate` | | | Chromium only: `context.route` serves `sw.js` + a comment, the events route fails once | skipped on webkit like spec 006 AC-14 |
 | AC-16 | | en screens | | | i18n completeness test |
 | AC-17 | | | | axe + `expectLayout` per screen | side-by-side review page (D-39) against mockup 023 |
+| AC-18 | | | server start test: one log line with `version` | | the existing start log (`listening`) gains `version` |
 
 Also covered: a user whose only unseen entry has admin lines only (basic: no sheet, no call), the UI language switched
 while the sheet is open (text follows), the main-script budget of spec 023 still holds (sheet is a lazy chunk).
@@ -345,8 +349,5 @@ Dates for 0.5 to 0.7 from `CHANGELOG.md`; 0.8's date is set in the release PR. T
 The 0.8 lines follow specs 026 to 028; if their final wording (tab names, switch place) changes, these lines follow.
 
 ## Open questions
-- **O-49 A patch that ships a feature** (0.7.1, 0.7.2 and 0.7.4 did). A: patches never get notes (as the research says).
-   B: a patch may get an optional entry, shown like any other; the test still only requires minor and major.
-   **Recommend B**: no extra code (the logic is version-based already), it only lifts the `x.y.0` rule in AC-3.
-- **O-50 Suggestion, not asked:** log the version once at server start (`nightjar starting`, `version=0.8.0`), so the
-   admin can see it in `docker logs`. A: yes, one log field. B: no. **Recommend A** (one line, helps support).
+None. Answered by the owner (D-148): O-49 B, a patch may get notes when it ships a change worth mentioning (like
+0.7.2 and 0.7.4 did); O-50 A, the version is logged once at start (AC-18).

@@ -1465,7 +1465,7 @@ S.pDel={...spage8('Delete a question: the entries that answered it keep the ques
 S.pLib={...spage8('The built-in questions, read only, grouped by theme (in the UI language)','prompts',promptsTab({items:OWN})),
   over:()=>sheet('lib',`<div class="sh-h"><h2 id="lib">Beépített kérdések</h2><button class="icbtn" aria-label="Bezárás">${ic('x')}</button></div><p style="margin-bottom:14px">30 kérdés. A napi kérdés ezek és a saját kérdéseid közül jön.</p>
   ${[['A mai nap',['Mi lepett meg ma?','Mi volt ma a legjobb öt perc?','Mi ment ma nehezebben, mint gondoltad?','Kivel beszélgettél ma szívesen?']],
-     ['Te magad',['Hogy vagy most, tényleg?','Mi jár a fejedben, amikor épp nem figyelsz oda?','Mire vagy mostanában csendben büszke?']],
+     ['Te magad',['Mi foglalkoztat mostanában a legtöbbet?','Mi esne most igazán jól?','Mire vagy mostanában csendben büszke?']],
      ['Emberek',['Kinek tartozol egy köszönömmel?','Melyik beszélgetés jár még mindig a fejedben?']]]
     .map(([h,l])=>`<section class="libsec"><h3>${h}</h3><ul>${l.map(t=>`<li>${t}</li>`).join('')}</ul></section>`).join('')}
   <p class="hint" style="margin-top:12px">… és még két téma: Visszanézve, Előre.</p>`,{cls:'wide sheet lib'})};

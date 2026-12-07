@@ -1,6 +1,6 @@
 # 027 Look-backs
 
-Status: draft
+Status: approved
 Milestone: 0.8
 
 ## Why
@@ -286,8 +286,4 @@ Also covered: every new key in `hu` and `en` (i18n completeness test), a photo-o
 - Logs: route pattern, status, ids. Never text, excerpts or journal names. Nothing leaves the server.
 
 ## Open questions
-- **O-45 Days the calendar skips.** With exact days, entries from 29 to 31 January never get a 1-month card in a
-  non-leap year (there is no 29 to 31 February to show them on), and 29 February entries come back only every four
-  years. A: exact days, skip (the round 1 call, as specced). B: on the last day of a short month, also show the days
-  it skips (28 February shows 28 to 31 January, and in a non-leap year 29 February of earlier years). **Recommend A**:
-  it is the drawn "exact days", one day per card, and the loss is small.
+None. O-45 answered A (D-148): exact days, days a shorter month lacks are skipped.
