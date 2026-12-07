@@ -47,6 +47,12 @@ import {
   photosResponseSchema,
   type Photo,
 } from '@nightjar/shared/photos'
+import {
+  calendarMonthSchema,
+  calendarYearSchema,
+  type CalendarMonth,
+  type CalendarYear,
+} from '@nightjar/shared/calendar'
 import { lookbacksResponseSchema } from '@nightjar/shared/lookbacks'
 import { searchResponseSchema, type SearchResponse } from '@nightjar/shared/search'
 import {
@@ -247,6 +253,36 @@ export const dayEntriesQuery = (day: string, journal?: string) =>
           `/api/v1/entries?${[`date=${day}`, ...scopeParams({ journal })].join('&')}`,
         ),
       ),
+  })
+
+/** The marks and numbers of one `YYYY-MM` month. Always fetched again when the calendar opens. */
+export const calendarMonthQuery = (month: string, journal?: string) =>
+  queryOptions({
+    queryKey: ['timeline', 'calendar', month, journal ?? null],
+    queryFn: async (): Promise<CalendarMonth> =>
+      parse(
+        calendarMonthSchema,
+        await request(
+          'GET',
+          `/api/v1/calendar?${[`month=${month}`, ...scopeParams({ journal })].join('&')}`,
+        ),
+      ),
+    staleTime: 0,
+  })
+
+/** Entries per month of one year, for the month picker. */
+export const calendarYearQuery = (year: number, journal?: string) =>
+  queryOptions({
+    queryKey: ['timeline', 'year', year, journal ?? null],
+    queryFn: async (): Promise<CalendarYear> =>
+      parse(
+        calendarYearSchema,
+        await request(
+          'GET',
+          `/api/v1/calendar/year?${[`year=${String(year)}`, ...scopeParams({ journal })].join('&')}`,
+        ),
+      ),
+    staleTime: 0,
   })
 
 export const lookbacksQuery = (date: string, journal?: string, enabled = true) =>

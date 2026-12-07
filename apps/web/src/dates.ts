@@ -112,3 +112,33 @@ export const lookbackDate = (day: string, language: string) =>
 /** "2026. 11. 23." for the date fields. */
 export const fieldDay = (day: string, language: string) =>
   format(day, language, { year: 'numeric', month: '2-digit', day: '2-digit' })
+
+export const pad = (value: number) => String(value).padStart(2, '0')
+
+/** The month `amount` months from a `YYYY-MM` month. */
+export function shiftMonth(month: string, amount: number) {
+  const [year = 0, number = 1] = month.split('-').map(Number)
+  const moved = new Date(Date.UTC(year, number - 1 + amount, 1))
+  return `${String(moved.getUTCFullYear())}-${pad(moved.getUTCMonth() + 1)}`
+}
+
+/** The number of days in a `YYYY-MM` month. */
+export const daysIn = (month: string) => {
+  const [year = 0, number = 1] = month.split('-').map(Number)
+  return new Date(Date.UTC(year, number, 0)).getUTCDate()
+}
+
+/** Weekday of the first of the month, counting Monday as 1. */
+export const firstColumn = (month: string) =>
+  ((new Date(`${month}-01T00:00:00Z`).getUTCDay() + 6) % 7) + 1
+
+/** "Monday, November 23" or "november 23., hétfő". */
+export const dayName = (day: string, language: string) =>
+  format(day, language, { weekday: 'long', month: 'long', day: 'numeric' })
+
+/** "jan." or "Jan" for a `YYYY-MM` month. */
+export const shortMonthName = (month: string, language: string) =>
+  format(`${month}-01`, language, { month: 'short' })
+
+/** "September" or "szeptember" for a `YYYY-MM-DD` day. */
+export const monthName = (day: string, language: string) => format(day, language, { month: 'long' })

@@ -13,7 +13,8 @@
     "./search": "./src/search.ts",
     "./stats": "./src/stats.ts",
     "./version": "./src/version.ts",
-    "./release-notes": "./src/release-notes.ts"
+    "./release-notes": "./src/release-notes.ts",
+    "./calendar": "./src/calendar.ts"
   },
   "scripts": {
     "typecheck": "tsc",
