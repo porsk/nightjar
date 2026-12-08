@@ -18,7 +18,7 @@ export function isSingleEmoji(value: string): boolean {
 
 export const journalEmojiSchema = z.string().refine(isSingleEmoji)
 
-export const journalSchema = z.strictObject({
+export const journalSchema = z.object({
   id: z.string(),
   name: z.string(),
   emoji: z.string().nullable(),
@@ -30,7 +30,7 @@ export const journalSchema = z.strictObject({
 })
 export type Journal = z.infer<typeof journalSchema>
 
-export const journalsResponseSchema = z.strictObject({
+export const journalsResponseSchema = z.object({
   journals: z.array(journalSchema),
   total: z.number().int().nonnegative(),
 })

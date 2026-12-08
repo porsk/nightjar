@@ -10,7 +10,7 @@ import {
 const valid = { name: 'Bence', username: ' Bence.K ', isAdmin: false, password: 'starting pass' }
 
 describe('012-users-roles: shared schemas', () => {
-  it('AC-4: the admin view of a user is strict, with no room for anything else', () => {
+  it('AC-4: the admin view of a user needs every field, and ignores any other', () => {
     const user = {
       id: '1',
       name: 'A',
@@ -20,7 +20,8 @@ describe('012-users-roles: shared schemas', () => {
       lastSignInAt: null,
     }
     expect(adminUserSchema.safeParse(user).success).toBe(true)
-    expect(adminUserSchema.safeParse({ ...user, email: 'a@b.c' }).success).toBe(false)
+    expect(adminUserSchema.safeParse({ ...user, email: 'a@b.c' }).success).toBe(true)
+    expect(adminUserSchema.safeParse({ ...user, lastSignInAt: undefined }).success).toBe(false)
   })
 
   it('AC-7: a new user needs a clean name, username and password, and the username is folded', () => {

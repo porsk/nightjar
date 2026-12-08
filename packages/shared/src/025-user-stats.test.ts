@@ -28,7 +28,7 @@ describe('025-user-stats: word counting and stats shapes', () => {
     ]).toEqual([0, 0, 4, 6, 4, 2])
   })
 
-  it('AC-5: the stats shapes are strict and the own stats add photos and favourites', () => {
+  it('AC-5: the stats shapes ignore extra fields and the own stats add photos and favourites', () => {
     const stats = {
       memberSince: 'x',
       lastSignInAt: null,
@@ -42,7 +42,7 @@ describe('025-user-stats: word counting and stats shapes', () => {
       wordsSpoken: 4,
     }
     expect(userStatsSchema.safeParse(stats).success).toBe(true)
-    expect(userStatsSchema.safeParse({ ...stats, photos: 1 }).success).toBe(false)
+    expect(userStatsSchema.safeParse({ ...stats, photos: 1 }).success).toBe(true)
     expect(ownStatsSchema.safeParse({ ...stats, photos: 1, favourites: 2 }).success).toBe(true)
     expect(ownStatsSchema.safeParse(stats).success).toBe(false)
   })
