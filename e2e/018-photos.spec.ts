@@ -239,3 +239,59 @@ test.describe('018-photos: photos in entries', () => {
     await expect(page.getByText('Without a photo')).toBeVisible()
   })
 })
+
+const cardWidths = { 390: { width: 390, height: 844 }, 1280: { width: 1280, height: 800 } } as const
+const cardLanguages = [
+  { locale: 'en-US', language: 'en', mood: 'Great', photo: '3 photos' },
+  { locale: 'hu-HU', language: 'hu', mood: 'Nagyszerű', photo: '3 fotó' },
+] as const
+
+for (const width of [390, 1280] as const) {
+  for (const { locale, language, mood, photo } of cardLanguages) {
+    test.describe(`018-photos: card top line (${String(width)}, ${language})`, () => {
+      test.use({ locale, viewport: cardWidths[width] })
+
+      test(`AC-30: the top line spans the card and the photo sits under it (${String(width)}, ${language})`, async ({
+        page,
+      }, testInfo) => {
+        await page.request.patch('/api/v1/me/settings', { data: { uiLanguage: language } })
+        const { entryId } = await seedEntry({
+          bodyMd: 'A long day with a recording, a mood, a star and a picture',
+          entryDate: today(),
+          recordingNames: ['card-line'],
+          mood: 5,
+          isFavourite: true,
+        })
+        await seedPhotos(entryId, 3)
+        await page.goto('/timeline')
+        const card = page
+          .locator('.card, .row')
+          .filter({ has: page.getByRole('img', { name: photo }) })
+        await expect(card.getByText(mood)).toBeVisible()
+        await expect(card.locator('.cthumb img')).toHaveJSProperty('complete', true)
+
+        const box = async (selector: string) => {
+          const found = await card.locator(selector).first().boundingBox()
+          if (!found) throw new Error(`${selector} is not visible`)
+          return found
+        }
+        const cardBox = await card.boundingBox()
+        if (!cardBox) throw new Error('the card is not visible')
+        const icon = await box('.meta svg')
+        const mm = await box('.mm')
+        const star = await box('.fav')
+        const thumb = await box('.cthumb')
+        const meta = await box('.meta')
+
+        expect(Math.abs(mm.y + mm.height / 2 - (icon.y + icon.height / 2))).toBeLessThan(8)
+        expect(Math.abs(star.y + star.height / 2 - (icon.y + icon.height / 2))).toBeLessThan(8)
+        expect(cardBox.x + cardBox.width - (star.x + star.width)).toBeLessThan(24)
+        expect(thumb.y).toBeGreaterThanOrEqual(meta.y + meta.height - 1)
+        expect(thumb.x + thumb.width).toBeGreaterThan(star.x)
+        await card.screenshot({
+          path: testInfo.outputPath(`card-${String(width)}-${language}.png`),
+        })
+      })
+    })
+  }
+}
