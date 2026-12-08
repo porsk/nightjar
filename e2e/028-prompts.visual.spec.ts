@@ -109,6 +109,25 @@ test.describe('028-prompts: the screens are accessible and fit the screen', () =
           expect(sizes.scroll).toBeGreaterThan(sizes.client)
         }
         await checkScreen(page, testInfo, 'settings empty', tag)
+        const sourceGroup = page.getByRole('radiogroup', {
+          name: text('Honnan jöjjenek a kérdések?', 'Where do questions come from?'),
+        })
+        await expect(sourceGroup.getByRole('radio')).toHaveCount(2)
+        const rows = await sourceGroup.locator('label').evaluateAll((labels) =>
+          labels.map((label) => {
+            const box = label.getBoundingClientRect()
+            const range = document.createRange()
+            const textNode = [...label.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)
+            if (!textNode) throw new Error('no label text')
+            range.selectNodeContents(textNode)
+            const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)))
+            return { height: box.height, lines: lines.size }
+          }),
+        )
+        for (const row of rows) {
+          expect(row.height).toBeGreaterThanOrEqual(44)
+          expect(row.lines).toBe(1)
+        }
 
         let release: () => void = () => undefined
         const held = new Promise<void>((resolve) => {

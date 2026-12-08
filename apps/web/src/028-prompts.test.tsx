@@ -452,6 +452,8 @@ describe('028-prompts: Settings > Kérdések', () => {
     renderApp('/settings/prompts')
     expect(await screen.findByRole('switch', { name: 'Napi kérdés a Ma oldalon' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'Beépített és saját' })).toBeChecked()
+    const group = screen.getByRole('radiogroup', { name: 'Honnan jöjjenek a kérdések?' })
+    expect(within(group).getAllByRole('radio')).toHaveLength(2)
     expect(
       screen.getByText('A beépített kérdések a felület nyelvén jönnek: 30 magyar és 30 angol.'),
     ).toBeInTheDocument()
@@ -503,6 +505,21 @@ describe('028-prompts: Settings > Kérdések', () => {
     expect(calls.find((call) => call.key === 'PATCH /api/v1/me/settings')?.body).toEqual({
       promptSource: 'all',
     })
+  })
+
+  it('AC-21: the arrow keys switch the source and save it', async () => {
+    const calls = stubApi({
+      ...settingsRoutes(),
+      'PATCH /api/v1/me/settings': () => json({ ...dora, promptSource: 'own' }),
+    })
+    renderApp('/settings/prompts')
+    const first = await screen.findByRole('radio', { name: 'Beépített és saját' })
+    first.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(calls.find((call) => call.key === 'PATCH /api/v1/me/settings')?.body).toEqual({
+      promptSource: 'own',
+    })
+    expect(screen.getByRole('radio', { name: 'Csak a saját' })).toHaveFocus()
   })
 
   it('AC-22: the counter follows the typing, the field takes 200 characters and Mentés adds the row', async () => {

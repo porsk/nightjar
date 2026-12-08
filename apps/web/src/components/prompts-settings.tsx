@@ -10,7 +10,6 @@ import { BusyButton } from './busy-button.tsx'
 import { Dialog } from './dialog.tsx'
 import { Icon } from './icon.tsx'
 import { Skeleton } from './loading.tsx'
-import { Segmented } from './segmented.tsx'
 import { RowsSkeleton } from './skeletons.tsx'
 import { useErrorText } from './use-error-text.ts'
 
@@ -374,15 +373,24 @@ export function PromptsSettings({ me }: { me: Me }) {
           <div className="fl" id="prompt-source-label">
             {t('prompts.source')}
           </div>
-          <Segmented
-            name="promptSource"
-            labelledBy="prompt-source-label"
-            options={sources}
-            value={me.promptSource}
-            onChange={(promptSource) => {
-              save.mutate({ promptSource })
-            }}
-          />
+          <div className="rrows" role="radiogroup" aria-labelledby="prompt-source-label">
+            {sources.map((source) => (
+              <label key={source.value}>
+                <input
+                  className="visually-hidden"
+                  type="radio"
+                  name="promptSource"
+                  value={source.value}
+                  checked={me.promptSource === source.value}
+                  onChange={() => {
+                    save.mutate({ promptSource: source.value })
+                  }}
+                />
+                <span className="mark" aria-hidden="true" />
+                {source.label}
+              </label>
+            ))}
+          </div>
           <p className="hint">{t(hintEmpty ? 'prompts.sourceHintEmpty' : 'prompts.sourceHint')}</p>
           <button
             type="button"

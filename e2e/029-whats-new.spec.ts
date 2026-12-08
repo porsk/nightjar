@@ -15,7 +15,13 @@ import {
   uniqueIp,
   uniqueUsername,
 } from './support/server.ts'
-import { arrangeNewVersion, justBelowNewest, newest } from './support/whats-new.ts'
+import {
+  adminTagGeometry,
+  arrangeNewVersion,
+  beforeAll,
+  justBelowNewest,
+  newest,
+} from './support/whats-new.ts'
 
 test.use({ timezoneId: 'Europe/Budapest', serviceWorkers: 'block' })
 
@@ -62,6 +68,35 @@ test.describe('029-whats-new: the sheet', () => {
     await expect(otherPage.getByRole('heading', { name: greetingHu })).toBeVisible()
     await expect(sheet(otherPage)).toHaveCount(0)
     await other.close()
+  })
+
+  test('AC-6: the popup is centered, at most 70% of a phone screen tall, one line per note, and the admin tag lines up', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await createAccount('hu')
+    await setLastSeenVersion(beforeAll)
+    await signInAs(page)
+    const dialog = sheet(page)
+    await expect(dialog).toBeVisible()
+    const box = await dialog.boundingBox()
+    expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - 195)).toBeLessThanOrEqual(2)
+    expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) / 2 - 422)).toBeLessThanOrEqual(2)
+    expect(box?.height ?? 0).toBeLessThanOrEqual(844 * 0.7 + 1)
+    const notes = await dialog.locator('.wtx').evaluateAll((elements) =>
+      elements.map((element) => ({
+        height: element.getBoundingClientRect().height,
+        line: Number.parseFloat(getComputedStyle(element).lineHeight),
+      })),
+    )
+    expect(notes.length).toBeGreaterThan(0)
+    for (const note of notes) expect(note.height).toBeLessThanOrEqual(note.line + 1)
+    const tag = await adminTagGeometry(page)
+    expect(Math.abs(tag.tagLeft - tag.textLeft)).toBeLessThanOrEqual(1)
+    expect(tag.tagTop - tag.textBottom).toBeGreaterThanOrEqual(4)
+    await expect(dialog.getByRole('button', { name: 'Rendben' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
   })
 
   test('AC-8: an account an admin made goes through the intro and sees no sheet', async ({
