@@ -7,7 +7,10 @@
 }
 
 .card:has(.cthumb) > .meta,
-.row:has(.cthumb) > .meta,
+.row:has(.cthumb) > .meta {
+  grid-column: 1 / -1;
+}
+
 .card:has(.cthumb) > .ex,
 .row:has(.cthumb) > .ex {
   grid-column: 1;
@@ -15,7 +18,7 @@
 
 .cthumb {
   grid-column: 2;
-  grid-row: 1 / span 2;
+  grid-row: 2;
   align-self: center;
   position: relative;
   width: 56px;
@@ -40,11 +43,6 @@
   background: var(--text);
   color: var(--bg);
   font: 700 12px var(--sans);
-}
-
-.card:has(.cthumb) .fav,
-.row:has(.cthumb) .fav {
-  right: 84px;
 }
 
 @media (min-width: 900px) {

@@ -213,7 +213,7 @@ The vendor cleanup of spec 010 doesn't apply: photos never leave the server.
 - **Cards** (`cA`; Ma, Idővonal, desktop rows) and **search results** (`search`): when `photoCount > 0`, one square
   thumbnail at the right of the card (56 px phone, 64 px desktop), an `<img>` with `loading="lazy"`,
   `decoding="async"` and fixed width and height, wrapped in `role="img"` named "{{count}} fotó"; for more than one
-  photo, "+{{n}}" over it (hidden from screen readers). The text wraps beside it. A photo-only entry without
+  photo, "+{{n}}" over it (hidden from screen readers). The text wraps beside it. The thumbnail sits under the top line, next to the text; the top line (time, length, mood, star) spans the whole card (D-151). A photo-only entry without
   recordings shows "{{count}} fotó, szöveg nélkül" in the muted style instead of "Hangfelvétel, szöveg nélkül".
 - **Filter** (`fsheet`, `factive`, `fempty`, `fsheeten`): "Csak fotóval" with the photo icon is the third switch,
   under "Csak hangfelvétellel". `useFilters()` reads and writes `photo=1`. The chip is "Fotóval" with the photo
