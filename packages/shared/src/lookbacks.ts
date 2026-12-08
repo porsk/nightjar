@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { entryDateSchema, timelineItemSchema } from './index.ts'
 
-export const lookbackSchema = z.strictObject({
+export const lookbackSchema = z.object({
   unit: z.enum(['month', 'year']),
   count: z.number().int().min(1),
   date: entryDateSchema,
@@ -12,7 +12,7 @@ export const lookbackSchema = z.strictObject({
 })
 export type Lookback = z.infer<typeof lookbackSchema>
 
-export const lookbacksResponseSchema = z.strictObject({ lookbacks: z.array(lookbackSchema) })
+export const lookbacksResponseSchema = z.object({ lookbacks: z.array(lookbackSchema) })
 
 export const lookbacksQuerySchema = z.strictObject({
   date: entryDateSchema,

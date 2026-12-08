@@ -103,6 +103,17 @@ test('AC-19: a part that fails once is sent again by itself and the others are n
   await expect(page.locator('main').getByRole('status')).toContainText(
     'Connection lost. Trying again… (attempt 1)',
   )
+  const turning = await page
+    .locator('main')
+    .getByRole('status')
+    .evaluate((line) => {
+      const style = (element: Element) => getComputedStyle(element)
+      return {
+        line: [style(line).animationName, style(line).transform],
+        icon: style(line.getElementsByTagName('svg')[0] ?? line).animationName,
+      }
+    })
+  expect(turning).toEqual({ line: ['none', 'none'], icon: 'rot' })
   await expect(page.getByTestId('recording-card')).toBeVisible({ timeout: 60_000 })
   const puts = seen.filter((request) => request.method === 'PUT')
   const count = (n: number) =>

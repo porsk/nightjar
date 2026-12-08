@@ -238,6 +238,7 @@ Quality
   sheet scrolls inside the viewport at 390, the bar doesn't cover the tab bar); focus returns to where it was after
   the sheet closes.
 - **AC-18** Given the server starts, then its start log line (`listening`) carries `version` equal to `appVersion`, once.
+- **AC-19** Given an app built before a server update, when an answer has fields the app doesn't know, then the app shows the data as usual (unknown fields are ignored); request bodies with unknown fields are still refused with 400.
 
 ## Test plan
 
@@ -261,6 +262,7 @@ Quality
 | AC-16 | | en screens | | | i18n completeness test |
 | AC-17 | | | | axe + `expectLayout` per screen | side-by-side review page (D-39) against mockup 023 |
 | AC-18 | | | server start test: one log line with `version` | | the existing start log (`listening`) gains `version` |
+| AC-19 | every answer schema the web parses: extra top-level and nested fields pass, a missing field fails, none is strict | | request body with an unknown field answers 400 | | the schemas are listed from what `apps/web/src` parses |
 
 Also covered: a user whose only unseen entry has admin lines only (basic: no sheet, no call), the UI language switched
 while the sheet is open (text follows), the main-script budget of spec 023 still holds (sheet is a lazy chunk).

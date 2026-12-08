@@ -9,7 +9,7 @@ import {
   type UpdateUser,
 } from '@nightjar/shared'
 import { BusyButton } from './busy-button.tsx'
-import { Skeleton } from './loading.tsx'
+import { Skeleton, useDelayed } from './loading.tsx'
 import { RowsSkeleton } from './skeletons.tsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type SubmitEvent } from 'react'
@@ -19,6 +19,7 @@ import { ApiError, createUser, deleteUser, meQuery, updateUser, usersQuery } fro
 import { formatWhen } from '../stats/format.ts'
 import { useMediaQuery } from '../use-media-query.ts'
 import { Dialog } from './dialog.tsx'
+import { ErrorNotice } from './error-notice.tsx'
 import { Icon } from './icon.tsx'
 import { Segmented } from './segmented.tsx'
 import { TextField } from './text-field.tsx'
@@ -555,6 +556,8 @@ export function UsersSettings({ me }: { me: Me }) {
   const wide = useMediaQuery('(min-width: 900px)')
   const usersResult = useQuery(usersQuery)
   const users = usersResult.data
+  const late = useDelayed(usersResult.isPending, undefined, true)
+  const showBox = users !== undefined || late
   const [dialog, setDialog] = useState<DialogState>(null)
   const close = () => {
     setDialog(null)
@@ -579,7 +582,8 @@ export function UsersSettings({ me }: { me: Me }) {
           {t('users.new')}
         </button>
       </div>
-      <div className="ulist">
+      {usersResult.isError ? <ErrorNotice /> : null}
+      <div className="ulist" hidden={!showBox}>
         {wide ? (
           <div className="uth" aria-hidden="true">
             <span />

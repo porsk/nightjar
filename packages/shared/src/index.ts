@@ -124,7 +124,7 @@ export const changePasswordSchema = z.strictObject({
 })
 export type ChangePassword = z.infer<typeof changePasswordSchema>
 
-export const adminUserSchema = z.strictObject({
+export const adminUserSchema = z.object({
   id: z.string(),
   name: z.string(),
   username: z.string(),

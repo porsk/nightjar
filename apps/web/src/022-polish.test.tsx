@@ -271,6 +271,36 @@ describe('022-polish: greeting, brand row and loading', () => {
         view.unmount()
       }
     })
+
+    it('AC-11: the users list shows no empty box while it waits, then skeleton rows, and an error shows no box', async () => {
+      stubApi({
+        ...signedIn,
+        'GET /api/v1/admin/users': after(1000, () => json({ users: [] })),
+      })
+      const view = renderApp('/settings/users')
+      await vi.dynamicImportSettled()
+      for (let wait = 0; wait < 40 && !document.querySelector('.uhead'); wait += 1) await tick(10)
+      expect(document.querySelector('.uhead')).not.toBeNull()
+      let boxSeenEmpty = false
+      let rowsSeenAt = -1
+      for (let at = 0; at < 600; at += 20) {
+        await tick(20)
+        const box = document.querySelector('.ulist:not([hidden])')
+        if (box && box.querySelectorAll('.skrow, .urow').length === 0) boxSeenEmpty = true
+        if (box && rowsSeenAt < 0) rowsSeenAt = at
+      }
+      expect(boxSeenEmpty).toBe(false)
+      expect(rowsSeenAt).toBeGreaterThan(0)
+      expect(document.querySelectorAll('.ulist .skrow')).toHaveLength(3)
+      view.unmount()
+
+      stubApi({ ...signedIn, 'GET /api/v1/admin/users': () => apiError(500, 'internal') })
+      renderApp('/settings/users')
+      await settle()
+      await tick(400)
+      expect(screen.getByRole('alert')).toBeInTheDocument()
+      expect(document.querySelector('.ulist:not([hidden])')).toBeNull()
+    })
   })
 
   describe('search', () => {
