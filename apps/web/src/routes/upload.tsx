@@ -353,7 +353,7 @@ export function UploadPage() {
             >
               <i style={{ width: '100%' }} />
             </div>
-            <p className="upstate spin" role="status">
+            <p className="upstate turning" role="status">
               <Icon name="retry" />
               {t('upload.finishing')}
             </p>
@@ -470,13 +470,13 @@ export function UploadPage() {
                 </div>
               ) : null}
               {phase === 'uploading' && attempt > 0 ? (
-                <p className="upstate spin" role="status">
+                <p className="upstate turning" role="status">
                   <Icon name="retry" />
                   {t('upload.retrying', { attempt })}
                 </p>
               ) : null}
               {phase === 'finishing' ? (
-                <p className="upstate spin" role="status">
+                <p className="upstate turning" role="status">
                   <Icon name="retry" />
                   {t('upload.finishing')}
                 </p>

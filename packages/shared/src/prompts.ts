@@ -139,20 +139,20 @@ export const promptLibrary: Record<Language, LibraryTheme[]> = {
   ],
 }
 
-export const ownPromptSchema = z.strictObject({
+export const ownPromptSchema = z.object({
   id: z.string(),
   text: z.string(),
   createdAt: z.string(),
 })
 export type OwnPrompt = z.infer<typeof ownPromptSchema>
 
-export const ownPromptsResponseSchema = z.strictObject({ prompts: z.array(ownPromptSchema) })
+export const ownPromptsResponseSchema = z.object({ prompts: z.array(ownPromptSchema) })
 export type OwnPromptsResponse = z.infer<typeof ownPromptsResponseSchema>
 
 export const savePromptSchema = z.strictObject({ text: promptTextSchema })
 export type SavePrompt = z.infer<typeof savePromptSchema>
 
-export const dailyPromptSchema = z.strictObject({ text: z.string().nullable() })
+export const dailyPromptSchema = z.object({ text: z.string().nullable() })
 export type DailyPrompt = z.infer<typeof dailyPromptSchema>
 
 export const promptDaySchema = z.strictObject({ date: entryDateSchema })
