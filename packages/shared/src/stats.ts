@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const userStatsSchema = z.strictObject({
+export const userStatsSchema = z.object({
   memberSince: z.string(),
   lastSignInAt: z.string().nullable(),
   journals: z.number().int(),

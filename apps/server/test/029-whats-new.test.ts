@@ -205,6 +205,14 @@ describe('029-whats-new: the seen version against a real Postgres', () => {
     expect(await versionOf(alice.id)).toBe('0.7.0')
   })
 
+  it('AC-19: a request body with an unknown field is still refused with 400', async () => {
+    const app = await launch(runningVersion)
+    const alice = await createUserWithSession(database, app.auth, { username: 'alice' })
+    const response = await seen(app, alice.cookie, { version: '0.8.0', extra: true })
+    expect(response.statusCode).toBe(400)
+    expect(response.json()).toMatchObject({ error: { code: 'invalid_request' } })
+  })
+
   it('AC-2: without a session it answers 401', async () => {
     const app = await launch(runningVersion)
     const response = await app.request('POST', '/api/v1/me/whats-new/seen', {
