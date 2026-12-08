@@ -1043,7 +1043,7 @@ textarea.edit:focus-visible {
   height: 18px;
 }
 
-.upstate.spin svg {
+.upstate.turning svg {
   animation: rot 1.4s linear infinite;
 }
 
@@ -1129,7 +1129,7 @@ textarea.edit:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .upstate.spin svg {
+  .upstate.turning svg {
     animation: none;
   }
 }

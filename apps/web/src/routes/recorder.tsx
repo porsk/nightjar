@@ -345,7 +345,7 @@ export function RecorderPage() {
         </p>
       ) : null}
       {phase === 'saving' && attempt > 0 ? (
-        <p className="upstate spin" role="status">
+        <p className="upstate turning" role="status">
           <Icon name="retry" />
           {t('upload.retrying', { attempt })}
         </p>
