@@ -268,6 +268,7 @@ marker (`extra-files` in `release-please-config.json`).
 ## Git workflow
 
 - `main` is always releasable and protected. Short-lived branches, PRs, squash merge.
+- Every bug the owner reports gets a GitHub issue (label `bug`). The fix PR ends with "Fixes #n", so merging closes it.
 - Conventional commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), checked in CI. They feed the changelog.
 - DCO sign-off on commits (`git commit -s`), checked by the DCO GitHub app.
 
