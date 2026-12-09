@@ -4924,3 +4924,183 @@ svg.fc.tint .mo {
   color: var(--accent-text);
   margin-bottom: 6px;
 }
+
+/* admin demo tab */
+.tile b .of {
+  font: 500 16px var(--sans);
+  color: var(--muted);
+}
+
+.tile .progress {
+  height: 8px;
+  margin-top: 10px;
+}
+
+.lgd {
+  display: flex;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.lgd i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--accent);
+  margin-right: 6px;
+}
+
+.lgd i.w {
+  background: color-mix(in srgb, var(--accent) 38%, var(--surface2));
+}
+
+.lgd b {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.chart {
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  border-radius: 22px;
+  padding: 14px 16px 12px;
+}
+
+.chart h3 {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.chart .cs {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.bars90 {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 150px;
+  margin-top: 26px;
+}
+
+.bars90 i {
+  flex: 1;
+  min-width: 0;
+  background: var(--accent);
+  border-radius: 2px 2px 0 0;
+}
+
+.bars90 i.full {
+  background: var(--danger);
+}
+
+.bars90 .capl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1.5px dashed var(--field);
+  pointer-events: none;
+}
+
+.bars90 .capl span {
+  position: absolute;
+  right: 0;
+  top: -20px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface);
+  padding: 0 4px;
+}
+
+.chart .axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.glist {
+  padding: 0 16px;
+}
+
+.gl-h,
+.gl-r {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) 64px 120px 110px 84px 76px 60px 56px;
+  gap: 12px;
+  align-items: center;
+}
+
+.gl-h {
+  padding: 12px 12px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.gl-h .r,
+.gl-r .r {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gl-r {
+  padding: 14px 12px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  font-size: 15px;
+}
+
+.gl-r .nm {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.gl-r .mu {
+  color: var(--muted);
+}
+
+.gl-m {
+  padding: 14px 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.gl-m:first-child {
+  border-top: 0;
+}
+
+.gl-m .l1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.gl-m .l2,
+.gl-m .l3 {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.backrow {
+  margin: -6px 0 4px;
+}
+
+@media (min-width: 900px) {
+  .bars90 {
+    height: 190px;
+    gap: 2px;
+  }
+
+  .glist {
+    padding: 0 18px;
+  }
+}

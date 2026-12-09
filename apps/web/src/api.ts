@@ -1,6 +1,8 @@
 import {
   adminUserSchema,
   adminUsersResponseSchema,
+  demoAdminSchema,
+  demoGuestListSchema,
   demoStatusSchema,
   entryResponseSchema,
   errorResponseSchema,
@@ -517,6 +519,19 @@ export const usersQuery = queryOptions({
   queryKey: ['admin', 'users'],
   queryFn: async (): Promise<AdminUser[]> =>
     parse(adminUsersResponseSchema, await request('GET', '/api/v1/admin/users')).users,
+})
+
+export const demoAdminQuery = queryOptions({
+  queryKey: ['admin', 'demo'],
+  queryFn: async () => parse(demoAdminSchema, await request('GET', '/api/v1/admin/demo')),
+  staleTime: 0,
+})
+
+export const demoGuestsQuery = queryOptions({
+  queryKey: ['admin', 'demo', 'guests'],
+  queryFn: async () =>
+    parse(demoGuestListSchema, await request('GET', '/api/v1/admin/demo/guests')),
+  staleTime: 0,
 })
 
 export const ownStatsQuery = queryOptions({
