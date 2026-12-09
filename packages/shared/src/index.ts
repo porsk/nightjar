@@ -75,6 +75,29 @@ export const setupStatusSchema = z.object({
 })
 export type SetupStatus = z.infer<typeof setupStatusSchema>
 
+export const demoGuestRequestSchema = z.strictObject({
+  language: languageSchema,
+  timeZone: timeZoneSchema,
+  token: z.string().min(1),
+})
+export type DemoGuestRequest = z.infer<typeof demoGuestRequestSchema>
+
+export const demoLimitSchema = z.object({ used: z.number(), max: z.number() })
+
+export const demoStatusSchema = z.object({
+  expiresAt: z.string(),
+  limits: z.object({
+    maxRecordingMs: z.number(),
+    maxUploadBytes: z.number(),
+    entries: demoLimitSchema,
+    recordings: demoLimitSchema,
+    photos: demoLimitSchema,
+  }),
+  /** True while today's transcription budget cannot fit a recording of the longest allowed length. */
+  transcriptionPaused: z.boolean(),
+})
+export type DemoStatus = z.infer<typeof demoStatusSchema>
+
 export const promptMaxLength = 200
 
 /** A question as written, at most `promptMaxLength` characters. */

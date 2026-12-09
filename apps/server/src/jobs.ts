@@ -11,6 +11,8 @@ export const audioBackfillQueue = 'audio-backfill'
 
 export const wordCountBackfillQueue = 'word-count-backfill'
 
+export const demoCleanupQueue = 'demo-cleanup'
+
 export interface UploadExpireJobData {
   userId: string
   uploadId: string
@@ -89,6 +91,11 @@ export function createJobs(databaseUrl: string, logger: Logger, options: JobsOpt
         retryLimit: 0,
         expireInSeconds: 6 * 60 * 60,
       })
+      await boss.createQueue(demoCleanupQueue, {
+        policy: 'short',
+        retryLimit: 0,
+        expireInSeconds: 15 * 60,
+      })
     },
 
     stop: () => boss.stop({ graceful: true, timeout: 10_000 }),
@@ -114,6 +121,17 @@ export function createJobs(databaseUrl: string, logger: Logger, options: JobsOpt
     /** Queued at every start. Two of them never run at once. */
     enqueueWordCountBackfill: async () => {
       await boss.send(wordCountBackfillQueue, {}, { singletonKey: wordCountBackfillQueue })
+    },
+
+    /** Runs the demo cleanup at `startAfter`. The queue holds at most one waiting run. */
+    enqueueDemoCleanup: async (startAfter: Date) => {
+      await boss.send(demoCleanupQueue, {}, { startAfter, singletonKey: demoCleanupQueue })
+    },
+
+    /** At start: drops a run that was waiting from before the restart, so the cleanup runs right away. */
+    startDemoCleanup: async () => {
+      await boss.deleteQueuedJobs(demoCleanupQueue)
+      await boss.send(demoCleanupQueue, {}, { singletonKey: demoCleanupQueue })
     },
 
     /** Deletes an unfinished upload at `startAfter`. The delayed job lives in Postgres, so it survives restarts. */

@@ -37,6 +37,22 @@ export function createMetrics() {
     labelNames: ['source', 'result'],
     registers: [registry],
   })
+  const demoGuestsCreated = new Counter({
+    name: 'nightjar_demo_guests_created_total',
+    help: 'Demo guests created',
+    registers: [registry],
+  })
+  const demoBlocked = new Counter({
+    name: 'nightjar_demo_blocked_total',
+    help: 'Demo guest attempts that were turned away, by reason',
+    labelNames: ['reason'],
+    registers: [registry],
+  })
+  const demoTranscribedSeconds = new Counter({
+    name: 'nightjar_demo_transcribed_seconds_total',
+    help: 'Seconds of guest audio sent to transcription',
+    registers: [registry],
+  })
   const queueDepthSource = { read: () => Promise.resolve<Record<string, number>>({}) }
   new Gauge({
     name: 'nightjar_queue_depth',
@@ -56,6 +72,9 @@ export function createMetrics() {
     transcriptionRtf,
     photoProcessing,
     audioRemux,
+    demoGuestsCreated,
+    demoBlocked,
+    demoTranscribedSeconds,
     /** The worker tells the gauge where to read queue lengths from. */
     setQueueDepthSource: (read: () => Promise<Record<string, number>>) => {
       queueDepthSource.read = read

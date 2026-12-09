@@ -83,3 +83,17 @@ describe('002-text-entries: storage', () => {
     expect(await storage.freeBytes()).toBeGreaterThan(0)
   })
 })
+
+describe('030-demo: storage', () => {
+  it('copies a file from outside the data folder to a key and keeps the original', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'nightjar-storage-'))
+    const source = join(await mkdtemp(join(tmpdir(), 'nightjar-source-')), 'clip.wav')
+    await writeFile(source, 'sample')
+    const storage = createStorage(dir)
+
+    await storage.copyIn(source, 'media/u1/recordings/r1.wav')
+
+    expect(await storage.size('media/u1/recordings/r1.wav')).toBe(6)
+    expect(existsSync(source)).toBe(true)
+  })
+})

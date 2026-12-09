@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs'
-import { mkdir, readdir, rename, rm, stat, statfs } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, rename, rm, stat, statfs } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
@@ -74,6 +74,13 @@ export function createStorage(dataDir: string) {
       const target = locate(key)
       await mkdir(dirname(target), { recursive: true })
       await rename(tempPath, target)
+    },
+
+    /** Copies a file from anywhere on disk to its key and leaves the original alone. */
+    copyIn: async (sourcePath: string, key: string) => {
+      const target = locate(key)
+      await mkdir(dirname(target), { recursive: true })
+      await copyFile(sourcePath, target)
     },
 
     size: async (key: string) => {

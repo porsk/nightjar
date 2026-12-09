@@ -4,7 +4,7 @@ import type { Database } from '../../database.ts'
 import { users } from '../../db/schema.ts'
 import type { Logger } from '../../logger.ts'
 import type { Storage } from '../../storage.ts'
-import { userMediaKey } from './routes.ts'
+import { userMediaKey } from './delete-user.ts'
 
 const idSchema = z.uuid()
 

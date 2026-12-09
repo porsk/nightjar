@@ -97,7 +97,7 @@ const signInBodySchema = z.object({ username: usernameSchema, password: z.string
 
 const authErrorSchema = z.object({ code: z.string(), message: z.string() })
 
-function setCookies(reply: FastifyReply, cookies: string[], secure: boolean) {
+export function setCookies(reply: FastifyReply, cookies: string[], secure: boolean) {
   if (cookies.length === 0) return
   reply.header('set-cookie', secure ? cookies.map((cookie) => `${cookie}; Secure`) : cookies)
 }
@@ -126,6 +126,7 @@ export function registerAuthRoutes(
     events,
     now,
     appVersion,
+    turnstileSiteKey,
   }: {
     database: Database
     getAuth: () => Auth
@@ -133,6 +134,8 @@ export function registerAuthRoutes(
     events: Pick<Events, 'publishToUser'>
     now: () => Date
     appVersion: string
+    /** Set on a demo instance. */
+    turnstileSiteKey?: string | undefined
   },
 ) {
   const { db } = database
@@ -170,7 +173,10 @@ export function registerAuthRoutes(
   })
 
   app.get(`${apiPrefix}/setup`, publicRoute, async () =>
-    setupStatusSchema.parse({ needed: !(await accountExists()) }),
+    setupStatusSchema.parse({
+      needed: !(await accountExists()),
+      demo: turnstileSiteKey === undefined ? null : { turnstileSiteKey },
+    }),
   )
 
   app.post(`${apiPrefix}/setup`, strictRoute, async (request, reply) => {
@@ -280,6 +286,7 @@ export function registerAuthRoutes(
   app.post(`${apiPrefix}/me/password`, passwordRoute, async (request, reply) => {
     const me = request.me
     if (!me) throw new AppError(401, 'unauthorized')
+    if (me.guestExpiresAt) throw new AppError(403, 'demo_guest')
     const parsed = changePasswordSchema.safeParse(request.body)
     if (!parsed.success) throw new AppError(400, 'invalid_request')
     const response = await getAuth().api.changePassword({
