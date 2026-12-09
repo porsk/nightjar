@@ -248,7 +248,7 @@ function guestFields(guest: DemoGuestRow, language: Language, t: TFunction) {
     Math.ceil((new Date(guest.expiresAt).getTime() - Date.now()) / minuteMs),
   )
   return {
-    name: t('demo.admin.guestCode', { code: guest.code }),
+    name: guest.code,
     language: guest.language.toUpperCase(),
     created:
       created < 60

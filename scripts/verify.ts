@@ -8,6 +8,7 @@ const steps = [
   ['api', 'pnpm test:api'],
   ['acs', 'pnpm check:acs'],
   ['e2e', 'pnpm test:e2e'],
+  ['e2e demo', 'pnpm test:e2e:demo'],
 ] as const
 
 const results = steps.map(([name, command]) => {

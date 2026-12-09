@@ -37,7 +37,7 @@ const demoData = {
 
 const guestRows = () => [
   {
-    code: '7f3a',
+    code: 'guest-7f3a',
     language: 'hu',
     createdAt: new Date(Date.now() - 12 * 60_000).toISOString(),
     expiresAt: new Date(Date.now() + 23 * 3_600_000).toISOString(),
@@ -47,7 +47,7 @@ const guestRows = () => [
     photos: 0,
   },
   {
-    code: 'c21d',
+    code: 'guest-c21d',
     language: 'en',
     createdAt: new Date(Date.now() - 5 * 3_600_000).toISOString(),
     expiresAt: new Date(Date.now() + 19 * 3_600_000).toISOString(),

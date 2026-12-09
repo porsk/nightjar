@@ -291,7 +291,6 @@ export const en: typeof hu = {
       day: 'Day',
       today: 'today',
       privacy: 'You never see guests’ entries or voice, only the numbers.',
-      guestCode: 'guest-{{code}}',
       agoMinutes: '{{count}} min ago',
       agoHours: '{{count}} h ago',
       list: {

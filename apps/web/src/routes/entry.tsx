@@ -74,7 +74,6 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
   const location = useLocation()
   const cameFromApp = location.key !== 'default'
   const askMood = (location.state as { askMood?: boolean } | null)?.askMood === true
-  const demoStopped = (location.state as { demoStopped?: boolean } | null)?.demoStopped === true
   const queryClient = useQueryClient()
   const timeZone = useQuery(meQuery).data?.timeZone ?? 'UTC'
   const entry = useQuery(entryQuery(id))
@@ -87,6 +86,10 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
   const [starFailed, setStarFailed] = useState(false)
   const [dateFailed, setDateFailed] = useState(false)
   const [dateSaving, setDateSaving] = useState(false)
+  // the state is cleared right after the first render, the note stays
+  const [demoStopped] = useState(
+    () => (location.state as { demoStopped?: boolean } | null)?.demoStopped === true,
+  )
   const [moodCard, setMoodCard] = useState<'ask' | 'edit' | null>(askMood ? 'ask' : null)
   const [moodFailed, setMoodFailed] = useState(false)
   const html = useMemo(() => renderMarkdown(entry.data?.bodyMd ?? ''), [entry.data?.bodyMd])

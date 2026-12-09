@@ -23,8 +23,8 @@ const serverPort = process.env['NIGHTJAR_E2E_SERVER_PORT']
 const webPort = process.env['NIGHTJAR_E2E_WEB_PORT']
 const metricsPort = process.env['NIGHTJAR_E2E_METRICS_PORT']
 
-/** The perf suite has its own config and needs a running image. */
-const perf = '**/perf/**'
+/** The perf suite has its own config and needs a running image. The demo specs need a demo instance (playwright.demo.config.ts). */
+const separate = ['**/perf/**', /030-demo/]
 const serial = /@serial/
 const desktop = { ...devices['Desktop Chrome'] }
 const phone = { ...devices['iPhone 15'] }
@@ -49,13 +49,18 @@ export default defineConfig({
   // Tests tagged @serial change instance-wide state: they run after the parallel projects, one at a time.
   // A CI job runs one browser, so there a serial project waits only for its own browser.
   projects: [
-    { name: 'chromium', use: desktop, grepInvert: serial, testIgnore: perf },
-    { name: 'webkit-mobile', use: phone, grepInvert: serial, testIgnore: [/fake-mic/, perf] },
+    { name: 'chromium', use: desktop, grepInvert: serial, testIgnore: separate },
+    {
+      name: 'webkit-mobile',
+      use: phone,
+      grepInvert: serial,
+      testIgnore: [/fake-mic/, ...separate],
+    },
     {
       name: 'chromium-serial',
       use: desktop,
       grep: serial,
-      testIgnore: perf,
+      testIgnore: separate,
       workers: 1,
       dependencies: onCi ? ['chromium'] : ['chromium', 'webkit-mobile'],
     },
@@ -63,7 +68,7 @@ export default defineConfig({
       name: 'webkit-mobile-serial',
       use: phone,
       grep: serial,
-      testIgnore: [/fake-mic/, perf],
+      testIgnore: [/fake-mic/, ...separate],
       workers: 1,
       dependencies: onCi ? ['webkit-mobile'] : ['chromium-serial'],
     },

@@ -289,7 +289,6 @@ export const hu = {
       day: 'Nap',
       today: 'ma',
       privacy: 'A vendégek bejegyzéseit és hangját soha nem látod, csak a számokat.',
-      guestCode: 'vendég-{{code}}',
       agoMinutes: '{{count}} perce',
       agoHours: '{{count}} órája',
       list: {
