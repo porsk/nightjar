@@ -492,6 +492,17 @@ describe('030-demo: limits', () => {
     })
   })
 
+  it('AC-17: with 5 new entries the record and upload buttons show the entry message', async () => {
+    stubApi(guestRoutes(guest(), withLimits({ entries: { used: 5, max: 5 } })))
+    const user = userEvent.setup()
+    renderApp('/')
+
+    await user.click(await screen.findByRole('link', { name: 'Start recording' }))
+    expect(await screen.findByTestId('limit-entries')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Upload an audio file' }))
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/)
+  })
+
   it('AC-17: with 5 new recordings the record and upload buttons show the message', async () => {
     stubApi(guestRoutes(guest(), withLimits({ recordings: { used: 5, max: 5 } })))
     const user = userEvent.setup()

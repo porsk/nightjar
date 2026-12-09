@@ -49,7 +49,7 @@ export function LimitNotice({ kind }: { kind: LimitKind }) {
 }
 
 /**
- * For the buttons that start something a guest has used up the room for: `guard(kind, action)` makes a click
+ * For the buttons that start something a guest has used up the room for: `guard(kind or kinds, action)` makes a click
  * handler that shows the message instead of doing the action. `notice` goes next to the buttons.
  */
 export function useLimitGate() {
@@ -57,11 +57,15 @@ export function useLimitGate() {
   const [shown, setShown] = useState<LimitKind | null>(null)
   const reached = (kind: LimitKind) =>
     status !== undefined && status.limits[kind].used >= status.limits[kind].max
+  const firstReached = (kinds: LimitKind | LimitKind[]) =>
+    [kinds].flat().find((kind) => reached(kind)) ?? null
   const guard =
-    (kind: LimitKind, action?: () => void) => (event?: { preventDefault: () => void }) => {
-      if (reached(kind)) {
+    (kinds: LimitKind | LimitKind[], action?: () => void) =>
+    (event?: { preventDefault: () => void }) => {
+      const blocked = firstReached(kinds)
+      if (blocked) {
         event?.preventDefault()
-        setShown(kind)
+        setShown(blocked)
       } else {
         setShown(null)
         action?.()

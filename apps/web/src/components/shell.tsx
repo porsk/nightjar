@@ -143,7 +143,7 @@ export function Shell() {
         {links('nav')}
         <div className="grow" />
         {pathname === '/' || pathname === '/record' ? null : (
-          <Link to="/record" className="newrec" onClick={gate.guard('recordings')}>
+          <Link to="/record" className="newrec" onClick={gate.guard(['entries', 'recordings'])}>
             <Icon name="mic" />
             {t('nav.newRecording')}
           </Link>
