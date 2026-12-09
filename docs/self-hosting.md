@@ -226,39 +226,52 @@ Set it up:
 3. **Hostname.** Cloudflare's free certificate covers one level only (`*.example.com`). Use `demo.example.com`, not `nightjar.demo.example.com`.
 4. **Client IP.** Set `NIGHTJAR_TRUST_PROXY` as in [section 5](#5-client-ip-and-nightjar_trust_proxy). Without it every visitor shares one address, and the limit of 3 new guests per hour per address blocks everyone after three.
 5. **Transcription engine.** Pick a cloud engine on the Transcription tab (see the cloud engines there), so guest recordings do not load your server.
-6. **Size the daily cap.** Worst case a day costs the minutes cap times your engine's price per minute. At 60 minutes a day and 0.5 cents a minute that is 30 cents. Raise or lower the variable and restart, no release needed.
+6. **Size the daily cap.** Worst case a day costs the minutes cap times your engine's price per audio minute (see your provider's pricing), so a month costs at most 30 times that. Change the variable and restart, no release needed.
 
 A second compose project, for example `docker/compose.demo.yaml` next to the real one:
 
 ```yaml
 services:
   nightjar-demo:
-    image: porsk/nightjar:0.9.0
+    image: porsk/nightjar:latest
+    restart: unless-stopped
+    ports:
+      - '3001:3000'
     environment:
-      DATABASE_URL: postgres://nightjar:${DEMO_POSTGRES_PASSWORD}@demo-db:5432/nightjar
+      DATABASE_URL: postgres://nightjar:${DEMO_POSTGRES_PASSWORD:?set DEMO_POSTGRES_PASSWORD in .env}@demo-db:5432/nightjar
       NIGHTJAR_DEMO: 'true'
       NIGHTJAR_DEMO_GUESTS_PER_DAY: '100'
       NIGHTJAR_DEMO_TRANSCRIBE_MINUTES_PER_DAY: '60'
-      NIGHTJAR_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY}
-      NIGHTJAR_TURNSTILE_SECRET: ${TURNSTILE_SECRET}
-      NIGHTJAR_TRUST_PROXY: '1'
+      NIGHTJAR_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?set TURNSTILE_SITE_KEY in .env}
+      NIGHTJAR_TURNSTILE_SECRET: ${TURNSTILE_SECRET:?set TURNSTILE_SECRET in .env}
+      NIGHTJAR_TRUST_PROXY: ${NIGHTJAR_TRUST_PROXY:?see section 5}
     volumes:
       - demo-data:/data
-    depends_on: [demo-db]
+    depends_on:
+      demo-db:
+        condition: service_healthy
+
   demo-db:
     image: postgres:19
+    restart: unless-stopped
     environment:
       POSTGRES_USER: nightjar
-      POSTGRES_PASSWORD: ${DEMO_POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${DEMO_POSTGRES_PASSWORD:?set DEMO_POSTGRES_PASSWORD in .env}
       POSTGRES_DB: nightjar
     volumes:
       - demo-db:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U nightjar']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   demo-data:
   demo-db:
 ```
 
-Copy the other settings (data folder, port, labels) from your main `compose.yaml`. The admin sees the numbers on the Demo tab in Settings.
+Put it in its own folder with its own `.env`, and add your proxy labels as for the main instance. The admin sees the numbers on the Demo tab in Settings.
 
 ## 11. Not in this version yet
 
