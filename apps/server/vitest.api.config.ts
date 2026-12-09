@@ -23,6 +23,7 @@ export default defineConfig({
         'src/modules/search/*.ts',
         'src/modules/transcription/*.ts',
         'src/modules/users/*.ts',
+        'src/modules/demo/*.ts',
         'src/modules/stats/*.ts',
         'src/modules/transcription/cloud/*.ts',
         'src/events.ts',

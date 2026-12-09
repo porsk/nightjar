@@ -63,10 +63,15 @@ export const users = pgTable(
     promptDismissed: boolean('prompt_dismissed').notNull().default(false),
     /** Set by a successful sign-in. Null when none is known. */
     lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true }),
+    /** Demo guests only: when the guest and everything it owns is deleted. Null for real accounts. */
+    guestExpiresAt: timestamp('guest_expires_at', { withTimezone: true }),
+    /** Demo guests only: the language of the sample journal the guest got. */
+    guestLanguage: text('guest_language', { enum: ['hu', 'en'] }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
+    index('users_guest_expires_idx').on(table.guestExpiresAt),
     check('users_username_lowercase', sql`${table.username} = lower(${table.username})`),
     check('users_prompt_source', sql`${table.promptSource} in ('all', 'own')`),
     // the migration narrows SET NULL to current_journal_id, which drizzle cannot express
@@ -356,4 +361,17 @@ export const cloudCopies = pgTable('cloud_copies', {
   recordingId: uuid('recording_id').references(() => recordings.id, { onDelete: 'set null' }),
   vendorRef: jsonb('vendor_ref').$type<Record<string, string>>().notNull(),
   createdAt: createdAt(),
+})
+
+/** One row per day of demo numbers. Counts only, never a user id, so it outlives the guests. */
+export const demoDays = pgTable('demo_days', {
+  day: date('day', { mode: 'string' }).primaryKey(),
+  guests: integer('guests').notNull().default(0),
+  guestsHu: integer('guests_hu').notNull().default(0),
+  guestsEn: integer('guests_en').notNull().default(0),
+  blocked: integer('blocked').notNull().default(0),
+  recordings: integer('recordings').notNull().default(0),
+  textEntries: integer('text_entries').notNull().default(0),
+  photos: integer('photos').notNull().default(0),
+  transcribedMs: bigint('transcribed_ms', { mode: 'number' }).notNull().default(0),
 })

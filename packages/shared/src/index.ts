@@ -68,7 +68,35 @@ export const setupRequestSchema = setupAccountSchema.extend({
 })
 export type SetupRequest = z.infer<typeof setupRequestSchema>
 
-export const setupStatusSchema = z.object({ needed: z.boolean() })
+export const setupStatusSchema = z.object({
+  needed: z.boolean(),
+  /** Set on a demo instance. Null everywhere else. */
+  demo: z.object({ turnstileSiteKey: z.string() }).nullable().default(null),
+})
+export type SetupStatus = z.infer<typeof setupStatusSchema>
+
+export const demoGuestRequestSchema = z.strictObject({
+  language: languageSchema,
+  timeZone: timeZoneSchema,
+  token: z.string().min(1),
+})
+export type DemoGuestRequest = z.infer<typeof demoGuestRequestSchema>
+
+export const demoLimitSchema = z.object({ used: z.number(), max: z.number() })
+
+export const demoStatusSchema = z.object({
+  expiresAt: z.string(),
+  limits: z.object({
+    maxRecordingMs: z.number(),
+    maxUploadBytes: z.number(),
+    entries: demoLimitSchema,
+    recordings: demoLimitSchema,
+    photos: demoLimitSchema,
+  }),
+  /** True while today's transcription budget cannot fit a recording of the longest allowed length. */
+  transcriptionPaused: z.boolean(),
+})
+export type DemoStatus = z.infer<typeof demoStatusSchema>
 
 export const promptMaxLength = 200
 
@@ -96,6 +124,8 @@ export const meResponseSchema = z.object({
   lastSeenVersion: z.string(),
   dailyPrompt: z.boolean(),
   promptSource: promptSourceSchema,
+  /** When a demo guest and everything it owns is deleted. Null for real accounts. */
+  guestExpiresAt: z.string().nullable().default(null),
 })
 export type Me = z.infer<typeof meResponseSchema>
 

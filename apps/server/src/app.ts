@@ -31,6 +31,7 @@ import { registerSearchRoutes } from './modules/search/routes.ts'
 import { registerStatsRoutes } from './modules/stats/routes.ts'
 import { registerCalendarRoutes } from './modules/calendar/routes.ts'
 import { registerUserRoutes } from './modules/users/routes.ts'
+import { registerDemoRoutes, type DemoOptions } from './modules/demo/routes.ts'
 import { registerTranscriptionRoutes } from './modules/transcription/routes.ts'
 import type { CloudProvider } from './modules/transcription/cloud/provider.ts'
 import type { TranscriptionService } from './modules/transcription/service.ts'
@@ -68,6 +69,8 @@ export interface AppDependencies {
   queueUploadExpire?: ((data: UploadExpireJobData, startAfter: Date) => Promise<void>) | undefined
   /** Gives a webm its seek index. Tests replace it to make the step fail. */
   remux?: Remux | undefined
+  /** Set on a demo instance. Without it the demo routes answer 404. */
+  demo?: DemoOptions | undefined
   webDir?: string | undefined
 }
 
@@ -79,6 +82,8 @@ const stackFrames = (error: Error) =>
     .join('\n')
 
 const apiPrefix = '/api/v1'
+
+const turnstileOrigin = 'https://challenges.cloudflare.com'
 
 const assetCacheControl = 'public, max-age=31536000, immutable'
 
@@ -107,6 +112,7 @@ export async function buildApp({
   queueCloudCleanup,
   queueUploadExpire,
   remux,
+  demo,
   webDir,
 }: AppDependencies) {
   const app = Fastify({
@@ -148,6 +154,12 @@ export async function buildApp({
         baseUri: ["'self'"],
         formAction: ["'self'"],
         frameAncestors: ["'none'"],
+        ...(demo
+          ? {
+              scriptSrc: ["'self'", turnstileOrigin],
+              frameSrc: [turnstileOrigin],
+            }
+          : {}),
       },
     },
   })
@@ -170,7 +182,26 @@ export async function buildApp({
     zlibOptions: { level: 6 },
   })
   const clock = now ?? (() => new Date())
-  registerAuthRoutes(app, { database, getAuth, transcription, events, now: clock, appVersion })
+  registerAuthRoutes(app, {
+    database,
+    getAuth,
+    transcription,
+    events,
+    now: clock,
+    appVersion,
+    turnstileSiteKey: demo?.turnstileSiteKey,
+  })
+  registerDemoRoutes(app, {
+    database,
+    storage,
+    events,
+    metrics,
+    getAuth,
+    queueCloudCleanup,
+    now: clock,
+    appVersion,
+    demo,
+  })
   registerSettingsRoutes(app, { database })
   registerEntryRoutes(app, { database, storage, now: clock })
   registerLookbackRoutes(app, { database })

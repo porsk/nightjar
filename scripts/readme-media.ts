@@ -1,4 +1,4 @@
-// Makes the README screenshots and the walkthrough animation from the sample journal in scripts/sample-journal/.
+// Makes the README screenshots and the walkthrough animation from the English sample journal in apps/server/src/modules/demo/sample/.
 // It starts a throwaway Nightjar (real Postgres in Docker, fake transcriber), seeds the journal through the API,
 // drives it with Playwright and writes into docs/media/. Needs Docker, ffmpeg on the PATH for the recorder, and
 // Docker again for the animated WebP.
@@ -30,22 +30,24 @@ import sharp from '../apps/server/node_modules/sharp/dist/index.mjs'
 import { loadConfig } from '../apps/server/src/config.ts'
 import { createLogger } from '../apps/server/src/logger.ts'
 import { createFakeTranscriber } from '../apps/server/src/modules/transcription/fake-transcriber.ts'
-import { evenWordTimes } from '../apps/server/src/modules/transcription/word-times.ts'
 import { start } from '../apps/server/src/start.ts'
 import { freePort, startPostgres } from '../apps/server/test/support/postgres.ts'
 import { startModelServer } from '../apps/server/test/support/model-server.ts'
 import { fakeMic } from '../e2e/support/fake-mic.ts'
+import { enSample } from '../apps/server/src/modules/demo/sample/en.ts'
 import {
-  sampleEntries,
-  sampleJournals,
-  sampleUser,
-  sampleVoiceTranscript,
-  type SampleDay,
-} from './sample-journal/entries.ts'
+  resolveSampleDay,
+  sampleClipInfo,
+  sampleMediaDir,
+  zonedInstant,
+} from '../apps/server/src/modules/demo/sample/index.ts'
+
+const sampleUser = { name: 'Maya', username: 'maya', password: 'sample journal password' }
+const sampleEntries = enSample.entries
+const sampleVoiceTranscript = sampleEntries.find((entry) => entry.voice)?.voice?.transcript ?? ''
 
 const root = path.join(import.meta.dirname, '..')
 const mediaDir = path.join(root, 'docs', 'media')
-const photoDir = path.join(import.meta.dirname, 'sample-journal', 'photos')
 const timeZone = 'Europe/Budapest'
 const workDir = mkdtempSync(path.join(tmpdir(), 'nightjar-readme-media-'))
 // the e2e helpers read where the instance keeps its files from these
@@ -126,46 +128,8 @@ async function startInstance() {
 
 // ---------------------------------------------------------------- the sample journal
 
-const pad = (value: number) => String(value).padStart(2, '0')
-
 /** Today in the sample user's time zone, as `YYYY-MM-DD`. */
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone }).format(new Date())
-
-function resolveDay(day: SampleDay, base: string): string {
-  const [year = 0, month = 1, dayOfMonth = 1] = base.split('-').map(Number)
-  const yearsAgo = 'yearsAgo' in day ? day.yearsAgo : 0
-  const monthsAgo = 'monthsAgo' in day ? (day.monthsAgo ?? 0) : 0
-  const daysAgo = 'daysAgo' in day ? (day.daysAgo ?? 0) : 0
-  const date = new Date(Date.UTC(year - yearsAgo, month - 1 - monthsAgo, 1))
-  const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate()
-  date.setUTCDate(Math.min(dayOfMonth, lastDay) - daysAgo)
-  return `${String(date.getUTCFullYear())}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`
-}
-
-/** The moment a wall clock time on a day happens in a time zone. */
-function zonedInstant(date: string, time: string, zone: string): Date {
-  const guess = new Date(`${date}T${time}:00Z`)
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: zone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).formatToParts(guess)
-  const part = (type: string) => Number(parts.find((candidate) => candidate.type === type)?.value)
-  const shown = Date.UTC(
-    part('year'),
-    part('month') - 1,
-    part('day'),
-    part('hour'),
-    part('minute'),
-    part('second'),
-  )
-  return new Date(guess.getTime() - (shown - guess.getTime()))
-}
 
 async function post(api: APIRequestContext, url: string, data: object, expected = 201) {
   const response = await api.post(url, { headers: clientHeaders, data })
@@ -213,14 +177,14 @@ async function seedSampleJournal(api: APIRequestContext, databaseUrl: string) {
       journals: { id: string; name: string; isDefault: boolean }[]
     }
     const journalIds = new Map<string, string>()
-    journalIds.set('Journal', journals.journals.find((journal) => journal.isDefault)?.id ?? '')
-    for (const journal of sampleJournals) {
-      journalIds.set(journal.name, (await post(api, '/api/v1/journals', journal)).id)
+    journalIds.set('default', journals.journals.find((journal) => journal.isDefault)?.id ?? '')
+    for (const key of ['work', 'kitchen'] as const) {
+      journalIds.set(key, (await post(api, '/api/v1/journals', enSample.journals[key])).id)
     }
 
     const base = today()
     for (const sample of sampleEntries) {
-      const entryDate = resolveDay(sample.day, base)
+      const entryDate = resolveSampleDay(sample.day, base)
       const entry = await post(api, '/api/v1/entries', {
         bodyMd: sample.body,
         entryDate,
@@ -238,7 +202,7 @@ async function seedSampleJournal(api: APIRequestContext, databaseUrl: string) {
             photo: {
               name: `${sample.photo}.jpg`,
               mimeType: 'image/jpeg',
-              buffer: readFileSync(path.join(photoDir, `${sample.photo}.jpg`)),
+              buffer: readFileSync(path.join(sampleMediaDir, `${sample.photo}.jpg`)),
             },
           },
         })
@@ -249,24 +213,12 @@ async function seedSampleJournal(api: APIRequestContext, databaseUrl: string) {
         const { id } = await seedRecording({
           entryId: entry.id,
           status: 'done',
-          clip: sample.voice.clip,
+          clip: 'en-sample.wav',
           transcript: { text: sample.voice.transcript, language: 'en' },
         })
-        const durationMs = Number(
-          (
-            await db.query<{ ms: number }>(
-              'select duration_ms as ms from recordings where id = $1',
-              [id],
-            )
-          ).rows[0]?.ms,
-        )
         await db.query(
           'update transcripts set word_times = $1, word_count = $2 where recording_id = $3',
-          [
-            evenWordTimes(sample.voice.transcript, durationMs),
-            sample.voice.transcript.split(/\s+/).length,
-            id,
-          ],
+          [sampleClipInfo('en').wordTimes, sample.voice.transcript.split(/\s+/).length, id],
         )
       }
       const createdAt = zonedInstant(entryDate, sample.time, timeZone)
@@ -419,7 +371,7 @@ const shots: Shot[] = [
         .getByRole('link', { name: 'Calendar' })
         .click()
       await page.getByRole('button', { name: 'Previous month' }).click()
-      const day = resolveDay({ daysAgo: 14 }, today())
+      const day = resolveSampleDay({ daysAgo: 14 }, today())
       const label = new Intl.DateTimeFormat('en-US', {
         timeZone: 'UTC',
         weekday: 'long',

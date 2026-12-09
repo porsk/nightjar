@@ -1,6 +1,7 @@
 import {
   audioBackfillQueue,
   cleanupQueue,
+  demoCleanupQueue,
   transcribeQueue,
   uploadExpireQueue,
   wordCountBackfillQueue,
@@ -21,6 +22,8 @@ interface Dependencies {
   expireUpload: (job: UploadExpireJob) => Promise<void>
   audioBackfill: () => Promise<void>
   wordCountBackfill: () => Promise<void>
+  /** Only on a demo instance. */
+  demoCleanup?: (() => Promise<void>) | undefined
 }
 
 /** Entry point for background jobs. Runs in the same process as the web server for now. */
@@ -33,6 +36,7 @@ export async function startWorker({
   expireUpload,
   audioBackfill,
   wordCountBackfill,
+  demoCleanup,
 }: Dependencies) {
   await jobs.start()
   metrics.setQueueDepthSource(jobs.queueDepths)
@@ -71,6 +75,16 @@ export async function startWorker({
       await wordCountBackfill()
     },
   )
+  if (demoCleanup) {
+    await jobs.boss.work(
+      demoCleanupQueue,
+      { batchSize: 1, pollingIntervalSeconds: jobs.pollingIntervalSeconds },
+      async () => {
+        await demoCleanup()
+      },
+    )
+    await jobs.startDemoCleanup()
+  }
   await jobs.enqueueCloudCleanup()
   await jobs.enqueueAudioBackfill()
   await jobs.enqueueWordCountBackfill()

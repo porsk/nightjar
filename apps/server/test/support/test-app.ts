@@ -6,6 +6,7 @@ import { createMetrics } from '../../src/metrics.ts'
 import type { Auth } from '../../src/modules/auth/auth.ts'
 import { createReadiness } from '../../src/readiness.ts'
 import type { Events } from '../../src/events.ts'
+import type { DemoOptions } from '../../src/modules/demo/routes.ts'
 import type { Remux } from '../../src/modules/recordings/remux.ts'
 import type { CloudProvider } from '../../src/modules/transcription/cloud/provider.ts'
 import type { TranscriptionService } from '../../src/modules/transcription/service.ts'
@@ -76,6 +77,7 @@ export async function buildTestApp(
     rateLimitMax?: number
     queueCloudCleanup?: () => Promise<void>
     remux?: Remux
+    demo?: DemoOptions
   } = {},
 ) {
   const capture = options.capture ?? captureLogs()
@@ -107,6 +109,7 @@ export async function buildTestApp(
     rateLimitMax: options.rateLimitMax,
     queueCloudCleanup: options.queueCloudCleanup,
     remux: options.remux,
+    demo: options.demo,
     webDir: options.webDir,
   })
   return { app, capture, readiness, metrics, logger }

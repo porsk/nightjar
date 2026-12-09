@@ -12,6 +12,9 @@ import { createAudioBackfillHandler } from './modules/recordings/backfill.ts'
 import { createUploadExpireHandler, resetJoiningUploads } from './modules/uploads/routes.ts'
 import { createWordCountBackfillHandler } from './modules/stats/backfill.ts'
 import { removeOrphanMedia } from './modules/users/orphan-media.ts'
+import { createDemoCleanupHandler } from './modules/demo/cleanup.ts'
+import type { DemoOptions } from './modules/demo/routes.ts'
+import { createTurnstileVerifier, type VerifyTurnstile } from './modules/demo/turnstile.ts'
 import { createCopyCleaner, createCleanupHandler } from './modules/transcription/cloud/cleanup.ts'
 import type { CloudProvider } from './modules/transcription/cloud/provider.ts'
 import { cloudProviders } from './modules/transcription/cloud/registry.ts'
@@ -44,6 +47,8 @@ export interface StartOptions {
   /** Replaces the transcriber chosen by `NIGHTJAR_TRANSCRIBER`. */
   transcriber?: TranscriberFactory
   jobs?: JobsOptions
+  /** Replaces the Turnstile check of a demo instance. Tests pass a fake. */
+  turnstile?: VerifyTurnstile
   /** Replaces the cloud providers. Tests point them at their own server. */
   providers?: CloudProvider[]
   /** Timings of the cloud pipeline, for tests. */
@@ -66,6 +71,7 @@ export async function start({
   models = supportedModels,
   transcriber,
   jobs: jobsOptions,
+  turnstile,
   providers = cloudProviders,
   cloud,
 }: StartOptions) {
@@ -140,6 +146,17 @@ export async function start({
     return auth
   }
 
+  const demo: DemoOptions | undefined =
+    config.NIGHTJAR_DEMO && config.NIGHTJAR_TURNSTILE_SITE_KEY && config.NIGHTJAR_TURNSTILE_SECRET
+      ? {
+          turnstileSiteKey: config.NIGHTJAR_TURNSTILE_SITE_KEY,
+          guestsPerDay: config.NIGHTJAR_DEMO_GUESTS_PER_DAY,
+          transcribeMsPerDay: config.NIGHTJAR_DEMO_TRANSCRIBE_MINUTES_PER_DAY * 60_000,
+          verifyTurnstile:
+            turnstile ?? createTurnstileVerifier({ secret: config.NIGHTJAR_TURNSTILE_SECRET }),
+        }
+      : undefined
+
   const web = await startWeb(
     {
       logger,
@@ -154,6 +171,7 @@ export async function start({
       queueCloudCleanup: jobs.enqueueCloudCleanup,
       queueUploadExpire: jobs.enqueueUploadExpire,
       trustProxy: config.NIGHTJAR_TRUST_PROXY,
+      demo,
       webDir: config.NIGHTJAR_WEB_DIR,
     },
     config.PORT,
@@ -185,6 +203,17 @@ export async function start({
         cleanup: createCleanupHandler({ cleaner, logger }),
         expireUpload: createUploadExpireHandler({ database, storage }),
         wordCountBackfill: createWordCountBackfillHandler({ database, logger }),
+        demoCleanup: demo
+          ? createDemoCleanupHandler({
+              database,
+              storage,
+              events,
+              logger,
+              queueCloudCleanup: jobs.enqueueCloudCleanup,
+              now: () => new Date(),
+              scheduleNext: jobs.enqueueDemoCleanup,
+            })
+          : undefined,
         audioBackfill: createAudioBackfillHandler({
           database,
           storage,

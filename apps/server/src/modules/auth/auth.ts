@@ -59,6 +59,8 @@ export async function createAuth(database: Database) {
         lookbacksEnabled: { type: 'boolean', input: false },
         dailyPrompt: { type: 'boolean', input: false },
         promptSource: { type: 'string', input: false },
+        guestExpiresAt: { type: 'date', required: false, input: false },
+        guestLanguage: { type: 'string', required: false, input: false },
       },
     },
     advanced: {

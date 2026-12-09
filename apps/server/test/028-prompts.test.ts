@@ -511,6 +511,7 @@ describe('028-prompts: the daily question API against a real Postgres', () => {
         'currentJournalId',
         'dailyPrompt',
         'entryLanguage',
+        'guestExpiresAt',
         'id',
         'introSeen',
         'isAdmin',

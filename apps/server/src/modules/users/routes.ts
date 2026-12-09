@@ -18,6 +18,7 @@ import type { Events } from '../../events.ts'
 import type { Logger } from '../../logger.ts'
 import type { Storage } from '../../storage.ts'
 import { createDefaultJournal } from '../journals/owned.ts'
+import { deleteUserRow, finishUserDelete } from './delete-user.ts'
 import { hashPassword } from '../auth/password.ts'
 
 type App = FastifyInstance<Server, IncomingMessage, ServerResponse, Logger>
@@ -43,8 +44,6 @@ const isUniqueViolation = (error: unknown) => {
 }
 
 export const usersLockKey = 7_281_979
-
-export const userMediaKey = (userId: string) => `media/${userId}`
 
 export function registerUserRoutes(
   app: App,
@@ -205,14 +204,9 @@ export function registerUserRoutes(
       }
       if (target.isAdmin && admins <= 1) throw new AppError(409, 'last_admin')
       if (!callerIsAdmin) throw new AppError(403, 'forbidden')
-      await tx.delete(users).where(eq(users.id, id))
+      await deleteUserRow(tx, id)
     })
-    try {
-      await events.publishToUser(id, { type: 'account.changed' })
-      await queueCloudCleanup?.()
-    } finally {
-      await storage.removeFolder(userMediaKey(id))
-    }
+    await finishUserDelete({ storage, events, queueCloudCleanup }, id)
     return reply.code(204).send()
   })
 }
