@@ -14,6 +14,7 @@
 .card:has(.cthumb) > .ex,
 .row:has(.cthumb) > .ex {
   grid-column: 1;
+  align-self: start;
 }
 
 .cthumb {
