@@ -5,5 +5,11 @@
     "moduleResolution": "nodenext",
     "types": ["node"]
   },
-  "include": ["e2e", "scripts", "playwright.config.ts", "playwright.perf.config.ts"]
+  "include": [
+    "e2e",
+    "scripts",
+    "playwright.config.ts",
+    "playwright.perf.config.ts",
+    "apps/server/src/sherpa-onnx-node.d.ts"
+  ]
 }

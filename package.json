@@ -19,6 +19,7 @@
     "check:acs": "node scripts/check-acs.ts",
     "verify": "node scripts/verify.ts",
     "design:shots": "node scripts/design-shots.ts",
+    "readme:media": "node scripts/readme-media.ts",
     "test:perf": "node e2e/perf/run.ts",
     "test:backup": "pnpm --filter @nightjar/server test:backup"
   },
