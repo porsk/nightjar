@@ -176,6 +176,13 @@
       "when": 1796659847709,
       "tag": "0024_user_prompts",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796811972829,
+      "tag": "0025_demo_guests",
+      "breakpoints": true
     }
   ]
 }

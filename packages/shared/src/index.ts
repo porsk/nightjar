@@ -68,7 +68,12 @@ export const setupRequestSchema = setupAccountSchema.extend({
 })
 export type SetupRequest = z.infer<typeof setupRequestSchema>
 
-export const setupStatusSchema = z.object({ needed: z.boolean() })
+export const setupStatusSchema = z.object({
+  needed: z.boolean(),
+  /** Set on a demo instance. Null everywhere else. */
+  demo: z.object({ turnstileSiteKey: z.string() }).nullable().default(null),
+})
+export type SetupStatus = z.infer<typeof setupStatusSchema>
 
 export const promptMaxLength = 200
 
@@ -96,6 +101,8 @@ export const meResponseSchema = z.object({
   lastSeenVersion: z.string(),
   dailyPrompt: z.boolean(),
   promptSource: promptSourceSchema,
+  /** When a demo guest and everything it owns is deleted. Null for real accounts. */
+  guestExpiresAt: z.string().nullable().default(null),
 })
 export type Me = z.infer<typeof meResponseSchema>
 

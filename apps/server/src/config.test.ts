@@ -66,3 +66,48 @@ describe('010-cloud-transcription: NIGHTJAR_SECRET_KEY in the configuration', ()
     }
   })
 })
+
+describe('030-demo: demo settings in the configuration', () => {
+  const demoKeys = { NIGHTJAR_TURNSTILE_SITE_KEY: 'site-key', NIGHTJAR_TURNSTILE_SECRET: 'sec-123' }
+
+  it('AC-1: demo is off by default and needs no Turnstile keys', () => {
+    expect(loadConfig(valid)).toMatchObject({
+      NIGHTJAR_DEMO: false,
+      NIGHTJAR_DEMO_GUESTS_PER_DAY: 100,
+      NIGHTJAR_DEMO_TRANSCRIBE_MINUTES_PER_DAY: 60,
+    })
+  })
+
+  it('AC-2: demo on without the secret fails and names the variable, not a value', () => {
+    const run = () =>
+      loadConfig({ ...valid, NIGHTJAR_DEMO: 'true', NIGHTJAR_TURNSTILE_SITE_KEY: 'site-key' })
+    expect(run).toThrow(ConfigError)
+    expect(run).toThrow(/NIGHTJAR_TURNSTILE_SECRET/)
+    expect(run).not.toThrow(/site-key/)
+  })
+
+  it('AC-2: demo on without the site key fails and names the variable', () => {
+    expect(() =>
+      loadConfig({ ...valid, NIGHTJAR_DEMO: 'true', NIGHTJAR_TURNSTILE_SECRET: 'sec-123' }),
+    ).toThrow(/NIGHTJAR_TURNSTILE_SITE_KEY/)
+  })
+
+  it('AC-2: demo on with both keys reads the caps', () => {
+    const config = loadConfig({
+      ...valid,
+      ...demoKeys,
+      NIGHTJAR_DEMO: 'true',
+      NIGHTJAR_DEMO_GUESTS_PER_DAY: '5',
+      NIGHTJAR_DEMO_TRANSCRIBE_MINUTES_PER_DAY: '12',
+    })
+    expect(config).toMatchObject({
+      NIGHTJAR_DEMO: true,
+      NIGHTJAR_DEMO_GUESTS_PER_DAY: 5,
+      NIGHTJAR_DEMO_TRANSCRIBE_MINUTES_PER_DAY: 12,
+    })
+  })
+
+  it('rejects a value that is not true or false', () => {
+    expect(() => loadConfig({ ...valid, NIGHTJAR_DEMO: 'yes' })).toThrow(/NIGHTJAR_DEMO/)
+  })
+})

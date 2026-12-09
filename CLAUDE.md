@@ -71,5 +71,5 @@ pnpm test:e2e       # Playwright (reports in playwright-report/, traces + screen
 pnpm check:acs      # every AC in docs/specs has a test
 pnpm verify         # everything above (CI runs the full suite; locally run only related tests)
 pnpm design:shots   # mockup screenshots into design/alkony/screenshots/ (gitignored); add 011 012 to pick mockups
-pnpm readme:media   # README screenshots and walkthrough into docs/media/ from scripts/sample-journal (needs Docker)
+pnpm readme:media   # README screenshots and walkthrough into docs/media/ from the sample journal in apps/server/src/modules/demo/sample (needs Docker)
 ```

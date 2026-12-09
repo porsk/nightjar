@@ -72,6 +72,7 @@ export const toMe = (user: {
   lastSeenVersion?: string | null | undefined
   dailyPrompt?: boolean | null | undefined
   promptSource?: string | null | undefined
+  guestExpiresAt?: Date | null | undefined
 }): Me =>
   meResponseSchema.parse({
     id: user.id,
@@ -89,6 +90,7 @@ export const toMe = (user: {
     lastSeenVersion: user.lastSeenVersion,
     dailyPrompt: user.dailyPrompt ?? true,
     promptSource: user.promptSource ?? 'all',
+    guestExpiresAt: user.guestExpiresAt?.toISOString() ?? null,
   })
 
 const signInBodySchema = z.object({ username: usernameSchema, password: z.string() })

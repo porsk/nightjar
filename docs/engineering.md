@@ -197,6 +197,11 @@ variable and never prints its value.
 | `NIGHTJAR_SECRET_KEY` | unset | Instance secret for the saved cloud provider keys: 64 hex characters (`openssl rand -hex 32`). Any other value stops the start. Unset: the app makes `secret.key` in `NIGHTJAR_DATA_DIR` on first start |
 | `NIGHTJAR_TRANSCRIBER` | `sherpa` | `sherpa` runs the real model, `fake` returns fixed text per language (tests) |
 | `NIGHTJAR_TRUST_PROXY` | `0` | Number of reverse proxies in front of the server (`1` behind one). 0 ignores `X-Forwarded-*`. With 1 the client IP (login rate limit) and https (Secure cookie) come from what that proxy added; a client-set leftmost `X-Forwarded-For` is never trusted. The proxy must keep the original `Host` header |
+| `NIGHTJAR_DEMO` | `false` | `true` turns on demo mode: a public try-out with 24 hour guest accounts (spec 030). Needs both Turnstile keys |
+| `NIGHTJAR_DEMO_GUESTS_PER_DAY` | `100` | Demo only. New guests per day for the whole instance |
+| `NIGHTJAR_DEMO_TRANSCRIBE_MINUTES_PER_DAY` | `60` | Demo only. Minutes of audio sent to transcription per day |
+| `NIGHTJAR_TURNSTILE_SITE_KEY` | none | Demo only, required with demo on. The public Cloudflare Turnstile site key |
+| `NIGHTJAR_TURNSTILE_SECRET` | none | Demo only, required with demo on. Never logged or sent to the browser |
 
 Code layout: `apps/server/src/web.ts` (HTTP) and `worker.ts` (background jobs) are separate entry points that one
 process starts together (`start.ts`). SQL migrations live in `apps/server/migrations` (made with
