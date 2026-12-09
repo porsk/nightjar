@@ -1,4 +1,4 @@
-export const appVersion = '0.8.2' // x-release-please-version
+export const appVersion = '0.9.0' // x-release-please-version
 
 export const versionPattern = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/
 
