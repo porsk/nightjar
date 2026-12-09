@@ -638,6 +638,21 @@ export function createTranscriptionService({
       }
     },
 
+    /** The guest's pending recordings that have no job: they wait for the day's budget. */
+    heldRecordingIds: async (userId: string): Promise<string[]> => {
+      if (!demo) return []
+      const pending = await db
+        .select({ id: recordings.id })
+        .from(recordings)
+        .where(and(eq(recordings.userId, userId), eq(recordings.status, 'pending')))
+        .orderBy(asc(recordings.createdAt), asc(recordings.id))
+      const held: string[] = []
+      for (const { id } of pending) {
+        if (!(await demo.hasTranscriptionJob(id))) held.push(id)
+      }
+      return held
+    },
+
     /** Moves recordings that were never transcribed into the queue. Returns how many. */
     transcribeBacklog: async (requestId?: string) => {
       if ((await availability()).state !== 'ready') throw new AppError(409, 'model_not_ready')

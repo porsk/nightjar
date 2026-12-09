@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, createGuest, meQuery } from '../api.ts'
 import { rememberGuest } from '../demo.ts'
+import { clearPendingUploads } from '../pending-upload.ts'
 import { mountChallenge, type Challenge } from '../turnstile.ts'
 import { Dialog } from './dialog.tsx'
 import { Icon } from './icon.tsx'
@@ -13,6 +14,8 @@ import { Bar } from './loading.tsx'
 export type TryError = 'demo_full' | 'too_many_attempts' | 'demo_bot_check_failed' | 'server'
 
 const knownErrors: TryError[] = ['demo_full', 'too_many_attempts', 'demo_bot_check_failed']
+
+type Phase = 'idle' | 'checking' | 'creating'
 
 const tryErrorOf = (error: unknown): TryError =>
   error instanceof ApiError && (knownErrors as string[]).includes(error.code)
@@ -41,30 +44,43 @@ export function DemoPopup({
   const queryClient = useQueryClient()
   const box = useRef<HTMLDivElement>(null)
   const challenge = useRef<Challenge | undefined>(undefined)
-  const [starting, setStarting] = useState(false)
+  const open = useRef(true)
+  const [phase, setPhase] = useState<Phase>('idle')
+  const starting = phase !== 'idle'
 
   useEffect(() => {
+    open.current = true
     if (!box.current) return undefined
     const mounted = mountChallenge(box.current, siteKey)
     challenge.current = mounted
     return () => {
+      open.current = false
       mounted.destroy()
     }
   }, [siteKey])
 
   const pick = async (language: Language) => {
-    setStarting(true)
+    setPhase('checking')
+    let token: string
     try {
-      const token = await (challenge.current?.token() ?? Promise.reject(new Error('no check')))
+      token = await (challenge.current?.token() ?? Promise.reject(new Error('no check')))
+    } catch {
+      if (open.current) onFailed('demo_bot_check_failed')
+      return
+    }
+    if (!open.current) return
+    setPhase('creating')
+    try {
       const me = await createGuest({
         language,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         token,
       })
       rememberGuest()
+      clearPendingUploads()
       queryClient.setQueryData(meQuery.queryKey, me)
     } catch (error) {
-      onFailed(error instanceof ApiError ? tryErrorOf(error) : 'demo_bot_check_failed')
+      onFailed(tryErrorOf(error))
     }
   }
 
@@ -73,11 +89,11 @@ export function DemoPopup({
       role="dialog"
       title={starting ? t('demo.starting.title') : t('demo.lang.title')}
       className="demo-d"
-      {...(starting
-        ? { before: <span className="spin" aria-hidden="true" /> }
-        : { closeLabel: t('demo.lang.close') })}
+      closeLabel={phase === 'creating' ? undefined : t('demo.lang.close')}
+      {...(phase === 'creating' ? { before: <span className="spin" aria-hidden="true" /> } : {})}
+      refocusOn={starting ? phase : undefined}
       onClose={() => {
-        if (!starting) onClose()
+        if (phase !== 'creating') onClose()
       }}
     >
       {starting ? (

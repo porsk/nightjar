@@ -95,6 +95,8 @@ export const demoStatusSchema = z.object({
   }),
   /** True while today's transcription budget cannot fit a recording of the longest allowed length. */
   transcriptionPaused: z.boolean(),
+  /** The guest's recordings that wait for the day's transcription budget. */
+  heldRecordingIds: z.array(z.string()).catch([]),
 })
 export type DemoStatus = z.infer<typeof demoStatusSchema>
 

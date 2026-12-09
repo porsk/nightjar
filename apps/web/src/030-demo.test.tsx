@@ -1,9 +1,11 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './i18n/index.ts'
+import { Dialog } from './components/dialog.tsx'
 import { hoursLeft } from './demo.ts'
+import { mountChallenge, tokenWaitMs } from './turnstile.ts'
 import {
   FakeMediaRecorder,
   FakeXhr,
@@ -12,8 +14,11 @@ import {
   installXhrFake,
   microphone,
   recording,
+  uploadState,
 } from './test-browser.ts'
 import { apiError, greeting, json, me, renderApp, stubApi, uploadRoutes } from './test-utils.tsx'
+import { createQueryClient } from './query-client.ts'
+import { meQuery } from './api.ts'
 
 const now = new Date('2026-11-26T20:00:00Z')
 const hoursFromNow = (hours: number) => new Date(now.getTime() + hours * 3_600_000).toISOString()
@@ -38,6 +43,7 @@ const status = (overrides: Record<string, unknown> = {}) => ({
     photos: { used: 0, max: 5 },
   },
   transcriptionPaused: false,
+  heldRecordingIds: [] as string[],
   ...overrides,
 })
 
@@ -63,7 +69,7 @@ const guestRoutes = (user: object = guest(), demo: object = status()) => ({
 })
 
 interface Widget {
-  options: { callback: (token: string) => void; 'error-callback': () => void }
+  options: Parameters<NonNullable<typeof window.turnstile>['render']>[1]
 }
 
 /** A stand-in for Cloudflare's script: `release` hands out the token whenever the test wants. */
@@ -293,6 +299,108 @@ describe('030-demo: sign-in', () => {
     expect(calls.some((call) => call.key === 'POST /api/v1/demo/guests')).toBe(false)
   })
 
+  it('AC-5: while the check has no token yet the popup closes on Escape without an error line', async () => {
+    const { remove } = installTurnstile({ instantly: false })
+    const calls = stubApi(signedOutRoutes())
+    const user = userEvent.setup()
+    renderApp('/login')
+
+    await user.click(await screen.findByRole('button', { name: 'Try it' }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: /English/ }),
+    )
+    const waiting = await screen.findByRole('dialog', {
+      name: 'Getting your sample journal ready…',
+    })
+    expect(waiting).toContainElement(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', { name: 'Getting your sample journal ready…' }),
+      )
+    })
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(remove).toHaveBeenCalledTimes(1)
+    expect(calls.some((call) => call.key === 'POST /api/v1/demo/guests')).toBe(false)
+  })
+
+  it('AC-5: once the guest is being made the popup cannot be closed', async () => {
+    installTurnstile()
+    stubApi(signedOutRoutes({ 'POST /api/v1/demo/guests': () => new Promise<Response>(() => {}) }))
+    const user = userEvent.setup()
+    renderApp('/login')
+
+    await user.click(await screen.findByRole('button', { name: 'Try it' }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: /English/ }),
+    )
+    await screen.findByRole('status')
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['unsupported-callback', 'The check didn’t go through.'],
+    ['timeout-callback', 'The check didn’t go through.'],
+  ] as const)('AC-7: the check calling %s shows the check line', async (callback, line) => {
+    window.turnstile = {
+      render: (_container, config) => {
+        config[callback]()
+        return 'w1'
+      },
+      reset: vi.fn(),
+      remove: vi.fn(),
+    }
+    stubApi(signedOutRoutes())
+    const user = userEvent.setup()
+    renderApp('/login')
+
+    await user.click(await screen.findByRole('button', { name: 'Try it' }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: /English/ }),
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent(line)
+  })
+
+  it('AC-7: a check whose render throws shows the check line', async () => {
+    window.turnstile = {
+      render: () => {
+        throw new Error('bad site key')
+      },
+      reset: vi.fn(),
+      remove: vi.fn(),
+    }
+    stubApi(signedOutRoutes())
+    const user = userEvent.setup()
+    renderApp('/login')
+
+    await user.click(await screen.findByRole('button', { name: 'Try it' }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: /English/ }),
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('The check didn’t go through.')
+  })
+
+  it('AC-7: a network error while making the guest shows the server line, not the check line', async () => {
+    installTurnstile()
+    stubApi(
+      signedOutRoutes({
+        'POST /api/v1/demo/guests': () => Promise.reject(new TypeError('Failed to fetch')),
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp('/login')
+
+    await user.click(await screen.findByRole('button', { name: 'Try it' }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: /English/ }),
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t start it just now.')
+  })
+
   it('AC-24: a browser whose guest is gone sees "Your demo ended", and "New demo" opens the popup', async () => {
     installTurnstile()
     localStorage.setItem('demoGuest', '1')
@@ -414,6 +522,82 @@ describe('030-demo: banner and start over', () => {
   })
 })
 
+describe('030-demo: start over race', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en')
+    localStorage.clear()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(now)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  })
+
+  it('AC-23: start over ends signed in as the new guest even when a me refetch fails with 401 on the way', async () => {
+    const client = createQueryClient()
+    let restarted = false
+    let restarting = false
+    stubApi({
+      ...guestRoutes(),
+      'GET /api/v1/me': async () => {
+        if (!restarting) return json(restarted ? guest({ id: 'g2' }) : guest())
+        // asked with the old cookie: it fails after the restart reply has arrived
+        await new Promise((resolve) => setTimeout(resolve, 30))
+        return apiError(401, 'unauthorized')
+      },
+      'POST /api/v1/demo/restart': () => {
+        restarting = true
+        void client.invalidateQueries({ queryKey: meQuery.queryKey })
+        restarted = true
+        return json(guest({ id: 'g2' }), 201)
+      },
+    })
+    localStorage.setItem('nightjar.upload.g1', JSON.stringify({ uploadId: 'u' }))
+    const user = userEvent.setup()
+    renderApp('/', client)
+
+    await user.click(await screen.findByRole('button', { name: 'Start over' }))
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Start over' }),
+    )
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
+    await new Promise((resolve) => setTimeout(resolve, 80))
+
+    expect(screen.getByRole('region', { name: 'Demo' })).toBeInTheDocument()
+    expect(client.getQueryData<{ id: string }>(meQuery.queryKey)?.id).toBe('g2')
+    expect(localStorage.getItem('nightjar.upload.g1')).toBeNull()
+  })
+
+  it('AC-24: signing in with a password forgets the guest flag', async () => {
+    localStorage.setItem('demoGuest', '1')
+    let signedIn = false
+    stubApi({
+      ...signedOutRoutes(),
+      'GET /api/v1/me': () => (signedIn ? json(me) : apiError(401, 'unauthorized')),
+      'POST /api/v1/auth/sign-in/username': () => {
+        signedIn = true
+        return json(me)
+      },
+      ...home,
+    })
+    const user = userEvent.setup()
+    renderApp('/login')
+    await screen.findByRole('heading', { name: 'Your demo ended and everything was deleted.' })
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    await user.type(await screen.findByLabelText('Username'), 'owner')
+    await user.type(screen.getByLabelText('Password'), 'secret-pass')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    await screen.findByRole('heading', { name: greeting })
+    expect(localStorage.getItem('demoGuest')).toBeNull()
+  })
+})
+
 describe('030-demo: recorder limit', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en')
@@ -454,6 +638,48 @@ describe('030-demo: recorder limit', () => {
       expect(FakeXhr.instances).toHaveLength(1)
     })
     expect(FakeMediaRecorder.instances[0]?.state).toBe('inactive')
+  })
+
+  const recorderRoutes = (extra: Record<string, () => Response | Promise<Response>> = {}) => ({
+    ...guestRoutes(),
+    ...uploadRoutes(),
+    'GET /api/v1/entries/e1': () => json(entryBody),
+    'GET /api/v1/entries/e1/recordings': () => json([recording()]),
+    ...extra,
+  })
+
+  it('AC-14: the recording stops half a second before the limit so the saved length fits', async () => {
+    installRecorderFakes()
+    stubApi(recorderRoutes())
+    renderApp('/record')
+    await screen.findByRole('progressbar')
+    await waitFor(() => {
+      expect(FakeMediaRecorder.instances[0]?.state).toBe('recording')
+    })
+
+    vi.advanceTimersByTime(59_000)
+    expect(FakeMediaRecorder.instances[0]?.state).toBe('recording')
+    vi.advanceTimersByTime(700)
+    await waitFor(() => {
+      expect(FakeMediaRecorder.instances[0]?.state).toBe('inactive')
+    })
+  })
+
+  it('AC-14: a guest whose status has not loaded still stops at one minute, not at three hours', async () => {
+    installRecorderFakes()
+    stubApi(recorderRoutes({ 'GET /api/v1/demo/status': () => new Promise<Response>(() => {}) }))
+    renderApp('/record')
+    await screen.findByRole('progressbar')
+    await waitFor(() => {
+      expect(FakeMediaRecorder.instances[0]?.state).toBe('recording')
+    })
+
+    vi.advanceTimersByTime(59_000)
+    expect(FakeMediaRecorder.instances[0]?.state).toBe('recording')
+    vi.advanceTimersByTime(700)
+    await waitFor(() => {
+      expect(FakeMediaRecorder.instances[0]?.state).toBe('inactive')
+    })
   })
 })
 
@@ -503,6 +729,22 @@ describe('030-demo: limits', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/)
   })
 
+  it('AC-17: the sidebar message goes away when the page changes', async () => {
+    stubApi(guestRoutes(guest(), withLimits({ entries: { used: 5, max: 5 } })))
+    const user = userEvent.setup()
+    renderApp('/settings/general')
+
+    const side = (await screen.findAllByRole('navigation', { name: 'Main navigation' }))[0]
+    if (!side) throw new Error('no sidebar')
+    await user.click(within(side).getByRole('link', { name: 'New recording' }))
+    expect(await screen.findByTestId('limit-entries')).toBeInTheDocument()
+
+    await user.click(within(side).getByRole('link', { name: 'Today' }))
+    await waitFor(() => {
+      expect(screen.queryByTestId('limit-entries')).not.toBeInTheDocument()
+    })
+  })
+
   it('AC-17: with 5 new recordings the record and upload buttons show the message', async () => {
     stubApi(guestRoutes(guest(), withLimits({ recordings: { used: 5, max: 5 } })))
     const user = userEvent.setup()
@@ -549,9 +791,29 @@ describe('030-demo: limits', () => {
     )
   })
 
+  it('AC-15: a guest gets the demo message for a server refusal even before the status has loaded', async () => {
+    localStorage.setItem(
+      'nightjar.upload.g1',
+      JSON.stringify({ uploadId: 'u1', name: 'long.m4a', size: 3_200_000, language: 'en' }),
+    )
+    stubApi({
+      ...guestRoutes(),
+      'GET /api/v1/demo/status': () => new Promise<Response>(() => {}),
+      'GET /api/v1/journals': () => json({ journals: [], total: 0 }),
+      'GET /api/v1/uploads/u1': () =>
+        json(uploadState({ status: 'failed', error: 'recording_too_long' })),
+    })
+    renderApp('/upload')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This audio is longer than 1 minute. In the demo you can upload up to 1 minute of audio.',
+    )
+    localStorage.clear()
+  })
+
   it('AC-19: a pending recording the day’s budget cannot fit says it continues tomorrow', async () => {
     stubApi({
-      ...guestRoutes(guest(), status({ transcriptionPaused: true })),
+      ...guestRoutes(guest(), status({ transcriptionPaused: true, heldRecordingIds: ['r1'] })),
       'GET /api/v1/entries/e1': () => json(entryBody),
       'GET /api/v1/entries/e1/recordings': () =>
         json([recording({ status: 'pending', transcript: null })]),
@@ -565,6 +827,19 @@ describe('030-demo: limits', () => {
       ),
     ).toBeInTheDocument()
     expect(screen.queryByText('Transcribing…')).not.toBeInTheDocument()
+  })
+
+  it('AC-19: a queued recording does not show the paused line while others are held', async () => {
+    stubApi({
+      ...guestRoutes(guest(), status({ transcriptionPaused: true, heldRecordingIds: ['other'] })),
+      'GET /api/v1/entries/e1': () => json(entryBody),
+      'GET /api/v1/entries/e1/recordings': () =>
+        json([recording({ status: 'pending', transcript: null })]),
+      'GET /api/v1/entries/e1/photos': () => json({ photos: [] }),
+    })
+    renderApp('/entries/e1')
+    expect(await screen.findByText('Transcribing…')).toBeInTheDocument()
+    expect(screen.queryByText(/We’ll continue tomorrow/)).not.toBeInTheDocument()
   })
 
   it('AC-19: without the pause a pending recording shows the waiting line', async () => {
@@ -624,5 +899,51 @@ describe('030-demo: guest settings', () => {
     expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument()
     const tabs = screen.getByRole('navigation', { name: 'Settings' })
     expect(within(tabs).getByRole('link', { name: 'Users' })).toBeInTheDocument()
+  })
+})
+
+describe('030-demo: bot check helper', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    delete window.turnstile
+  })
+
+  it('AC-7: the widget is made without its own hidden response field', async () => {
+    const { widgets } = installTurnstile()
+    const challenge = mountChallenge(document.createElement('div'), 'site')
+    await expect(challenge.token()).resolves.toBe('tok-1')
+    expect(widgets[0]?.options['response-field']).toBe(false)
+    challenge.destroy()
+  })
+
+  it('AC-7: a token that does not arrive within the wait fails the pick', async () => {
+    installTurnstile({ instantly: false })
+    const challenge = mountChallenge(document.createElement('div'), 'site')
+    await vi.waitFor(() => {
+      expect(window.turnstile).toBeDefined()
+    })
+    vi.useFakeTimers()
+    const waiting = challenge.token()
+    const settled = expect(waiting).rejects.toThrow('timed out')
+    await vi.advanceTimersByTimeAsync(tokenWaitMs)
+    await settled
+    challenge.destroy()
+  })
+})
+
+describe('030-demo: dialog focus', () => {
+  it('AC-5: Tab wraps inside the dialog and skips hidden fields', async () => {
+    const user = userEvent.setup()
+    render(
+      <Dialog role="dialog" title="Sheet" onClose={() => undefined}>
+        <button type="button">first</button>
+        <button type="button">last</button>
+        <input type="hidden" name="cf-turnstile-response" />
+      </Dialog>,
+    )
+    const last = screen.getByRole('button', { name: 'last' })
+    last.focus()
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'first' }))
   })
 })

@@ -905,6 +905,10 @@ html {
   color: var(--text);
 }
 
+.dialog h2:focus {
+  outline: none;
+}
+
 .dialog h2 {
   font: 600 22px/1.25 var(--serif);
   margin-bottom: 8px;
@@ -1673,6 +1677,11 @@ mark {
 
   .list .day {
     margin: 14px 10px 8px;
+  }
+
+  .shell.has-demobar .list {
+    top: var(--demobar-h);
+    height: calc(100dvh - var(--demobar-h));
   }
 
   .list > .day:first-child {
@@ -4817,6 +4826,18 @@ svg.fc.tint .mo {
   margin-top: 12px;
 }
 
+.side .lim {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.side .lim p {
+  font-size: 13px;
+}
+
 .endbox {
   text-align: center;
 }
@@ -4850,22 +4871,29 @@ svg.fc.tint .mo {
 
 @media (min-width: 900px) {
   .shell.has-demobar {
-    grid-template-rows: auto 1fr;
+    --demobar-h: 44px;
   }
 
+  /* one grid row, so the banner sticks for the whole page height; the page starts under it */
   .shell.has-demobar > .demobar {
     grid-column: 2;
     grid-row: 1;
+    align-self: start;
+    box-sizing: border-box;
+    height: var(--demobar-h);
+    min-height: 0;
+    flex-wrap: nowrap;
   }
 
   .shell.has-demobar > .side {
     grid-column: 1;
-    grid-row: 1 / span 2;
+    grid-row: 1;
   }
 
   .shell.has-demobar > main {
     grid-column: 2;
-    grid-row: 2;
+    grid-row: 1;
+    margin-top: var(--demobar-h);
   }
 
   .haveacc,

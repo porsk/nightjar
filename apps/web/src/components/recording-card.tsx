@@ -434,7 +434,12 @@ function Transcript({
     </div>
   )
 
-  if (transcript === null && status === 'pending' && demo?.transcriptionPaused) {
+  if (
+    transcript === null &&
+    status === 'pending' &&
+    demo?.transcriptionPaused &&
+    demo.heldRecordingIds.includes(recording.id)
+  ) {
     return (
       <div className="lim" role="status">
         <Icon name="clock" />

@@ -150,10 +150,12 @@ export function UploadPage() {
     }
   }, [userId, navigate, queryClient, i18n])
 
-  const messageFor = (code: string) =>
-    demo && i18n.exists(`demo.errors.${code}.title`)
-      ? `${t(`demo.errors.${code}.title`)} ${t(`demo.errors.${code}.text`)}`
-      : t(`error.${code}`)
+  const messageFor = (code: string) => {
+    if (me?.guestExpiresAt && i18n.exists(`demo.errors.${code}.title`)) {
+      return `${t(`demo.errors.${code}.title`)} ${t(`demo.errors.${code}.text`)}`
+    }
+    return i18n.exists(`error.${code}`) ? t(`error.${code}`) : t('error.generic')
+  }
 
   const blocked =
     file && file.size > (demo?.limits.maxUploadBytes ?? maxUploadBytes)

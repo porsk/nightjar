@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router'
 import { useDemoStatus } from '../demo.ts'
 import { RestartDialog } from './demo-restart.tsx'
 import { Icon, type IconName } from './icon.tsx'
@@ -54,7 +55,9 @@ export function LimitNotice({ kind }: { kind: LimitKind }) {
  */
 export function useLimitGate() {
   const status = useDemoStatus()
-  const [shown, setShown] = useState<LimitKind | null>(null)
+  const { pathname } = useLocation()
+  const [asked, setAsked] = useState<{ kind: LimitKind; pathname: string } | null>(null)
+  const shown = asked?.pathname === pathname ? asked.kind : null
   const reached = (kind: LimitKind) =>
     status !== undefined && status.limits[kind].used >= status.limits[kind].max
   const firstReached = (kinds: LimitKind | LimitKind[]) =>
@@ -65,9 +68,9 @@ export function useLimitGate() {
       const blocked = firstReached(kinds)
       if (blocked) {
         event?.preventDefault()
-        setShown(blocked)
+        setAsked({ kind: blocked, pathname })
       } else {
-        setShown(null)
+        setAsked(null)
         action?.()
       }
     }
