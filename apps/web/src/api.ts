@@ -1,6 +1,7 @@
 import {
   adminUserSchema,
   adminUsersResponseSchema,
+  demoStatusSchema,
   entryResponseSchema,
   errorResponseSchema,
   meResponseSchema,
@@ -11,6 +12,7 @@ import {
   type ChangePassword,
   type CreateEntry,
   type CreateUser,
+  type DemoGuestRequest,
   type Entry,
   type EntryFilters,
   type Me,
@@ -160,6 +162,18 @@ export const changePassword = async (input: ChangePassword) => {
 export const signIn = async (credentials: { username: string; password: string }) => {
   await request('POST', '/api/v1/auth/sign-in/username', credentials)
 }
+
+export const createGuest = async (input: DemoGuestRequest): Promise<Me> =>
+  parse(meResponseSchema, await request('POST', '/api/v1/demo/guests', input))
+
+export const restartDemo = async (): Promise<Me> =>
+  parse(meResponseSchema, await request('POST', '/api/v1/demo/restart'))
+
+export const demoStatusQuery = queryOptions({
+  queryKey: ['demo', 'status'],
+  queryFn: async () => parse(demoStatusSchema, await request('GET', '/api/v1/demo/status')),
+  staleTime: 0,
+})
 
 export const signOut = async () => {
   clearPendingUploads()

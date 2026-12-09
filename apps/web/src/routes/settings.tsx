@@ -20,6 +20,8 @@ import {
   transcriptionAvailabilityQuery,
   updateSettings,
 } from '../api.ts'
+import { useTimeLeftText } from '../components/demo-banner.tsx'
+import { RestartDialog } from '../components/demo-restart.tsx'
 import { Icon } from '../components/icon.tsx'
 import { AboutSettings } from '../components/about-settings.tsx'
 import { JournalsSettings } from '../components/journals-settings.tsx'
@@ -47,6 +49,8 @@ const tabs = [
 type Tab = (typeof tabs)[number]
 
 const adminOnly: Tab[] = ['transcription', 'users']
+
+const guestTabs: Tab[] = ['general', 'journals', 'stats', 'prompts', 'account', 'about']
 
 const uiLanguages: { value: Language; label: string }[] = [
   { value: 'hu', label: 'Magyar' },
@@ -388,6 +392,47 @@ function PasswordForm() {
   )
 }
 
+/** A guest has no name, password or sign-out to change: it shows when the account goes and how to start over. */
+function GuestAccount({ expiresAt }: { expiresAt: string }) {
+  const { t } = useTranslation()
+  const left = useTimeLeftText(expiresAt, 'account')
+  const [restarting, setRestarting] = useState(false)
+  return (
+    <div className="group">
+      <div className="srow">
+        <div className="fl">{t('demo.account.title')}</div>
+        <div className="acct">
+          <span>{left}</span>
+        </div>
+        <p className="hint">{t('demo.account.hint')}</p>
+      </div>
+      <div className="srow">
+        <div className="fl">{t('demo.account.restartTitle')}</div>
+        <p className="hint">{t('demo.account.restartText')}</p>
+        <div className="actions">
+          <button
+            type="button"
+            className="btn sm line"
+            onClick={() => {
+              setRestarting(true)
+            }}
+          >
+            <Icon name="retry" />
+            {t('demo.banner.restart')}
+          </button>
+        </div>
+      </div>
+      {restarting ? (
+        <RestartDialog
+          onClose={() => {
+            setRestarting(false)
+          }}
+        />
+      ) : null}
+    </div>
+  )
+}
+
 function AccountSettings({ me }: { me: Me }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -427,7 +472,10 @@ export function SettingsPage() {
   const me = useQuery(meQuery).data
 
   if (!me) return null
-  const visible = tabs.filter((name) => me.isAdmin || !adminOnly.includes(name))
+  const guest = me.guestExpiresAt !== null
+  const visible = tabs.filter((name) =>
+    guest ? guestTabs.includes(name) : me.isAdmin || !adminOnly.includes(name),
+  )
   const current = visible.find((name) => name === tab)
   if (!current) return <Navigate to="/settings/general" replace />
 
@@ -454,7 +502,13 @@ export function SettingsPage() {
       {current === 'prompts' ? <PromptsSettings me={me} /> : null}
       {current === 'transcription' ? <TranscriptionSettings /> : null}
       {current === 'users' ? <UsersSettings me={me} /> : null}
-      {current === 'account' ? <AccountSettings me={me} /> : null}
+      {current === 'account' ? (
+        me.guestExpiresAt ? (
+          <GuestAccount expiresAt={me.guestExpiresAt} />
+        ) : (
+          <AccountSettings me={me} />
+        )
+      ) : null}
       {current === 'about' ? <AboutSettings me={me} /> : null}
     </>
   )

@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ApiError, meQuery } from '../api.ts'
+import { useTimeLeftText } from '../components/demo-banner.tsx'
 import { JournalDestination } from '../components/journal-destination.tsx'
+import { useDemoStatus } from '../demo.ts'
 import { useJournals } from '../journals.ts'
 import { Dialog } from '../components/dialog.tsx'
 import { Icon } from '../components/icon.tsx'
@@ -83,6 +85,19 @@ function closeSession(session: Session) {
   void session.wakeLock?.release()
 }
 
+/** Under the controls for a guest: the 1 minute rule and how long the account lasts. */
+function DemoNote({ expiresAt }: { expiresAt: string }) {
+  const { t } = useTranslation()
+  const left = useTimeLeftText(expiresAt, 'banner')
+  return (
+    <p className="note">
+      {t('demo.recorder.note')} {left}
+    </p>
+  )
+}
+
+const nearLimitMs = 10_000
+
 const promptOf = (state: unknown) => (state as { prompt?: string } | null)?.prompt
 
 export function RecorderPage() {
@@ -92,6 +107,8 @@ export function RecorderPage() {
   const queryClient = useQueryClient()
   const [params] = useSearchParams()
   const me = useQuery(meQuery).data
+  const demo = useDemoStatus()
+  const guest = me?.guestExpiresAt != null
   const entryId = params.get('entry') ?? undefined
   const { newEntryJournalId } = useJournals()
   const [prompt, setPrompt] = useState<string | null>(() =>
@@ -105,6 +122,9 @@ export function RecorderPage() {
   const [progress, setProgress] = useState({ done: 0, total: 1 })
   const [attempt, setAttempt] = useState(0)
   const [limitReached, setLimitReached] = useState(false)
+  const limitMs = demo?.limits.maxRecordingMs ?? maxRecordingMs
+  const limitRef = useRef(limitMs)
+  const stoppedAtLimit = useRef(false)
   const stopRef = useRef<() => Promise<void>>(undefined)
   const session = useRef<Session | undefined>(undefined)
   const saved = useRef<Blob | undefined>(undefined)
@@ -117,6 +137,10 @@ export function RecorderPage() {
     // runs once: the question is kept in state, a reload starts without it
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    limitRef.current = limitMs
+  }, [limitMs])
 
   useEffect(() => {
     let cancelled = false
@@ -135,7 +159,8 @@ export function RecorderPage() {
       if (!session.current) return
       const spent = elapsedOf(session.current.clock)
       setElapsed(spent)
-      if (spent >= maxRecordingMs) {
+      if (spent >= limitRef.current) {
+        stoppedAtLimit.current = true
         setLimitReached(true)
         void stopRef.current?.()
       }
@@ -187,7 +212,13 @@ export function RecorderPage() {
           )
           void queryClient.invalidateQueries({ queryKey: ['entries', result.entryId] })
           if (prompt) void queryClient.invalidateQueries({ queryKey: ['prompt'] })
-          await navigate(`/entries/${result.entryId}`, { replace: true, state: { askMood: true } })
+          await navigate(`/entries/${result.entryId}`, {
+            replace: true,
+            state: {
+              askMood: true,
+              ...(guest && stoppedAtLimit.current ? { demoStopped: true } : {}),
+            },
+          })
           return
         } catch (error) {
           const gone =
@@ -208,7 +239,7 @@ export function RecorderPage() {
         }
       }
     },
-    [me, entryId, newEntryJournalId, prompt, navigate, queryClient],
+    [me, guest, entryId, newEntryJournalId, prompt, navigate, queryClient],
   )
 
   const stop = async () => {
@@ -308,7 +339,34 @@ export function RecorderPage() {
       <div className="timer" role="timer" aria-label={t('recorder.elapsed')}>
         {formatTimer(elapsed)}
       </div>
-      <p className="sub">{t('recorder.calm')}</p>
+      {guest ? (
+        <div className="capbox">
+          <span
+            className="capnote"
+            style={elapsed >= limitMs - nearLimitMs ? undefined : { visibility: 'hidden' }}
+          >
+            <Icon name="clock" />
+            {t('demo.recorder.secondsLeft', {
+              count: Math.max(0, Math.ceil((limitMs - elapsed) / 1000)),
+            })}
+          </span>
+          <div
+            className="progress capbar"
+            role="progressbar"
+            aria-label={t('recorder.elapsed')}
+            aria-valuenow={Math.min(Math.round(elapsed / 1000), limitMs / 1000)}
+            aria-valuemin={0}
+            aria-valuemax={limitMs / 1000}
+          >
+            <i style={{ width: `${String(Math.min(100, (elapsed / limitMs) * 100))}%` }} />
+          </div>
+          <div className="capends" aria-hidden="true">
+            <span>0:00</span>
+            <span>{t('demo.recorder.max')}</span>
+          </div>
+        </div>
+      ) : null}
+      {guest ? null : <p className="sub">{t('recorder.calm')}</p>}
       <div className="meter" aria-hidden="true" data-testid="meter">
         {levels.map((level, index) => (
           <span key={index} style={{ height: `${String(8 + Math.round(level * 100))}px` }} />
@@ -332,7 +390,7 @@ export function RecorderPage() {
       ) : null}
       {limitReached ? (
         <p className="sub" role="status">
-          {t('recorder.limitReached')}
+          {guest ? t('demo.recorder.stopped') : t('recorder.limitReached')}
         </p>
       ) : null}
       {phase === 'saving' ? (
@@ -377,6 +435,7 @@ export function RecorderPage() {
           {phase === 'paused' ? t('recorder.resume') : t('recorder.pause')}
         </button>
       </div>
+      {me?.guestExpiresAt ? <DemoNote expiresAt={me.guestExpiresAt} /> : null}
       {confirming ? (
         <Dialog
           role="alertdialog"

@@ -7,7 +7,7 @@ import {
 } from '@nightjar/shared/photos'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
-import { deletePhoto, entryPhotosQuery } from './api.ts'
+import { deletePhoto, demoStatusQuery, entryPhotosQuery } from './api.ts'
 import { usePhotoUploads, type PhotoRefusal } from './photo-uploads.tsx'
 
 export interface QueuedPhoto {
@@ -88,6 +88,7 @@ export function usePhotoQueue({
       ),
     )
     await queryClient.invalidateQueries({ queryKey: entryPhotosQuery(id).queryKey })
+    void queryClient.invalidateQueries({ queryKey: demoStatusQuery.queryKey })
   }
 
   const remove = async (photoId: string) => {

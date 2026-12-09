@@ -161,6 +161,108 @@ export const hu = {
   auth: {
     logout: 'Kijelentkezés',
   },
+  demo: {
+    signIn: {
+      title: 'Próbáld ki a Nightjart.',
+      lead: 'Saját fiók 24 órára, regisztráció nélkül.',
+      try: 'Kipróbálom',
+      hint: 'Mintanaplóval indulsz, bármit kipróbálhatsz.',
+      haveAccount: 'Van már fiókod?',
+      showForm: 'Bejelentkezés',
+    },
+    lang: {
+      title: 'Milyen nyelven próbálnád?',
+      close: 'Bezárás',
+      group: 'Nyelv',
+      hu: 'magyar mintanapló',
+      en: 'angol mintanapló',
+      privacy:
+        'Ne mondj semmi személyeset. A hangot egy felhős szolgáltató írja le. 24 óra múlva minden törlődik.',
+    },
+    starting: {
+      title: 'A mintanapló készül…',
+      text: 'Pár másodperc, és bent vagy.',
+    },
+    banner: {
+      label: 'Demó',
+      left_one: '{{count}} óra múlva törlődik',
+      left_other: '{{count}} óra múlva törlődik',
+      leftSoon: 'kevesebb mint 1 óra múlva törlődik',
+      restart: 'Újrakezdés',
+    },
+    restart: {
+      title: 'Újrakezded?',
+      text: 'Minden törlődik, és új mintanaplót kapsz.',
+      confirm: 'Újrakezdés',
+      cancel: 'Mégse',
+      busy: 'Újrakezdés…',
+    },
+    ended: {
+      title: 'A demód lejárt, minden törlődött.',
+      text: 'Köszi, hogy kipróbáltad. Indíthatsz egy újat.',
+      again: 'Új demó',
+    },
+    errors: {
+      demo_full: { title: 'Mára betelt a demó.', text: 'Gyere vissza holnap.' },
+      too_many_attempts: {
+        title: 'Erről a hálózatról most sok próba jött.',
+        text: 'Várj egy kicsit, és próbáld újra.',
+      },
+      demo_bot_check_failed: {
+        title: 'Nem sikerült az ellenőrzés.',
+        text: 'Frissítsd az oldalt, és próbáld újra.',
+      },
+      server: {
+        title: 'Most nem sikerült elindítani.',
+        text: 'Próbáld újra egy perc múlva.',
+      },
+      demo_entry_limit: {
+        title: 'Elérted az 5 új bejegyzést.',
+        text: 'Törölj egyet, vagy kezdd újra.',
+      },
+      demo_recording_limit: {
+        title: 'Elérted az 5 új felvételt.',
+        text: 'Törölj egyet, vagy kezdd újra.',
+      },
+      demo_photo_limit: {
+        title: 'Elérted az 5 fotót.',
+        text: 'A demóban ennél több nem fér el.',
+      },
+      recording_too_long: {
+        title: 'Ez a hang hosszabb 1 percnél.',
+        text: 'A demóban legfeljebb 1 perces hangot tölthetsz fel.',
+      },
+      file_too_large: {
+        title: 'Ez a fájl túl nagy.',
+        text: 'A demóban legfeljebb 10 MB-os fájl jó.',
+      },
+      demo_guest: {
+        title: 'Ezt a vendégfiókkal nem lehet.',
+        text: 'Kezdd újra, ha tiszta lappal indulnál.',
+      },
+    },
+    tryAgain: 'Újra',
+    recorder: {
+      note: 'Demó: egy felvétel legfeljebb 1 perc.',
+      secondsLeft: 'Még {{count}} mp',
+      max: '1:00 max',
+      stopped: 'Leállt 1:00-nál',
+      stoppedText: 'A demóban egy felvétel legfeljebb 1 perc.',
+    },
+    paused: {
+      title: 'Ma már nem írunk le több hangot a demóban, holnap folytatjuk.',
+      text: 'A felvételed megmarad.',
+    },
+    account: {
+      title: 'Vendégfiók',
+      left_one: '{{count}} óra múlva törlődik',
+      left_other: '{{count}} óra múlva törlődik',
+      leftSoon: 'kevesebb mint 1 óra múlva törlődik',
+      hint: 'Addig ugyanezen az eszközön folytathatod.',
+      restartTitle: 'Újrakezdés',
+      restartText: 'Minden törlődik, és új mintanaplót kapsz.',
+    },
+  },
   lookbacks: {
     title: 'Ezen a napon',
     monthAgo: 'Egy hónapja',
@@ -522,6 +624,8 @@ export const hu = {
       notPhotoText: 'JPEG, PNG vagy WebP képet tölthetsz fel.',
       heic: '{{name}}: ezt a formátumot nem tudjuk megnyitni',
       heicText: 'Mentsd el JPEG-ként. iPhone-ról, a Nightjarból feltöltve magától JPEG lesz.',
+      demoLimit: 'Elérted az 5 fotót',
+      demoLimitText: 'A demóban ennél több nem fér el.',
       close: 'Üzenet bezárása',
     },
     viewer: {
