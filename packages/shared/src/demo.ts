@@ -1,3 +1,4 @@
+import './zod-config.ts'
 import { z } from 'zod'
 
 export const demoAdminDaySchema = z.object({ day: z.string(), guests: z.number() })

@@ -1,3 +1,4 @@
+import './zod-config.ts'
 import { z } from 'zod'
 import { entryDateSchema, promptTextSchema, type Language } from './index.ts'
 
