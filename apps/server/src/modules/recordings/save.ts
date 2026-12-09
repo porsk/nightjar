@@ -33,6 +33,8 @@ export interface SaveRequest {
   /** The question a newly made entry answers. */
   promptText?: string | null | undefined
   requestId: string
+  /** Runs in the same transaction, before anything is inserted. */
+  beforeInsert?: (tx: Transaction) => Promise<void>
   /** Runs in the same transaction as the recording insert. */
   inTransaction?: (tx: Transaction, recordingId: string) => Promise<void>
 }
@@ -60,6 +62,7 @@ export async function saveRecording(dependencies: SaveDependencies, request: Sav
   try {
     const status = await transcription.initialStatus()
     const row = await database.db.transaction(async (tx) => {
+      await request.beforeInsert?.(tx)
       let targetEntry = request.entryId ?? undefined
       if (targetEntry === undefined) {
         const journalId = request.journalId ?? (await defaultJournalId(tx, user.id))

@@ -19,6 +19,7 @@ import { AppError } from '../../errors.ts'
 import { defaultJournalId, ownedJournal } from '../journals/owned.ts'
 import type { Logger } from '../../logger.ts'
 import { photoKey, photoThumbKey, type Storage } from '../../storage.ts'
+import type { GuestGuard } from '../demo/guard.ts'
 import { pickFilters } from './filters.ts'
 import { decodeCursor } from './timeline.ts'
 import { listEntries } from './timeline-query.ts'
@@ -68,7 +69,12 @@ function invalidInput(error: z.ZodError): AppError {
 
 export function registerEntryRoutes(
   app: App,
-  { database, storage, now }: { database: Database; storage: Storage; now: () => Date },
+  {
+    database,
+    storage,
+    now,
+    guestGuard,
+  }: { database: Database; storage: Storage; now: () => Date; guestGuard?: GuestGuard | undefined },
 ) {
   const { db } = database
 
@@ -101,18 +107,22 @@ export function registerEntryRoutes(
       parsed.data.journalId === undefined
         ? await defaultJournalId(db, user.id)
         : (await ownedJournal(db, user.id, parsed.data.journalId)).id
-    const [row] = await db
-      .insert(entries)
-      .values({
-        userId: user.id,
-        entryDate: parsed.data.entryDate ?? todayIn(user.timeZone, now()),
-        bodyMd: parsed.data.bodyMd ?? '',
-        wordCount: countWords(parsed.data.bodyMd ?? ''),
-        mood: parsed.data.mood ?? null,
-        journalId,
-        promptText: parsed.data.promptText ?? null,
-      })
-      .returning(entryColumns)
+    const row = await db.transaction(async (tx) => {
+      await guestGuard?.admit(tx, user, 'entry')
+      const [created] = await tx
+        .insert(entries)
+        .values({
+          userId: user.id,
+          entryDate: parsed.data.entryDate ?? todayIn(user.timeZone, now()),
+          bodyMd: parsed.data.bodyMd ?? '',
+          wordCount: countWords(parsed.data.bodyMd ?? ''),
+          mood: parsed.data.mood ?? null,
+          journalId,
+          promptText: parsed.data.promptText ?? null,
+        })
+        .returning(entryColumns)
+      return created
+    })
     if (!row) throw new Error('entry was not created')
     return reply.code(201).send(toEntry(row))
   })

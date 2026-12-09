@@ -31,6 +31,7 @@ import { registerSearchRoutes } from './modules/search/routes.ts'
 import { registerStatsRoutes } from './modules/stats/routes.ts'
 import { registerCalendarRoutes } from './modules/calendar/routes.ts'
 import { registerUserRoutes } from './modules/users/routes.ts'
+import { createGuestGuard } from './modules/demo/guard.ts'
 import { registerDemoRoutes, type DemoOptions } from './modules/demo/routes.ts'
 import { registerTranscriptionRoutes } from './modules/transcription/routes.ts'
 import type { CloudProvider } from './modules/transcription/cloud/provider.ts'
@@ -203,7 +204,8 @@ export async function buildApp({
     demo,
   })
   registerSettingsRoutes(app, { database })
-  registerEntryRoutes(app, { database, storage, now: clock })
+  const guestGuard = demo ? createGuestGuard({ database, now: clock }) : undefined
+  registerEntryRoutes(app, { database, storage, now: clock, guestGuard })
   registerLookbackRoutes(app, { database })
   registerPromptRoutes(app, { database, now: clock })
   registerRecordingRoutes(app, {
@@ -225,8 +227,9 @@ export async function buildApp({
     partIdleTimeoutMs: uploadPartIdleTimeoutMs,
     partsPerAddress: uploadPartsPerAddress,
     queueUploadExpire,
+    guestGuard,
   })
-  registerPhotoRoutes(app, { database, storage, metrics })
+  registerPhotoRoutes(app, { database, storage, metrics, guestGuard })
   registerJournalRoutes(app, { database, storage, queueCloudCleanup })
   registerSearchRoutes(app, { database })
   registerUserRoutes(app, { database, storage, events, queueCloudCleanup, appVersion })

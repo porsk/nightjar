@@ -127,6 +127,8 @@ export function createVoiceHarness(context: {
     }
     /** Replaces `NIGHTJAR_SECRET_KEY`, for tests that stand in for a changed secret. */
     secretKey?: string
+    /** Turns demo mode on, with the caps a test wants. */
+    demo?: { guestsPerDay?: number; transcribeMsPerDay?: number }
   }
 
   async function launch(options: LaunchOptions = {}) {
@@ -163,6 +165,15 @@ export function createVoiceHarness(context: {
       providers,
       keys,
       now: () => options.now ?? new Date('2026-11-26T20:30:00Z'),
+      demo: options.demo
+        ? {
+            transcribeMsPerDay: options.demo.transcribeMsPerDay ?? 60 * 60_000,
+            hasTranscriptionJob: jobs.hasTranscriptionJob,
+            onCounted: (lengthMs) => {
+              test.metrics.demoTranscribedSeconds.inc(lengthMs / 1000)
+            },
+          }
+        : undefined,
     })
     const cleaner = createCopyCleaner({
       database,
@@ -192,6 +203,16 @@ export function createVoiceHarness(context: {
       queueCloudCleanup: jobs.enqueueCloudCleanup,
       queueUploadExpire: jobs.enqueueUploadExpire,
       now: () => options.now ?? new Date('2026-11-26T20:30:00Z'),
+      ...(options.demo
+        ? {
+            demo: {
+              turnstileSiteKey: 'site-key',
+              guestsPerDay: options.demo.guestsPerDay ?? 100,
+              transcribeMsPerDay: options.demo.transcribeMsPerDay ?? 60 * 60_000,
+              verifyTurnstile: () => Promise.resolve(true),
+            },
+          }
+        : {}),
     })
     test.readiness.markMigrated()
     const handler = createTranscribeHandler({

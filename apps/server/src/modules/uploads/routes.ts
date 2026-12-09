@@ -32,6 +32,7 @@ import { uploadFolderKey, uploadPartKey, type Storage } from '../../storage.ts'
 import { ownedJournal } from '../journals/owned.ts'
 import type { Metrics } from '../../metrics.ts'
 import type { Remux } from '../recordings/remux.ts'
+import type { GuestGuard } from '../demo/guard.ts'
 import { saveRecording } from '../recordings/save.ts'
 import { toRecording } from '../recordings/to-recording.ts'
 import type { TranscriptionService } from '../transcription/service.ts'
@@ -45,6 +46,7 @@ const idSchema = z.uuid()
 const failureStatus: Record<string, number> = {
   unsupported_audio: 415,
   recording_too_long: 413,
+  demo_recording_limit: 403,
   entry_not_found: 404,
   journal_not_found: 404,
 }
@@ -66,6 +68,7 @@ interface Dependencies {
   /** Parts per minute from one address, whoever sends them. */
   partsPerAddress?: number | undefined
   queueUploadExpire?: ((data: UploadExpireJobData, startAfter: Date) => Promise<void>) | undefined
+  guestGuard?: GuestGuard | undefined
 }
 
 /** Puts uploads that a stopped server left in `joining` back to `receiving`. Their parts are still there. */
@@ -152,6 +155,7 @@ function addUploadRoutes(
     partIdleTimeoutMs,
     partsPerAddress,
     queueUploadExpire,
+    guestGuard,
   }: Dependencies,
 ) {
   const { db } = database
@@ -258,6 +262,8 @@ function addUploadRoutes(
     if (!parsed.success) throw new AppError(400, 'invalid_request')
     const { size, language, entryId, entryDate, journalId, promptText } = parsed.data
     if (size > maxBytes) throw new AppError(413, 'file_too_large')
+    guestGuard?.assertUploadSize(user, size)
+    await guestGuard?.check(user, 'recording')
     if (journalId !== undefined) await ownedJournal(db, user.id, journalId)
     if (entryDate !== undefined && entryDate > todayIn(user.timeZone, now())) {
       throw new AppError(400, 'invalid_entry_date')
@@ -433,6 +439,7 @@ function addUploadRoutes(
         throw error
       })
       if (durationMs > maxRecordingMs) throw new AppError(413, 'recording_too_long')
+      guestGuard?.assertRecordingLength(user, durationMs)
 
       saved = await saveRecording(
         { database, storage, events, transcription, now, logger: app.log, metrics, remux },
@@ -448,6 +455,9 @@ function addUploadRoutes(
           journalId: row.journalId,
           promptText: row.promptText,
           requestId: request.id,
+          beforeInsert: async (tx) => {
+            await guestGuard?.admit(tx, user, 'recording')
+          },
           inTransaction: async (tx, recordingId) => {
             await tx
               .update(uploads)

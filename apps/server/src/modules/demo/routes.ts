@@ -5,10 +5,10 @@ import {
   type DemoStatus,
   type Language,
 } from '@nightjar/shared'
-import { count, eq, isNull, and } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { Database } from '../../database.ts'
-import { entries, photos, recordings, users } from '../../db/schema.ts'
+import { users } from '../../db/schema.ts'
 import { AppError } from '../../errors.ts'
 import type { Events } from '../../events.ts'
 import type { Logger } from '../../logger.ts'
@@ -17,11 +17,12 @@ import type { Storage } from '../../storage.ts'
 import type { Auth } from '../auth/auth.ts'
 import { setCookies, toMe } from '../auth/routes.ts'
 import { deleteUser } from '../users/delete-user.ts'
-import { addToDay, demoDayFor } from './days.ts'
+import { registerDemoAdminRoutes } from './admin-routes.ts'
+import { addToDay, demoDayFor, transcribedMsOn } from './days.ts'
 import { createGuest } from './guests.ts'
 import { startGuestSession } from './guest-session.ts'
-import { guestLimits, usedOf } from './limits.ts'
-import { sampleCounts } from './sample/index.ts'
+import { guestUsage } from './guard.ts'
+import { guestLimits, isTranscriptionPaused } from './limits.ts'
 import type { VerifyTurnstile } from './turnstile.ts'
 
 type App = FastifyInstance<Server, IncomingMessage, ServerResponse, Logger>
@@ -170,21 +171,8 @@ export function registerDemoRoutes(
       .from(users)
       .where(eq(users.id, me.id))
     if (!current?.guestLanguage || !me.guestExpiresAt) throw new AppError(401, 'unauthorized')
-    const sample = sampleCounts(current.guestLanguage)
-
-    const [textEntries] = await db
-      .select({ total: count() })
-      .from(entries)
-      .leftJoin(recordings, eq(recordings.entryId, entries.id))
-      .where(and(eq(entries.userId, me.id), isNull(recordings.id)))
-    const [recordingRows] = await db
-      .select({ total: count() })
-      .from(recordings)
-      .where(eq(recordings.userId, me.id))
-    const [photoRows] = await db
-      .select({ total: count() })
-      .from(photos)
-      .where(eq(photos.userId, me.id))
+    const usage = await guestUsage(db, me.id, current.guestLanguage)
+    const usedMs = await transcribedMsOn(db, await demoDayFor(db, now()))
 
     return demoStatusSchema.parse({
       expiresAt: me.guestExpiresAt,
@@ -192,19 +180,21 @@ export function registerDemoRoutes(
         maxRecordingMs: guestLimits.maxRecordingMs,
         maxUploadBytes: guestLimits.maxUploadBytes,
         entries: {
-          used: usedOf(textEntries?.total ?? 0, sample.textEntries),
+          used: usage.entries,
           max: guestLimits.entries,
         },
         recordings: {
-          used: usedOf(recordingRows?.total ?? 0, sample.recordings),
+          used: usage.recordings,
           max: guestLimits.recordings,
         },
         photos: {
-          used: usedOf(photoRows?.total ?? 0, sample.photos),
+          used: usage.photos,
           max: guestLimits.photos,
         },
       },
-      transcriptionPaused: false,
+      transcriptionPaused: isTranscriptionPaused(usedMs, options.transcribeMsPerDay),
     })
   })
+
+  registerDemoAdminRoutes(app, { database, now, demo })
 }

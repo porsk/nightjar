@@ -150,6 +150,12 @@ export function createJobs(databaseUrl: string, logger: Logger, options: JobsOpt
       return { [transcribeQueue]: waiting.length }
     },
 
+    /** Whether a job for this recording is waiting, being retried or running. */
+    hasTranscriptionJob: async (recordingId: string) => {
+      const found = await boss.findJobs(transcribeQueue, { key: recordingId })
+      return found.some((job) => ['created', 'retry', 'active'].includes(job.state))
+    },
+
     hasQueuedJobs: async () =>
       (await boss.findJobs(transcribeQueue, { queued: true, limit: 1 })).length > 0,
   }
