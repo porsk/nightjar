@@ -1020,6 +1020,10 @@ html {
   stroke-width: 1.8;
 }
 
+.unready {
+  visibility: hidden;
+}
+
 .rec-label {
   margin-top: 40px;
   font-weight: 600;
@@ -4092,6 +4096,7 @@ svg.fc.tint .mo {
   border-radius: 22px;
   border: 0;
   background: none;
+  white-space: nowrap;
   font: 600 19px var(--serif);
   color: var(--text);
 }
@@ -4121,6 +4126,18 @@ svg.fc.tint .mo {
   min-height: 44px;
   padding: 0 10px;
   font-size: 15px;
+}
+
+@media (max-width: 399px) {
+  .mhead .mt {
+    gap: 2px;
+    padding: 0 4px;
+    font-size: 17px;
+  }
+
+  .mhead .btn.text {
+    padding: 0 4px;
+  }
 }
 
 .mgrid {
