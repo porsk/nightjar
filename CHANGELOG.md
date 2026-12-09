@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.0](https://github.com/porsk/nightjar/compare/nightjar-v0.8.2...nightjar-v0.9.0) (2026-12-09)
+
+
+### Features
+
+* **demo:** guest limits, transcription cap and admin demo API ([#122](https://github.com/porsk/nightjar/issues/122)) ([72bb9ec](https://github.com/porsk/nightjar/commit/72bb9ec4511e2cc7fcbe76249510ba5dc406aabb))
+* **demo:** guests, sample journal, Turnstile, guards and cleanup (server) ([#120](https://github.com/porsk/nightjar/issues/120)) ([000a454](https://github.com/porsk/nightjar/commit/000a454e32fef589a4dcc6d3097b34566a95ac47))
+* **demo:** web, admin Demo tab, demo e2e suite and docs ([#123](https://github.com/porsk/nightjar/issues/123)) ([96dfde1](https://github.com/porsk/nightjar/commit/96dfde1de145a988d409eabb4688925dc4a10597))
+
 ## [0.8.2](https://github.com/porsk/nightjar/compare/nightjar-v0.8.1...nightjar-v0.8.2) (2026-12-09)
 
 
