@@ -1324,8 +1324,8 @@ const stopBody=()=>`<div class="topbar"><button class="back">${ic('back')}${L('M
 /* ---- limit messages ---- */
 const lim=(icon,b,p,btn)=>`<div class="lim">${ic(icon)}<div><b>${b}</b><p>${p}</p>${btn?`<button class="btn sm line">${btn}</button>`:''}</div></div>`;
 const limitsBody=()=>`<h1 class="title top">${L('Korlátok a demóban','Demo limits')}</h1>
-  <span class="anno">${L('Ma: elfogyott a 20 bejegyzés','Today: 20 entries used')}</span>
-  ${lim('info',L('Elérted a 20 bejegyzést.','You’ve reached 20 entries.'),L('Kezdd újra, ha többet próbálnál.','Start over if you’d like to try more.'),L('Újrakezdés','Start over'))}
+  <span class="anno">${L('Elfogyott az 5 új bejegyzés','5 new entries used')}</span>
+  ${lim('info',L('Elérted az 5 új bejegyzést.','You’ve made 5 new entries.'),L('Törölj egyet, vagy kezdd újra.','Delete one, or start over.'),L('Újrakezdés','Start over'))}
   <span class="anno">${L('Fotó: elfogyott az 5','Photos: 5 used')}</span>
   ${lim('img',L('Elérted az 5 fotót.','You’ve reached 5 photos.'),L('A demóban ennél több nem fér el.','The demo has room for no more.'))}
   <span class="anno">${L('Feltöltés: túl hosszú','Upload: too long')}</span>
