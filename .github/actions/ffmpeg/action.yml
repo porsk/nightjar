@@ -1,0 +1,28 @@
+name: ffmpeg
+description: Put a pinned static ffmpeg and ffprobe on PATH (cached, sha256 checked)
+
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache@v6.1.0
+      with:
+        path: ~/ffmpeg-static
+        key: ffmpeg-${{ runner.os }}-n8.1.4-6-gb017be31ff
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        TAG: autobuild-2026-12-08-12-40
+        ARCHIVE: ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1
+        SHA256: b979d3dc0e574da03186e30704e220a12118ea631adb5cdaf5f26704c9c3a019
+      run: |
+        curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+          --output "$RUNNER_TEMP/ffmpeg.tar.xz" \
+          "https://github.com/BtbN/FFmpeg-Builds/releases/download/$TAG/$ARCHIVE.tar.xz"
+        echo "$SHA256  $RUNNER_TEMP/ffmpeg.tar.xz" | sha256sum --check
+        mkdir -p ~/ffmpeg-static
+        tar -xJf "$RUNNER_TEMP/ffmpeg.tar.xz" --strip-components=2 -C ~/ffmpeg-static "$ARCHIVE/bin/ffmpeg" "$ARCHIVE/bin/ffprobe"
+    - shell: bash
+      run: |
+        echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
+        "$HOME/ffmpeg-static/ffmpeg" -version | head -n 1
