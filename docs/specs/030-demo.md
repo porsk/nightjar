@@ -1,6 +1,6 @@
 # 030 Public demo with temporary guests
 
-Status: building
+Status: done
 Milestone: 0.9
 
 ## Why

@@ -63,7 +63,7 @@ export function missingNotes(notes: ReleaseNote[], appVersion: string): boolean 
 export const releaseNotes: ReleaseNote[] = [
   {
     version: '0.9.0',
-    date: '2026-12-10',
+    date: '2026-12-09',
     items: [
       {
         id: 'demo-mode',
