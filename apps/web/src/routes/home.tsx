@@ -162,7 +162,7 @@ export function HomePage() {
           <Link
             to="/record"
             {...(promptState ? { state: promptState } : {})}
-            onClick={gate.guard('recordings')}
+            onClick={gate.guard(['entries', 'recordings'])}
             className="rec"
             aria-label={t(question === null ? 'home.record' : 'home.prompt.record')}
           >
@@ -183,7 +183,11 @@ export function HomePage() {
             <Icon name="pen" />
             {t(question === null ? 'home.write' : 'home.prompt.write')}
           </button>
-          <Link to="/upload" className="btn text upl" onClick={gate.guard('recordings')}>
+          <Link
+            to="/upload"
+            className="btn text upl"
+            onClick={gate.guard(['entries', 'recordings'])}
+          >
             <Icon name="upload" />
             {t('home.upload')}
           </Link>
