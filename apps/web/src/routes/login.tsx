@@ -32,6 +32,7 @@ function SignInForm() {
     setError(undefined)
     try {
       await signIn({ username, password })
+      forgetGuest()
       // with a session the app swaps to its signed-in routes, where this page sends the user on to `next`
       await queryClient.query({ ...meQuery, staleTime: 0 })
     } catch (caught) {

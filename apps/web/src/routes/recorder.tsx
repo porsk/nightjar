@@ -97,6 +97,9 @@ function DemoNote({ expiresAt }: { expiresAt: string }) {
 }
 
 const nearLimitMs = 10_000
+/** The recorder stops a little before the limit, so the saved length never passes what the server allows. */
+const stopMarginMs = 500
+const guestMaxRecordingMs = 60_000
 
 const promptOf = (state: unknown) => (state as { prompt?: string } | null)?.prompt
 
@@ -122,7 +125,7 @@ export function RecorderPage() {
   const [progress, setProgress] = useState({ done: 0, total: 1 })
   const [attempt, setAttempt] = useState(0)
   const [limitReached, setLimitReached] = useState(false)
-  const limitMs = demo?.limits.maxRecordingMs ?? maxRecordingMs
+  const limitMs = demo?.limits.maxRecordingMs ?? (guest ? guestMaxRecordingMs : maxRecordingMs)
   const limitRef = useRef(limitMs)
   const stoppedAtLimit = useRef(false)
   const stopRef = useRef<() => Promise<void>>(undefined)
@@ -159,7 +162,7 @@ export function RecorderPage() {
       if (!session.current) return
       const spent = elapsedOf(session.current.clock)
       setElapsed(spent)
-      if (spent >= limitRef.current) {
+      if (spent >= limitRef.current - stopMarginMs) {
         stoppedAtLimit.current = true
         setLimitReached(true)
         void stopRef.current?.()

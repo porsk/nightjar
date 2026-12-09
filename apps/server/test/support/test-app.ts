@@ -52,6 +52,7 @@ export const inertTranscription = {
   transcribeBacklog: () => Promise.resolve(0),
   resume: () => Promise.resolve(),
   releaseHeld: () => Promise.resolve(),
+  heldRecordingIds: () => Promise.resolve([]),
   whenIdle: () => Promise.resolve(),
 } satisfies TranscriptionService
 

@@ -22,7 +22,7 @@ const host = 'localhost'
 
 /** A WAV with a correct header and silence, `seconds` long. */
 const silentWav = (seconds: number) => {
-  const pcmBytes = seconds * 32000
+  const pcmBytes = Math.round(seconds * 32000)
   const header = Buffer.from(enWav.subarray(0, 44))
   header.writeUInt32LE(36 + pcmBytes, 4)
   header.writeUInt32LE(pcmBytes, 40)
@@ -161,10 +161,10 @@ describe('030-demo: guest limits, transcription cap and admin routes against a r
       expect(allowed.statusCode).toBe(201)
     })
 
-    it('AC-15: a recording over 60 s is refused at complete and nothing is saved', async () => {
+    it('AC-15: a recording over 60 s (and a second of slack) is refused at complete and nothing is saved', async () => {
       const { app } = await launch()
       const guest = await guestOf(app)
-      const response = await uploadClip(app, guest, silentWav(61))
+      const response = await uploadClip(app, guest, silentWav(61.5))
       expect(response.statusCode).toBe(413)
       expect(codeOf(response)).toBe('recording_too_long')
       expect(
@@ -174,6 +174,9 @@ describe('030-demo: guest limits, transcription cap and admin routes against a r
 
       const exactly = await uploadClip(app, guest, silentWav(60))
       expect(exactly.statusCode).toBe(201)
+
+      const slightlyOver = await uploadClip(app, guest, silentWav(60.6))
+      expect(slightlyOver.statusCode).toBe(201)
     })
 
     it('AC-16: the sixth new entry is refused, a deleted one frees room, and the day counts text entries', async () => {
@@ -341,6 +344,7 @@ describe('030-demo: guest limits, transcription cap and admin routes against a r
 
       const status = await app.call(guest, 'GET', '/api/v1/demo/status')
       expect(status.json<{ transcriptionPaused: boolean }>().transcriptionPaused).toBe(true)
+      expect(status.json<{ heldRecordingIds: string[] }>().heldRecordingIds).toEqual([second.id])
 
       await app.transcription.resume()
       expect(await jobsFor(second.id)).toBe(0)

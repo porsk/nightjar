@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { meQuery, restartDemo } from '../api.ts'
+import { clearPendingUploads } from '../pending-upload.ts'
 import { forgetUserData } from '../session.ts'
 import { BusyButton } from './busy-button.tsx'
 import { Dialog } from './dialog.tsx'
@@ -23,7 +24,9 @@ export function RestartDialog({ onClose }: { onClose: () => void }) {
     setError(undefined)
     try {
       const fresh = await restartDemo()
+      await queryClient.cancelQueries({ queryKey: meQuery.queryKey })
       forgetUserData(queryClient)
+      clearPendingUploads()
       queryClient.setQueryData(meQuery.queryKey, fresh)
       onClose()
       await navigate('/', { replace: true })
