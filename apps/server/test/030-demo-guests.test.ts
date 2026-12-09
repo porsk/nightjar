@@ -93,10 +93,18 @@ describe('030-demo: guests against a real Postgres', () => {
         ...(init.payload ? { payload: init.payload } : {}),
       })
 
+    const ensureAdmin = async () => {
+      if ((await count('users', sql`is_admin and guest_expires_at is null`)) > 0) return
+      await database.db
+        .insert(users)
+        .values({ name: 'Owner', username: 'owner', isAdmin: true, timeZone: 'UTC' })
+    }
+
     const newGuest = async (
       body: { language?: 'hu' | 'en'; timeZone?: string; token?: string } = {},
       ip = nextIp(),
     ) => {
+      await ensureAdmin()
       const response = await request('POST', '/api/v1/demo/guests', {
         ip,
         payload: { language: 'en', timeZone: 'Europe/Budapest', token: 'pass', ...body },
@@ -104,7 +112,7 @@ describe('030-demo: guests against a real Postgres', () => {
       const cookie = response.cookies.map((entry) => `${entry.name}=${entry.value}`).join('; ')
       return { response, cookie, ip, me: response.json<{ id: string }>() }
     }
-    return { ...test, auth, storage, dataDir, request, newGuest, checked }
+    return { ...test, auth, storage, dataDir, request, newGuest, ensureAdmin, checked }
   }
 
   const count = async (table: string, where = sql`true`) => {
@@ -113,6 +121,8 @@ describe('030-demo: guests against a real Postgres', () => {
     )
     return rows[0]?.total ?? 0
   }
+
+  const guestRows = sql`guest_expires_at is not null`
 
   const dayRow = async () => {
     const [row] = await database.db.select().from(demoDays)
@@ -133,6 +143,27 @@ describe('030-demo: guests against a real Postgres', () => {
     expect(
       (await request('POST', '/api/v1/demo/restart', { cookie: user.cookie })).statusCode,
     ).toBe(404)
+
+    expect((await request('GET', '/api/v1/demo/status')).statusCode).toBe(404)
+    expect((await request('POST', '/api/v1/demo/restart')).statusCode).toBe(404)
+    expect((await request('POST', '/api/v1/demo/guests')).statusCode).toBe(404)
+  })
+
+  it('AC-1: with demo mode but no admin account yet, no guest is made and setup is still needed', async () => {
+    const { request } = await launch()
+    const response = await request('POST', '/api/v1/demo/guests', {
+      payload: { language: 'en', timeZone: 'Europe/Budapest', token: 'pass' },
+    })
+    expect(response.statusCode).toBe(404)
+    expect(await count('users')).toBe(0)
+  })
+
+  it('AC-1: guests do not end first-run setup', async () => {
+    const { newGuest, request, ensureAdmin } = await launch()
+    await ensureAdmin()
+    expect((await newGuest()).response.statusCode).toBe(201)
+    await database.db.delete(users).where(sql`not ${guestRows}`)
+    expect((await request('GET', '/api/v1/setup')).json()).toMatchObject({ needed: true })
   })
 
   it('AC-4: with demo mode /setup carries the site key and the CSP allows Cloudflare for scripts and frames', async () => {
@@ -230,12 +261,28 @@ describe('030-demo: guests against a real Postgres', () => {
     expect((await request('GET', '/api/v1/me', { cookie })).statusCode).toBe(401)
   })
 
+  it('AC-27: a guest whose time is up gets 401 even when the client drops the do-not-remember cookie', async () => {
+    const { newGuest, request } = await launch()
+    const { cookie, me } = await newGuest()
+    const sessionOnly = cookie
+      .split('; ')
+      .filter((part) => !part.includes('dont_remember'))
+      .join('; ')
+    expect(sessionOnly).not.toBe(cookie)
+    expect((await request('GET', '/api/v1/me', { cookie: sessionOnly })).statusCode).toBe(200)
+    await database.db
+      .update(users)
+      .set({ guestExpiresAt: new Date(Date.now() - 1000) })
+      .where(eq(users.id, me.id))
+    expect((await request('GET', '/api/v1/me', { cookie: sessionOnly })).statusCode).toBe(401)
+  })
+
   it('AC-7: a failed bot check creates no guest and counts as blocked', async () => {
     const { newGuest, metrics } = await launch()
     const { response } = await newGuest({ token: 'wrong' })
     expect(response.statusCode).toBe(400)
     expect(response.json()).toMatchObject({ error: { code: 'demo_bot_check_failed' } })
-    expect(await count('users')).toBe(0)
+    expect(await count('users', guestRows)).toBe(0)
     expect((await dayRow())?.blocked).toBe(1)
     expect(await metrics.registry.metrics()).toContain(
       'nightjar_demo_blocked_total{reason="bot"} 1',
@@ -264,12 +311,22 @@ describe('030-demo: guests against a real Postgres', () => {
     const fourth = await newGuest({}, ip)
     expect(fourth.response.statusCode).toBe(429)
     expect(fourth.response.json()).toMatchObject({ error: { code: 'too_many_attempts' } })
-    expect(await count('users')).toBe(3)
+    expect(await count('users', guestRows)).toBe(3)
     expect((await dayRow())?.blocked).toBe(1)
     expect(await metrics.registry.metrics()).toContain(
       'nightjar_demo_blocked_total{reason="ip_limit"} 1',
     )
     expect((await newGuest({}, '10.99.0.2')).response.statusCode).toBe(201)
+  })
+
+  it('AC-8: failed bot checks do not use up the address, only guests do', async () => {
+    const { newGuest } = await launch()
+    const ip = '10.99.0.3'
+    for (let n = 0; n < 3; n++) {
+      expect((await newGuest({ token: 'wrong' }, ip)).response.statusCode).toBe(400)
+    }
+    expect((await newGuest({}, ip)).response.statusCode).toBe(201)
+    expect((await dayRow())?.blocked).toBe(3)
   })
 
   it('AC-9: once today has as many guests as the cap, the next is turned away with demo_full', async () => {
@@ -279,7 +336,7 @@ describe('030-demo: guests against a real Postgres', () => {
     const third = await newGuest()
     expect(third.response.statusCode).toBe(429)
     expect(third.response.json()).toMatchObject({ error: { code: 'demo_full' } })
-    expect(await count('users')).toBe(2)
+    expect(await count('users', guestRows)).toBe(2)
     const day = await dayRow()
     expect(day).toMatchObject({ guests: 2, blocked: 1 })
     expect(await metrics.registry.metrics()).toContain(
@@ -566,6 +623,27 @@ describe('030-demo: guests against a real Postgres', () => {
     await expect(run(true)).rejects.toThrow('boom')
     expect(released).toBe(2)
     expect(scheduled).toHaveLength(2)
+  })
+
+  it('AC-26: a run whose next-run queueing failed does it again when retried, so the loop goes on', async () => {
+    const { storage } = await launch()
+    const scheduled: Date[] = []
+    let failures = 1
+    const run = createDemoCleanupHandler({
+      database,
+      storage,
+      events: { publishToUser: () => Promise.resolve() },
+      logger: buildLogger().logger,
+      now: () => new Date(),
+      scheduleNext: (at) => {
+        if (failures-- > 0) return Promise.reject(new Error('queue down'))
+        scheduled.push(at)
+        return Promise.resolve()
+      },
+    })
+    await expect(run()).rejects.toThrow('queue down')
+    await run()
+    expect(scheduled).toHaveLength(1)
   })
 
   it('AC-31: no log line holds the token, the secret, the address, entry text or file names', async () => {

@@ -63,12 +63,28 @@ export function registerDemoRoutes(
 ) {
   const { db } = database
 
+  if (!demo) {
+    app.route({
+      method: ['GET', 'POST'],
+      url: `${demoPath}/*`,
+      config: { public: true },
+      handler: () => {
+        throw new AppError(404, 'not_found')
+      },
+    })
+    return
+  }
+  const options = demo
+
   /** One bucket per address for new guests, whether they come from the button or from Start over. */
   const guestLimit = app.createRateLimit({ max: 3, timeWindow: '1 hour' })
 
-  const requireDemo = () => {
-    if (!demo) throw new AppError(404, 'not_found')
-    return demo
+  const hasAdmin = async () => {
+    const [row] = await db
+      .select({ total: count() })
+      .from(users)
+      .where(and(eq(users.isAdmin, true), isNull(users.guestExpiresAt)))
+    return (row?.total ?? 0) > 0
   }
 
   const countBlocked = async (reason: BlockedReason) => {
@@ -76,8 +92,9 @@ export function registerDemoRoutes(
     await addToDay(db, await demoDayFor(db, now()), { blocked: 1 })
   }
 
+  /** Looks without counting: an address is only counted once a guest was made for it. */
   const checkAddress = async (request: FastifyRequest) => {
-    const result = await guestLimit(request)
+    const result = await guestLimit(request, { increment: false })
     if (!result.isAllowed && result.isExceeded) {
       await countBlocked('ip_limit')
       throw new AppError(429, 'too_many_attempts')
@@ -85,7 +102,6 @@ export function registerDemoRoutes(
   }
 
   const makeGuest = async (
-    options: DemoOptions,
     request: FastifyRequest,
     reply: FastifyReply,
     guest: { language: Language; timeZone: string },
@@ -106,20 +122,21 @@ export function registerDemoRoutes(
     if (!user.guestExpiresAt) throw new Error('guest has no expiry')
     const cookies = await startGuestSession(getAuth(), user.id, user.guestExpiresAt, now())
     setCookies(reply, cookies, request.protocol === 'https')
+    await guestLimit(request)
     metrics.demoGuestsCreated.inc()
     return user
   }
 
   app.post(`${demoPath}/guests`, { config: { public: true } }, async (request, reply) => {
-    const options = requireDemo()
     const parsed = demoGuestRequestSchema.safeParse(request.body)
     if (!parsed.success) throw new AppError(400, 'invalid_request')
+    if (!(await hasAdmin())) throw new AppError(404, 'not_found')
     await checkAddress(request)
-    if (!(await options.verifyTurnstile(parsed.data.token, request.ip))) {
+    if (!(await options.verifyTurnstile(parsed.data.token, request.ip, request.hostname))) {
       await countBlocked('bot')
       throw new AppError(400, 'demo_bot_check_failed')
     }
-    const user = await makeGuest(options, request, reply, parsed.data)
+    const user = await makeGuest(request, reply, parsed.data)
     return reply.code(201).send(toMe(user))
   })
 
@@ -131,7 +148,6 @@ export function registerDemoRoutes(
   }
 
   app.post(`${demoPath}/restart`, async (request, reply) => {
-    const options = requireDemo()
     const me = guestOnly(request)
     const [current] = await db
       .select({ guestLanguage: users.guestLanguage })
@@ -139,7 +155,7 @@ export function registerDemoRoutes(
       .where(eq(users.id, me.id))
     if (!current?.guestLanguage) throw new AppError(401, 'unauthorized')
     await checkAddress(request)
-    const user = await makeGuest(options, request, reply, {
+    const user = await makeGuest(request, reply, {
       language: current.guestLanguage,
       timeZone: me.timeZone,
     })
@@ -148,7 +164,6 @@ export function registerDemoRoutes(
   })
 
   app.get(`${demoPath}/status`, async (request): Promise<DemoStatus> => {
-    requireDemo()
     const me = guestOnly(request)
     const [current] = await db
       .select({ guestLanguage: users.guestLanguage })

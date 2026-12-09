@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { splitWords } from '@nightjar/shared/words'
 import { describe, expect, it } from 'vitest'
@@ -56,6 +56,20 @@ describe.each(['hu', 'en'] as const)('030-demo: the %s sample journal', (languag
     expect(existsSync(sampleClipFile(language))).toBe(true)
     expect(clip.wordTimes).toHaveLength(splitWords(transcript).length * 2)
     expect(clip.wordTimes.every((time) => time >= 0 && time <= clip.durationMs)).toBe(true)
+  })
+
+  it('AC-11: every picture, thumbnail and clip the set uses is a file with content', () => {
+    const files = set.entries.flatMap((entry) => [
+      ...(entry.photo
+        ? [
+            join(sampleMediaDir, `${entry.photo}.jpg`),
+            join(sampleMediaDir, `${entry.photo}.thumb.webp`),
+          ]
+        : []),
+      ...(entry.voice ? [sampleClipFile(language)] : []),
+    ])
+    expect(files.length).toBeGreaterThan(0)
+    for (const file of files) expect(statSync(file).size, file).toBeGreaterThan(0)
   })
 
   it('has no em dashes', () => {

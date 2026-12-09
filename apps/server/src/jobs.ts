@@ -93,7 +93,9 @@ export function createJobs(databaseUrl: string, logger: Logger, options: JobsOpt
       })
       await boss.createQueue(demoCleanupQueue, {
         policy: 'short',
-        retryLimit: 0,
+        retryLimit: 5,
+        retryDelay: 60,
+        retryBackoff: true,
         expireInSeconds: 15 * 60,
       })
     },

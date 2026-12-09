@@ -81,6 +81,7 @@ describe('030-demo: a running demo server', () => {
     const setup: unknown = await (await fetch(`${base}/api/v1/setup`)).json()
     expect(setup).toEqual({ needed: true, demo: { turnstileSiteKey: 'site-key' } })
 
+    await db.query(`insert into users (name, username, is_admin) values ('Owner', 'owner', true)`)
     const created = await fetch(`${base}/api/v1/demo/guests`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

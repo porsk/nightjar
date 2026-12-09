@@ -143,7 +143,10 @@ export function registerAuthRoutes(
   app.decorateRequest('me', null)
 
   const accountExists = async () => {
-    const [row] = await db.select({ total: count() }).from(users)
+    const [row] = await db
+      .select({ total: count() })
+      .from(users)
+      .where(isNull(users.guestExpiresAt))
     return (row?.total ?? 0) > 0
   }
 
@@ -169,6 +172,10 @@ export function registerAuthRoutes(
     })
     if (!session) throw new AppError(401, 'unauthorized')
     setCookies(reply, headers.getSetCookie(), request.protocol === 'https')
+    const guestExpiresAt = session.user.guestExpiresAt
+    if (guestExpiresAt && new Date(guestExpiresAt).getTime() <= now().getTime()) {
+      throw new AppError(401, 'unauthorized')
+    }
     request.me = toMe(session.user)
   })
 
@@ -194,7 +201,10 @@ export function registerAuthRoutes(
     const password = await hashPassword(input.password)
     const user = await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(${setupLockKey})`)
-      const [existing] = await tx.select({ total: count() }).from(users)
+      const [existing] = await tx
+        .select({ total: count() })
+        .from(users)
+        .where(isNull(users.guestExpiresAt))
       if (existing?.total !== 0) throw new AppError(409, 'setup_done')
       const [created] = await tx
         .insert(users)

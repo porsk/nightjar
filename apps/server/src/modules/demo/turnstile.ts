@@ -4,9 +4,9 @@ const siteverifyUrl = 'https://challenges.cloudflare.com/turnstile/v0/siteverify
 const defaultTimeoutMs = 5000
 
 /** Asks whether a visitor's Turnstile token is good. Any trouble reaching the answer counts as not good. */
-export type VerifyTurnstile = (token: string, ip: string) => Promise<boolean>
+export type VerifyTurnstile = (token: string, ip: string, hostname: string) => Promise<boolean>
 
-const answerSchema = z.object({ success: z.boolean() })
+const answerSchema = z.object({ success: z.boolean(), hostname: z.string().optional() })
 
 export function createTurnstileVerifier({
   secret,
@@ -17,7 +17,7 @@ export function createTurnstileVerifier({
   fetchImpl?: typeof fetch
   timeoutMs?: number
 }): VerifyTurnstile {
-  return async (token, ip) => {
+  return async (token, ip, hostname) => {
     try {
       const response = await fetchImpl(siteverifyUrl, {
         method: 'POST',
@@ -26,7 +26,7 @@ export function createTurnstileVerifier({
       })
       if (!response.ok) return false
       const answer = answerSchema.safeParse(await response.json())
-      return answer.success && answer.data.success
+      return answer.success && answer.data.success && answer.data.hostname === hostname
     } catch {
       return false
     }
