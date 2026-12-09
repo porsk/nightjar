@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.1](https://github.com/porsk/nightjar/compare/nightjar-v0.8.0...nightjar-v0.8.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **api:** the app ignores unknown fields in answers ([#103](https://github.com/porsk/nightjar/issues/103)) ([b4a229e](https://github.com/porsk/nightjar/commit/b4a229ed0c6119776b2f2afce8ee9bb1771b3585))
+* **e2e:** steadier AC-13 role click and AC-17 page-end measure ([#111](https://github.com/porsk/nightjar/issues/111)) ([537555d](https://github.com/porsk/nightjar/commit/537555dbea6f13695d11ed228f217abaa864b11f))
+* **timeline:** the card's top line spans the card, the photo sits next to the text ([#108](https://github.com/porsk/nightjar/issues/108)) ([d34b645](https://github.com/porsk/nightjar/commit/d34b64527b90a2fc53d2fb58d71158d09062ee98))
+* **ui:** smaller what's new popup, source as two rows, admin tag spacing ([#109](https://github.com/porsk/nightjar/issues/109)) ([c04be14](https://github.com/porsk/nightjar/commit/c04be14437e073f0ccdb05735995ea3b4dbc33a4))
+* **upload:** only the icon turns in the upload status line ([#97](https://github.com/porsk/nightjar/issues/97)) ([a9dc1b5](https://github.com/porsk/nightjar/commit/a9dc1b56bfdf749f2526f44ecefb285b48a24e79))
+* **users:** no empty box while the users list loads or fails ([#101](https://github.com/porsk/nightjar/issues/101)) ([c9ae796](https://github.com/porsk/nightjar/commit/c9ae79639a3720233f53f4d11ed1adb4cac01dd1))
+
 ## [0.8.0](https://github.com/porsk/nightjar/compare/nightjar-v0.7.4...nightjar-v0.8.0) (2026-12-07)
 
 
