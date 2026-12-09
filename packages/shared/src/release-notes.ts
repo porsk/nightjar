@@ -62,6 +62,33 @@ export function missingNotes(notes: ReleaseNote[], appVersion: string): boolean 
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: '0.9.0',
+    date: '2026-12-10',
+    items: [
+      {
+        id: 'demo-mode',
+        icon: 'users',
+        admins: true,
+        hu: '**Demó mód.** Egy nyilvános próbapéldányon bárki kipróbálhatja a Nightjart regisztráció nélkül, 24 órás vendégfiókkal.',
+        en: '**Demo mode.** A public try-out instance where anyone can try Nightjar without signing up, with a 24-hour guest account.',
+      },
+      {
+        id: 'demo-tab',
+        icon: 'chart',
+        admins: true,
+        hu: '**Demó fül** a Beállításokban: a mai és az összes vendég, az átírt percek és a vendéglista, csak számokkal.',
+        en: '**Demo tab** in Settings: guests today and in total, transcribed minutes and the guest list, numbers only.',
+      },
+      {
+        id: 'demo-caps',
+        icon: 'key',
+        admins: true,
+        hu: '**Napi keretek** az új vendégekre és az átírt percekre, környezeti változókkal állítható.',
+        en: '**Daily limits** for new guests and transcribed minutes, set with environment variables.',
+      },
+    ],
+  },
+  {
     version: '0.8.0',
     date: '2026-12-07',
     items: [

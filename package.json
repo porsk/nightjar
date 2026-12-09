@@ -16,6 +16,7 @@
     "test": "pnpm -r test",
     "test:api": "pnpm --filter @nightjar/server test:api",
     "test:e2e": "playwright test",
+    "test:e2e:demo": "playwright test -c playwright.demo.config.ts",
     "check:acs": "node scripts/check-acs.ts",
     "verify": "node scripts/verify.ts",
     "design:shots": "node scripts/design-shots.ts",

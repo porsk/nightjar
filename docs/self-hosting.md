@@ -204,7 +204,76 @@ docker compose pull
 docker compose up -d
 ```
 
-## 10. Not in this version yet
+## 10. Public demo
+
+Demo mode lets anyone try Nightjar without an account: one button makes a private guest journal that is deleted after 24 hours.
+Run it as a second container with its own volumes and database, never next to your real journal.
+
+| Variable | Default | What |
+|---|---|---|
+| `NIGHTJAR_DEMO` | `false` | `true` turns demo mode on |
+| `NIGHTJAR_DEMO_GUESTS_PER_DAY` | `100` | New guests per day, whole instance |
+| `NIGHTJAR_DEMO_TRANSCRIBE_MINUTES_PER_DAY` | `60` | Minutes of audio sent to transcription per day. Past it, recordings wait until the next day |
+| `NIGHTJAR_TURNSTILE_SITE_KEY` | none | Required in demo mode |
+| `NIGHTJAR_TURNSTILE_SECRET` | none | Required in demo mode. Never shown in the app or the logs |
+
+The server refuses to start in demo mode when a Turnstile key is missing.
+
+Set it up:
+
+1. **Admin first.** Open the new instance and create the admin account with the setup code. No guests can be made before that.
+2. **Cloudflare Turnstile.** In the Cloudflare dashboard go to Turnstile, Add widget. Enter the demo hostname, pick the managed mode, create it, and copy the site key and the secret key into the two variables.
+3. **Hostname.** Cloudflare's free certificate covers one level only (`*.example.com`). Use `demo.example.com`, not `nightjar.demo.example.com`.
+4. **Client IP.** Set `NIGHTJAR_TRUST_PROXY` as in [section 5](#5-client-ip-and-nightjar_trust_proxy). Without it every visitor shares one address, and the limit of 3 new guests per hour per address blocks everyone after three.
+5. **Transcription engine.** Pick a cloud engine on the Transcription tab (see the cloud engines there), so guest recordings do not load your server.
+6. **Size the daily cap.** Worst case a day costs the minutes cap times your engine's price per audio minute (see your provider's pricing), so a month costs at most 30 times that. Change the variable and restart, no release needed.
+
+A second compose project, for example `docker/compose.demo.yaml` next to the real one:
+
+```yaml
+services:
+  nightjar-demo:
+    image: porsk/nightjar:latest
+    restart: unless-stopped
+    ports:
+      - '3001:3000'
+    environment:
+      DATABASE_URL: postgres://nightjar:${DEMO_POSTGRES_PASSWORD:?set DEMO_POSTGRES_PASSWORD in .env}@demo-db:5432/nightjar
+      NIGHTJAR_DEMO: 'true'
+      NIGHTJAR_DEMO_GUESTS_PER_DAY: '100'
+      NIGHTJAR_DEMO_TRANSCRIBE_MINUTES_PER_DAY: '60'
+      NIGHTJAR_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?set TURNSTILE_SITE_KEY in .env}
+      NIGHTJAR_TURNSTILE_SECRET: ${TURNSTILE_SECRET:?set TURNSTILE_SECRET in .env}
+      NIGHTJAR_TRUST_PROXY: ${NIGHTJAR_TRUST_PROXY:?see section 5}
+    volumes:
+      - demo-data:/data
+    depends_on:
+      demo-db:
+        condition: service_healthy
+
+  demo-db:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nightjar
+      POSTGRES_PASSWORD: ${DEMO_POSTGRES_PASSWORD:?set DEMO_POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: nightjar
+    volumes:
+      - demo-db:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U nightjar']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  demo-data:
+  demo-db:
+```
+
+Put it in its own folder with its own `.env`, and add your proxy labels as for the main instance. The admin sees the numbers on the Demo tab in Settings.
+
+## 11. Not in this version yet
 
 Transcription and voice recording come in a later release. Today you can write text entries. See the
 [roadmap](roadmap.md).

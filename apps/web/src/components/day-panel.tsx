@@ -10,6 +10,7 @@ import { dayHeading } from '../dates.ts'
 import { useJournals } from '../journals.ts'
 import { EntryCard } from './entry-card.tsx'
 import { ErrorNotice } from './error-notice.tsx'
+import { useLimitGate } from './demo-limits.tsx'
 import { Icon } from './icon.tsx'
 import { Skeleton } from './loading.tsx'
 import { CardsSkeleton } from './skeletons.tsx'
@@ -28,6 +29,7 @@ export function DayPanel({ day, today, language, timeZone, entries }: DayPanelPr
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const journals = useJournals()
+  const gate = useLimitGate()
   const showJournal = journals.multiple && journals.scope === undefined
   const open = useCallback(
     (id: string) => {
@@ -69,13 +71,14 @@ export function DayPanel({ day, today, language, timeZone, entries }: DayPanelPr
           <button
             type="button"
             className="btn sm line"
-            onClick={() => {
+            onClick={gate.guard('entries', () => {
               void navigate(`/write?date=${day}`)
-            }}
+            })}
           >
             <Icon name="pen" />
             {t('calendar.day.empty.write')}
           </button>
+          {gate.notice}
         </div>
       ) : null}
     </section>

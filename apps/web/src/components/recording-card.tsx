@@ -28,6 +28,7 @@ import {
   type WordMarker,
 } from './playback.tsx'
 import { useErrorText } from './use-error-text.ts'
+import { useDemoStatus } from '../demo.ts'
 
 const isBusy = (recording: Recording) =>
   recording.status === 'pending' || recording.status === 'transcribing'
@@ -384,6 +385,7 @@ function Transcript({
   })
 
   const { transcript, status } = recording
+  const demo = useDemoStatus()
   const busy = isBusy(recording)
   const time = clockTime(new Date(recording.createdAt), timeZone, i18n.language)
   const spoken =
@@ -431,6 +433,23 @@ function Transcript({
       ) : null}
     </div>
   )
+
+  if (
+    transcript === null &&
+    status === 'pending' &&
+    demo?.transcriptionPaused &&
+    demo.heldRecordingIds.includes(recording.id)
+  ) {
+    return (
+      <div className="lim" role="status">
+        <Icon name="clock" />
+        <div>
+          <b>{t('demo.paused.title')}</b>
+          <p>{t('demo.paused.text')}</p>
+        </div>
+      </div>
+    )
+  }
 
   if (transcript === null && busy) {
     return (

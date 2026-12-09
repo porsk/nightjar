@@ -11,6 +11,8 @@ import { useLiveUpdates } from '../use-live-updates.ts'
 import { useMediaQuery } from '../use-media-query.ts'
 import { useJournals } from '../journals.ts'
 import { Brand, Icon, type IconName } from './icon.tsx'
+import { DemoBanner } from './demo-banner.tsx'
+import { useLimitGate } from './demo-limits.tsx'
 import { JournalPill } from './journal-pill.tsx'
 import { TodayDate } from './today-date.tsx'
 
@@ -98,6 +100,8 @@ export function Shell() {
     }
   }, [])
   const { multiple } = useJournals()
+  const guestExpiresAt = useQuery(meQuery).data?.guestExpiresAt ?? null
+  const gate = useLimitGate()
   const wide = useMediaQuery('(min-width: 900px)')
   const updateReady = useUpdateReady()
   // on the phone only Ma has the brand row, the other pages start with their title
@@ -105,6 +109,7 @@ export function Shell() {
   const headerExtra =
     !showBrand || (multiple && wide) ? null : multiple ? <JournalPill /> : <TodayDate />
   const showUpdateBar = updateReady && pathname !== '/record'
+  const showBanner = guestExpiresAt !== null && pathname !== '/record'
   const focused = focusedPaths.includes(pathname) || pathname.startsWith('/entries/')
   const links = (className?: string) =>
     items.map(({ to, icon, label }) => (
@@ -120,10 +125,16 @@ export function Shell() {
     ))
   return (
     <div
-      className={['app shell', focused ? 'focused' : '', showUpdateBar ? 'has-upbar' : '']
+      className={[
+        'app shell',
+        focused ? 'focused' : '',
+        showUpdateBar ? 'has-upbar' : '',
+        showBanner ? 'has-demobar' : '',
+      ]
         .filter(Boolean)
         .join(' ')}
     >
+      {showBanner && guestExpiresAt ? <DemoBanner expiresAt={guestExpiresAt} /> : null}
       <nav className="side" aria-label={t('nav.main')}>
         <div className="brand">
           <Icon name="bird" />
@@ -132,11 +143,12 @@ export function Shell() {
         {links('nav')}
         <div className="grow" />
         {pathname === '/' || pathname === '/record' ? null : (
-          <Link to="/record" className="newrec">
+          <Link to="/record" className="newrec" onClick={gate.guard(['entries', 'recordings'])}>
             <Icon name="mic" />
             {t('nav.newRecording')}
           </Link>
         )}
+        {gate.notice}
       </nav>
       <main className={showBrand || focused ? undefined : 'headless'}>
         <div className="col">

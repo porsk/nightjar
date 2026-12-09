@@ -24,17 +24,25 @@ export const deleteUserRow = async (tx: Transaction, id: string) => {
 export async function finishUserDelete(
   { storage, events, queueCloudCleanup }: Omit<DeleteUserDependencies, 'database'>,
   id: string,
+  { announce = true }: { announce?: boolean } = {},
 ) {
   try {
-    await events.publishToUser(id, { type: 'account.changed' })
+    if (announce) await events.publishToUser(id, { type: 'account.changed' })
     await queueCloudCleanup?.()
   } finally {
     await storage.removeFolder(userMediaKey(id))
   }
 }
 
-/** Deletes a user with its rows, files, open pages and cloud copies. */
-export async function deleteUser(dependencies: DeleteUserDependencies, id: string) {
+/**
+ * Deletes a user with its rows, files, open pages and cloud copies.
+ * `announce: false` skips telling the open pages, for a caller that answers them itself.
+ */
+export async function deleteUser(
+  dependencies: DeleteUserDependencies,
+  id: string,
+  options: { announce?: boolean } = {},
+) {
   await dependencies.database.db.transaction((tx) => deleteUserRow(tx, id))
-  await finishUserDelete(dependencies, id)
+  await finishUserDelete(dependencies, id, options)
 }

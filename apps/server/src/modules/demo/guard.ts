@@ -50,6 +50,8 @@ const dayCounters = {
   photo: { photos: 1 },
 } as const
 
+const recordingSlackMs = 1000
+
 const perUser = <T extends { userId: string }>(rows: T[]) =>
   new Map(rows.map((row) => [row.userId, row]))
 
@@ -153,9 +155,12 @@ export function createGuestGuard({ database, now }: { database: Database; now: (
       await addToDay(tx, await demoDayFor(tx, now()), dayCounters[kind])
     },
 
-    /** A guest's own recording length may not pass the limit. Others are not checked here. */
+    /**
+     * A guest's own recording length may not pass the limit, plus a second of slack for the
+     * recorder's stop delay. Others are not checked here.
+     */
     assertRecordingLength: (caller: Caller, durationMs: number) => {
-      if (caller.guestExpiresAt && durationMs > guestLimits.maxRecordingMs) {
+      if (caller.guestExpiresAt && durationMs > guestLimits.maxRecordingMs + recordingSlackMs) {
         throw new AppError(413, 'recording_too_long')
       }
     },

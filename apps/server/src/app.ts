@@ -197,6 +197,7 @@ export async function buildApp({
     storage,
     events,
     metrics,
+    transcription,
     getAuth,
     queueCloudCleanup,
     now: clock,

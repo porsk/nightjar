@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ApiError, meQuery } from '../api.ts'
+import { useDemoStatus } from '../demo.ts'
 import { useJournals } from '../journals.ts'
 import { DateDialog } from '../components/date-dialog.tsx'
 import { Icon } from '../components/icon.tsx'
@@ -30,6 +31,9 @@ import {
   uploadAudio,
   UploadInterrupted,
 } from '../upload-client.ts'
+
+const hasMessage = (i18n: { exists: (key: string) => boolean }, code: string) =>
+  i18n.exists(`error.${code}`) || i18n.exists(`demo.errors.${code}.title`)
 
 const accepted = 'audio/*,.m4a,.aac,.mp3,.wav,.flac,.ogg,.opus,.webm'
 
@@ -68,6 +72,7 @@ export function UploadPage() {
   const [params] = useSearchParams()
   const entryId = params.get('entry') ?? undefined
   const me = useQuery(meQuery).data
+  const demo = useDemoStatus()
   const { newEntryJournalId } = useJournals()
   const size = (bytes: number) => formatSize(bytes, i18n.language === 'hu' ? 'hu' : 'en')
 
@@ -126,7 +131,7 @@ export function UploadPage() {
               }
               clearPendingUpload(userId)
               setFailure(
-                error instanceof ApiError && i18n.exists(`error.${error.code}`) ? error.code : '',
+                error instanceof ApiError && hasMessage(i18n, error.code) ? error.code : '',
               )
             },
           )
@@ -145,10 +150,17 @@ export function UploadPage() {
     }
   }, [userId, navigate, queryClient, i18n])
 
+  const messageFor = (code: string) => {
+    if (me?.guestExpiresAt && i18n.exists(`demo.errors.${code}.title`)) {
+      return `${t(`demo.errors.${code}.title`)} ${t(`demo.errors.${code}.text`)}`
+    }
+    return i18n.exists(`error.${code}`) ? t(`error.${code}`) : t('error.generic')
+  }
+
   const blocked =
-    file && file.size > maxUploadBytes
+    file && file.size > (demo?.limits.maxUploadBytes ?? maxUploadBytes)
       ? 'file_too_large'
-      : seconds !== undefined && seconds * 1000 > maxRecordingMs
+      : seconds !== undefined && seconds * 1000 > (demo?.limits.maxRecordingMs ?? maxRecordingMs)
         ? 'recording_too_long'
         : undefined
 
@@ -248,7 +260,7 @@ export function UploadPage() {
         setExpired(true)
         return
       }
-      setFailure(error instanceof ApiError && i18n.exists(`error.${error.code}`) ? error.code : '')
+      setFailure(error instanceof ApiError && hasMessage(i18n, error.code) ? error.code : '')
     }
   }
 
@@ -318,7 +330,7 @@ export function UploadPage() {
       {alertCode !== undefined ? (
         <div className="alert" role="alert">
           <Icon name="alert" />
-          <span>{alertCode ? t(`error.${alertCode}`) : t('error.generic')}</span>
+          <span>{alertCode ? messageFor(alertCode) : t('error.generic')}</span>
         </div>
       ) : null}
       {wrongFile && resume ? (

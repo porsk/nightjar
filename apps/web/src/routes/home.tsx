@@ -13,6 +13,7 @@ import {
   promptQuery,
 } from '../api.ts'
 import { BusyButton } from '../components/busy-button.tsx'
+import { useLimitGate } from '../components/demo-limits.tsx'
 import { EntryCard } from '../components/entry-card.tsx'
 import { Icon } from '../components/icon.tsx'
 import { JournalPill } from '../components/journal-pill.tsx'
@@ -88,6 +89,7 @@ function PromptActions({ today, onSkipped }: { today: string; onSkipped: () => v
 export function HomePage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const gate = useLimitGate()
   const me = useQuery(meQuery).data
   const timeZone = me?.timeZone ?? 'UTC'
   const now = new Date()
@@ -160,6 +162,7 @@ export function HomePage() {
           <Link
             to="/record"
             {...(promptState ? { state: promptState } : {})}
+            onClick={gate.guard(['entries', 'recordings'])}
             className="rec"
             aria-label={t(question === null ? 'home.record' : 'home.prompt.record')}
           >
@@ -173,18 +176,23 @@ export function HomePage() {
           <button
             type="button"
             className="write"
-            onClick={() => {
+            onClick={gate.guard('entries', () => {
               void navigate('/write', promptState ? { state: promptState } : undefined)
-            }}
+            })}
           >
             <Icon name="pen" />
             {t(question === null ? 'home.write' : 'home.prompt.write')}
           </button>
-          <Link to="/upload" className="btn text upl">
+          <Link
+            to="/upload"
+            className="btn text upl"
+            onClick={gate.guard(['entries', 'recordings'])}
+          >
             <Icon name="upload" />
             {t('home.upload')}
           </Link>
         </div>
+        {gate.notice}
       </section>
       <section className="today" aria-label={t('home.todayEntries')}>
         <Lookbacks today={today} />

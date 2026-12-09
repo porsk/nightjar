@@ -1,6 +1,6 @@
 # 030 Public demo with temporary guests
 
-Status: approved
+Status: building
 Milestone: 0.9
 
 ## Why
@@ -119,13 +119,14 @@ Migration (next free number), all additive:
 | `GET /api/v1/setup` | public | adds `demo: { turnstileSiteKey } \| null` |
 | `POST /api/v1/demo/guests` | public, demo only (404 otherwise) | `{ language: 'hu'\|'en', timeZone, token }` → 201, sets the session cookie, returns `me`. Errors: 400 `demo_bot_check_failed`, 429 `too_many_attempts` (3/h per IP, own limiter), 429 `demo_full` |
 | `POST /api/v1/demo/restart` | guest | deletes the caller, creates a new guest in the same language and time zone, new cookie. Counts as a new guest for the daily cap and the IP limit, no Turnstile |
-| `GET /api/v1/demo/status` | guest | `{ expiresAt, limits: { maxRecordingMs: 60000, maxUploadBytes: 10485760, entries:{used,max}, recordings:{used,max}, photos:{used,max} }, transcriptionPaused }` |
+| `GET /api/v1/demo/status` | guest | `{ expiresAt, limits: { maxRecordingMs: 60000, maxUploadBytes: 10485760, entries:{used,max}, recordings:{used,max}, photos:{used,max} }, transcriptionPaused, heldRecordingIds }` |
 | `GET /api/v1/admin/demo` | admin, demo only | today (date, guests, guestCap, liveGuests, transcribedMs, transcribeCapMs, blocked), allTime (guests, hu, en, recordings, transcribedMs, textEntries, photos), last90 (day, guests)[] |
 | `GET /api/v1/admin/demo/guests` | admin, demo only | `[{ code, language, createdAt, expiresAt, entries, recordings, recordedMs, photos }]`, newest first. Never text, titles, transcripts or file names |
 
 - `me` gains `guestExpiresAt: string | null`.
 - Guest limits on existing routes (demo only, guests only): `POST /entries` → 403 `demo_entry_limit`; upload create
-  with `sizeBytes > 10 MB` → 413 `file_too_large`; upload complete with measured length > 60 s → 413
+  with `sizeBytes > 10 MB` → 413 `file_too_large`; upload complete with measured length > 61 s (one second of slack, the
+  recorder stops at 59.5 s) → 413
   `recording_too_long`; a recording past the count → 403 `demo_recording_limit`; photos past the count → 403
   `demo_photo_limit`; change password, change username → 403 `demo_guest`. "Used" counts are the guest's rows minus
   the sample set's size for that kind.
@@ -162,7 +163,7 @@ Migration (next free number), all additive:
   1:00 with the note. Upload page checks length and size before sending (same messages).
 - **Limits** (`limits`): when `entries.used ≥ max`, the new-entry buttons stay visible and show the entry-limit
   message on tap instead of navigating. Photo and recording limits the same on their buttons. A pending recording
-  with `transcriptionPaused` shows "Ma már nem írunk le több hangot a demóban, holnap folytatjuk" instead of the
+  with `transcriptionPaused` and in `heldRecordingIds` shows "Ma már nem írunk le több hangot a demóban, holnap folytatjuk" instead of the
   waiting line.
 - **Guest settings** (`guestSettings`): tabs as listed; Fiók as in the mockup; no sign-out.
 - **Admin Demó tab** (`adminDemo`, `adminGuests`): after Felhasználók, only when demo is on and the user is admin.

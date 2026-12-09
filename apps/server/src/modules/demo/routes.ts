@@ -14,6 +14,7 @@ import type { Events } from '../../events.ts'
 import type { Logger } from '../../logger.ts'
 import type { Metrics } from '../../metrics.ts'
 import type { Storage } from '../../storage.ts'
+import type { TranscriptionService } from '../transcription/service.ts'
 import type { Auth } from '../auth/auth.ts'
 import { setCookies, toMe } from '../auth/routes.ts'
 import { deleteUser } from '../users/delete-user.ts'
@@ -45,6 +46,7 @@ export function registerDemoRoutes(
     storage,
     events,
     metrics,
+    transcription,
     getAuth,
     queueCloudCleanup,
     now,
@@ -55,6 +57,7 @@ export function registerDemoRoutes(
     storage: Pick<Storage, 'copyIn' | 'removeFolder'>
     events: Pick<Events, 'publishToUser'>
     metrics: Pick<Metrics, 'demoGuestsCreated' | 'demoBlocked'>
+    transcription: Pick<TranscriptionService, 'heldRecordingIds'>
     getAuth: () => Auth
     queueCloudCleanup?: (() => Promise<void>) | undefined
     now: () => Date
@@ -160,7 +163,9 @@ export function registerDemoRoutes(
       language: current.guestLanguage,
       timeZone: me.timeZone,
     })
-    await deleteUser({ database, storage, events, queueCloudCleanup }, me.id)
+    await deleteUser({ database, storage, events, queueCloudCleanup }, me.id, {
+      announce: false,
+    })
     return reply.code(201).send(toMe(user))
   })
 
@@ -193,6 +198,7 @@ export function registerDemoRoutes(
         },
       },
       transcriptionPaused: isTranscriptionPaused(usedMs, options.transcribeMsPerDay),
+      heldRecordingIds: await transcription.heldRecordingIds(me.id),
     })
   })
 
