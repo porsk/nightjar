@@ -70,7 +70,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup
-      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg)
+      - uses: ./.github/actions/ffmpeg
+        timeout-minutes: 5
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
@@ -85,7 +86,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup
-      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg)
+      - uses: ./.github/actions/ffmpeg
+        timeout-minutes: 5
       - run: pnpm test:api
 
   # Each job has its own server and database. The demo job runs a demo instance of its own (playwright.demo.config.ts). The @serial tests wipe the instance, so they get a job of their own
@@ -137,7 +139,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup
-      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg)
+      - uses: ./.github/actions/ffmpeg
+        timeout-minutes: 5
       - id: playwright
         run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6.1.0
@@ -145,6 +148,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+        timeout-minutes: 5
       - run: pnpm exec playwright test ${{ matrix.config }} ${{ matrix.projects }} ${{ matrix.shard }} --reporter=list,blob
         env:
           PLAYWRIGHT_BLOB_OUTPUT_DIR: blob-report
@@ -253,6 +257,7 @@ jobs:
           tags: nightjar-perf:ci
           cache-from: type=gha,scope=edge
       - run: pnpm exec playwright install --with-deps chromium
+        timeout-minutes: 5
       - run: pnpm test:perf
         env:
           PERF_IMAGE: nightjar-perf:ci
