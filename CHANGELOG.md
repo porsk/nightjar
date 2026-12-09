@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.2](https://github.com/porsk/nightjar/compare/nightjar-v0.8.1...nightjar-v0.8.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **ui:** photo card text and calendar heading ([#117](https://github.com/porsk/nightjar/issues/117)) ([e91edef](https://github.com/porsk/nightjar/commit/e91edef45c230cd2e00a2ab3a1a890ff5f5d5892))
+
 ## [0.8.1](https://github.com/porsk/nightjar/compare/nightjar-v0.8.0...nightjar-v0.8.1) (2026-12-09)
 
 
