@@ -138,6 +138,22 @@ S-27, 0.8. Background and owner answers: `docs/research/whats-new.md` (D-143). S
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/023/`. Review page with the owner questions (git-ignored): `design/review/whats-new.html`.
 
+## Demo mockups (waiting for the owner)
+
+S-21, a public demo instance (`NIGHTJAR_DEMO=true`, nightjar-demo.pkrisztian.com): a "Kipróbálom" button on the sign-in page,
+a Magyar / English popup with a Cloudflare Turnstile check, then a temporary guest account with a sample journal in the
+chosen language. Guests live 24 hours, then the guest and everything is deleted. Limits per guest: 1 minute per recording
+or upload, small files, 20 entries, 5 photos. Daily caps for the whole demo: 100 new guests, 60 minutes of cloud
+transcription (past it recordings save and the writing waits until tomorrow). Admin features are hidden for guests; the
+owner signs in normally and gets a "Demó" tab in Settings. All numbers in the mockups are placeholders. Drawn in the 0.8.1
+look (Android phone frame, fixed tab bar, horizon glow, centered popups like What's new).
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/028-demo.html` | Sign-in in demo mode (`signIn` A recommended, `signInB`), the language popup with the Turnstile checkbox and the privacy line (`lang`), the loading popup (`starting`), Ma as a guest with the sample journal (`banner` strip A recommended, `bannerB` foldable card), recorder at 0:50 and after the auto-stop (`recLimit`, `recLimitStop`), limit messages (`limits`), try-failed states (`errors`), expired demo (`ended`), start over dialog (`restart`), Settings as a guest (`guestSettings`), admin Settings › Demó with today, all time and 90 days of guests (`adminDemo`), the guest list with counts only (`adminGuests`), English check (`enSignIn`, `enLang`, `enBanner`, `enAdminDemo`) | waiting for the owner: O-51 to O-55 in `docs/decisions.md` |
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/028/`. Review page with the open questions (git-ignored): `design/review/0.9-demo-mockups.html`.
+
 ## Direction feedback
 
 | Round | Feedback |

@@ -9,6 +9,11 @@ Newest at the bottom. To change a decision, add a new entry that replaces the ol
 | O-6 | Model folders of a model that a later release removes from `models.json` stay on disk with no Delete button | Leave, or list and delete unknown folders in Settings. Decide when a model is first dropped |
 | O-8 | After a timeout the cloud job gives up on a copy it could not delete, and cleanup retries stop after about 7 minutes. The copy stays at the vendor until the next restart (the start-up cleanup deletes it) | Leave (rare), or add a daily cleanup run. Decide if it ever shows up |
 | O-5 | Speech recognition approach | Round 2 done (150 FLEURS sentences/lang, fairer scoring, `eval/reports/public-round2-2026-11-26.md`): Whisper turbo HU 15.5% / EN 5.2% WER at RTF 0.39; large-v3 13.6% and BuzzASR 12.4% HU but ~6x slower (RTF 2.2, 5 GB RAM); Canary 16.3%; Parakeet 30.9%. Lean: turbo. Owner decides after own clips + Soniox yardstick |
+| O-51 | Demo sign-in page (S-21, mockup 028) | A: big "Kipróbálom" with one line on what it is, the normal sign-in behind a quiet "Bejelentkezés" link. B: the try card and the sign-in form both visible. Recommended: A |
+| O-52 | Demo banner on Ma | A: a thin strip at the top ("Demó · 23 óra múlva törlődik · Újrakezdés"). B: a small card under the greeting that can be folded away. Recommended: A |
+| O-53 | Language popup flow | A: tapping Magyar or English picks it, the Turnstile check runs in the same popup (a checkbox only when Cloudflare asks), the demo starts when it passes. B: a separate "Indulás" button. Recommended: A |
+| O-54 | Guest name in the greeting | A: "Jó estét, Vendég!" for everyone, the short code (vendég-7f3a) only in the admin list. B: a random friendly name per guest. Recommended: A |
+| O-55 | Sign out as a guest | A: no sign-out button, a guest leaves with "Újrakezdés" or when the 24 hours end. B: show "Kilépés" with a warning that there is no way back (guests have no password). Recommended: A |
 
 ## Requirements the owner asked for
 
