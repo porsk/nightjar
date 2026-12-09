@@ -156,7 +156,7 @@ export function HomePage() {
             }}
           />
         )}
-        <div className="rec-wrap">
+        <div className={waitingForQuestion ? 'rec-wrap unready' : 'rec-wrap'}>
           <Link
             to="/record"
             {...(promptState ? { state: promptState } : {})}
@@ -172,7 +172,7 @@ export function HomePage() {
         <div className="two">
           <button
             type="button"
-            className="write"
+            className={waitingForQuestion ? 'write unready' : 'write'}
             onClick={() => {
               void navigate('/write', promptState ? { state: promptState } : undefined)
             }}
