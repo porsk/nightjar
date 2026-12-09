@@ -88,7 +88,7 @@ jobs:
       - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg)
       - run: pnpm test:api
 
-  # Each job has its own server and database. The @serial tests wipe the instance, so they get a job of their own
+  # Each job has its own server and database. The demo job runs a demo instance of its own (playwright.demo.config.ts). The @serial tests wipe the instance, so they get a job of their own
   # (--no-deps: the serial project does not need the parallel project to run first).
   e2e:
     needs: changes
@@ -124,6 +124,12 @@ jobs:
               projects: --project=chromium-serial --no-deps,
             }
           - {
+              name: e2e-demo,
+              browser: chromium,
+              config: -c playwright.demo.config.ts,
+              projects: --project=demo,
+            }
+          - {
               name: e2e-webkit,
               browser: webkit,
               projects: --project=webkit-mobile --project=webkit-mobile-serial,
@@ -139,7 +145,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
-      - run: pnpm exec playwright test ${{ matrix.projects }} ${{ matrix.shard }} --reporter=list,blob
+      - run: pnpm exec playwright test ${{ matrix.config }} ${{ matrix.projects }} ${{ matrix.shard }} --reporter=list,blob
         env:
           PLAYWRIGHT_BLOB_OUTPUT_DIR: blob-report
       - uses: actions/upload-artifact@v7.0.2

@@ -130,7 +130,7 @@ test.describe('030-demo: the sample journal', () => {
     expect(withPhoto).toHaveLength(4)
     for (const item of withPhoto) {
       for (const suffix of ['', '/thumb']) {
-        const photo = await page.request.get(`/api/v1/photos/${item.firstPhotoId}${suffix}`)
+        const photo = await page.request.get(`/api/v1/photos/${item.firstPhotoId ?? ''}${suffix}`)
         expect(photo.status()).toBe(200)
         expect(photo.headers()['content-type']).toMatch(/^image\//)
       }
@@ -212,8 +212,10 @@ test.describe('030-demo: limits', () => {
     const sixth = await page.request.post('/api/v1/entries', { data: { bodyMd: 'One too many' } })
     expect(sixth.status()).toBe(403)
 
+    const status = page.waitForResponse('**/api/v1/demo/status')
     await page.goto('/')
-    await page.getByRole('button', { name: "I'd rather write" }).click()
+    await status
+    await page.getByRole('button', { name: /^(I'd rather write|Answer in writing)$/ }).click()
     const notice = page.getByTestId('limit-entries')
     await expect(notice).toContainText('You’ve made 5 new entries.')
     await expect(notice).toContainText('Delete one, or start over.')

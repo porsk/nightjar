@@ -10,6 +10,7 @@
     "scripts",
     "playwright.config.ts",
     "playwright.perf.config.ts",
+    "playwright.demo.config.ts",
     "apps/server/src/sherpa-onnx-node.d.ts"
   ]
 }
