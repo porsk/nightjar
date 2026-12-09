@@ -14,7 +14,7 @@ test.describe('030-demo: a guest recording', () => {
     await startGuest(page.request, 'en', address)
 
     await page.goto('/')
-    await page.getByRole('link', { name: 'Start recording' }).click()
+    await page.getByRole('link', { name: /^(Start recording|Answer by voice)$/ }).click()
     const secondsLeft = page.getByText('10 sec left')
     await expect(secondsLeft).toBeHidden()
     await expect(page.getByRole('timer', { name: 'Elapsed time' })).toHaveText('00:00')
