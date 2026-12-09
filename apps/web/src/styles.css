@@ -1020,10 +1020,6 @@ html {
   stroke-width: 1.8;
 }
 
-.unready {
-  visibility: hidden;
-}
-
 .rec-label {
   margin-top: 40px;
   font-weight: 600;

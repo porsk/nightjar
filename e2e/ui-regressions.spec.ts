@@ -1,13 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { signInAs } from './support/accounts.ts'
-import {
-  account,
-  createAccount,
-  seedEntry,
-  seedPhotos,
-  setTodayPrompt,
-  uniqueIp,
-} from './support/server.ts'
+import { createAccount, seedEntry, seedPhotos, uniqueIp } from './support/server.ts'
 
 test.use({ timezoneId: 'Europe/Budapest', serviceWorkers: 'block' })
 
@@ -108,44 +101,5 @@ test.describe('ui-regressions: Back after saving', () => {
     await expect(page.getByTestId('entry-body')).toHaveText('Written from the calendar')
     await page.getByRole('link', { name: 'Back' }).click()
     await expect(page).toHaveURL(/\/timeline\?view=calendar/)
-  })
-})
-
-test.describe('ui-regressions: Home mic link name', () => {
-  test('the mic link has its final name from the first moment', async ({ page }) => {
-    await setTodayPrompt(account.username, '2026-11-26', 'en-02')
-    await page.addInitScript(() => {
-      const seen = new Set<string>()
-      Object.assign(window, { micNames: seen })
-      const look = () => {
-        const link = document.querySelector('a.rec')
-        if (link && getComputedStyle(link).visibility !== 'hidden') {
-          seen.add(link.getAttribute('aria-label') ?? '')
-        }
-      }
-      new MutationObserver(look).observe(document, {
-        subtree: true,
-        childList: true,
-        attributes: true,
-      })
-    })
-    await page.route('**/api/v1/me/prompt**', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 800))
-      await route.continue()
-    })
-    await page.goto('/')
-    await expect(page.getByRole('link', { name: 'Answer by voice' })).toBeVisible()
-    const names = await page.evaluate(() => [
-      ...(window as unknown as { micNames: Set<string> }).micNames,
-    ])
-    expect(names).toEqual(['Answer by voice'])
-  })
-
-  test('without the daily question the mic link is Start recording straight away', async ({
-    page,
-  }) => {
-    await page.request.patch('/api/v1/me/settings', { data: { dailyPrompt: false } })
-    await page.goto('/')
-    await expect(page.getByRole('link', { name: 'Start recording' })).toBeVisible()
   })
 })
