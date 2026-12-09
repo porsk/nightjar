@@ -30,9 +30,9 @@ describe.each(['hu', 'en'] as const)('030-demo: the %s sample journal', (languag
   })
 
   it('AC-12: has one entry from a month ago and one from a year ago', () => {
-    expect(set.entries.some((entry) => 'monthsAgo' in entry.day && !('yearsAgo' in entry.day))).toBe(
-      true,
-    )
+    expect(
+      set.entries.some((entry) => 'monthsAgo' in entry.day && !('yearsAgo' in entry.day)),
+    ).toBe(true)
     expect(set.entries.some((entry) => 'yearsAgo' in entry.day)).toBe(true)
   })
 

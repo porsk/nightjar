@@ -10,7 +10,7 @@ describe('030-demo: Turnstile check', () => {
     const verify = createTurnstileVerifier({
       secret: 'the-secret',
       fetchImpl: (url, init) => {
-        seen = { url: String(url), body: init?.body as URLSearchParams }
+        seen = { url: typeof url === 'string' ? url : '', body: init?.body as URLSearchParams }
         return answer({ success: true })
       },
     })

@@ -4,7 +4,15 @@ import { todayIn, type Language } from '@nightjar/shared'
 import { countWords } from '@nightjar/shared/words'
 import { eq, sql } from 'drizzle-orm'
 import type { Database } from '../../database.ts'
-import { demoDays, entries, journals, photos, recordings, transcripts, users } from '../../db/schema.ts'
+import {
+  demoDays,
+  entries,
+  journals,
+  photos,
+  recordings,
+  transcripts,
+  users,
+} from '../../db/schema.ts'
 import { AppError } from '../../errors.ts'
 import { photoKey, photoThumbKey, recordingKey, type Storage } from '../../storage.ts'
 import { createDefaultJournal, defaultJournalId } from '../journals/owned.ts'
@@ -158,7 +166,9 @@ export async function createGuest(
       const photoRows = rows.flatMap(({ sample, id, at }) => {
         const photoId = files.photoIds.get(sample.key)
         if (!sample.photo || !photoId) return []
-        return [{ id: photoId, userId, entryId: id, ...samplePhotoInfo(sample.photo), createdAt: at }]
+        return [
+          { id: photoId, userId, entryId: id, ...samplePhotoInfo(sample.photo), createdAt: at },
+        ]
       })
       if (photoRows.length > 0) await tx.insert(photos).values(photoRows)
 

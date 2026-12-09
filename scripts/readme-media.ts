@@ -128,7 +128,6 @@ async function startInstance() {
 
 // ---------------------------------------------------------------- the sample journal
 
-
 /** Today in the sample user's time zone, as `YYYY-MM-DD`. */
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone }).format(new Date())
 
@@ -219,11 +218,7 @@ async function seedSampleJournal(api: APIRequestContext, databaseUrl: string) {
         })
         await db.query(
           'update transcripts set word_times = $1, word_count = $2 where recording_id = $3',
-          [
-            sampleClipInfo('en').wordTimes,
-            sample.voice.transcript.split(/\s+/).length,
-            id,
-          ],
+          [sampleClipInfo('en').wordTimes, sample.voice.transcript.split(/\s+/).length, id],
         )
       }
       const createdAt = zonedInstant(entryDate, sample.time, timeZone)

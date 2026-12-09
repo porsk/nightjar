@@ -21,9 +21,8 @@ function serializeCookie(
   const parts = [`${name}=${value}`, `Max-Age=${String(maxAgeSeconds)}`]
   parts.push(`Path=${attributes.path ?? '/'}`)
   if (attributes.httpOnly) parts.push('HttpOnly')
-  if (attributes.sameSite) {
-    parts.push(`SameSite=${attributes.sameSite[0]?.toUpperCase()}${attributes.sameSite.slice(1)}`)
-  }
+  const { sameSite } = attributes
+  if (sameSite) parts.push(`SameSite=${sameSite.charAt(0).toUpperCase()}${sameSite.slice(1)}`)
   if (attributes.secure) parts.push('Secure')
   return parts.join('; ')
 }
@@ -40,12 +39,7 @@ export async function startGuestSession(
   now: Date,
 ): Promise<string[]> {
   const context = await auth.$context
-  const session = await context.internalAdapter.createSession(
-    userId,
-    true,
-    { expiresAt },
-    true,
-  )
+  const session = await context.internalAdapter.createSession(userId, true, { expiresAt }, true)
   const maxAge = Math.max(0, Math.floor((expiresAt.getTime() - now.getTime()) / 1000))
   const { sessionToken, dontRememberToken } = context.authCookies
   return [

@@ -96,7 +96,7 @@ describe('001-setup-login: setup and login against a real Postgres', () => {
     const { request } = await launch()
     const response = await request('GET', '/api/v1/setup')
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toEqual({ needed: true })
+    expect(response.json()).toEqual({ needed: true, demo: null })
   })
 
   it('AC-4: the wizard creates the admin with its settings and signs in', async () => {
@@ -121,7 +121,7 @@ describe('001-setup-login: setup and login against a real Postgres', () => {
     const me = await request('GET', '/api/v1/me', { cookie: cookieOf(response) })
     expect(me.statusCode).toBe(200)
     expect(me.json()).toMatchObject({ username: 'owner.name', name: 'Örs', isAdmin: true })
-    expect((await request('GET', '/api/v1/setup')).json()).toEqual({ needed: false })
+    expect((await request('GET', '/api/v1/setup')).json()).toEqual({ needed: false, demo: null })
   })
 
   it('AC-5: choosing transcription stores the flag and starts the model download', async () => {
