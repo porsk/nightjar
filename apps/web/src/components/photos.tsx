@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState, type ChangeEvent } from 'r
 import { useTranslation } from 'react-i18next'
 import { photoDownloadUrl, photoUrl, thumbUrl } from '../api.ts'
 import type { PhotoQueue } from '../use-photo-queue.ts'
+import { useLimitGate } from './demo-limits.tsx'
 import { Dialog } from './dialog.tsx'
 import { Icon } from './icon.tsx'
 
@@ -12,8 +13,12 @@ const accept = 'image/jpeg,image/png,image/webp'
 /** The hidden file input and a way to open it. The input has no `capture`, so phones offer library, camera and files. */
 function usePicker(queue: PhotoQueue) {
   const input = useRef<HTMLInputElement>(null)
+  const gate = useLimitGate()
   return {
-    open: () => input.current?.click(),
+    open: () => {
+      gate.guard('photos', () => input.current?.click())()
+    },
+    notice: gate.notice,
     input: (
       <input
         ref={input}
@@ -42,6 +47,7 @@ export function AddPhotoButton({ queue }: { queue: PhotoQueue }) {
         <Icon name="photo" />
         {t('photos.add')}
       </button>
+      {picker.notice}
       {picker.input}
     </>
   )
@@ -418,6 +424,7 @@ export function PhotoSection({
           </button>
         )}
       </div>
+      {picker.notice}
       {queue.showLimit ? (
         <p className="plimit" role="status">
           <Icon name="info" />

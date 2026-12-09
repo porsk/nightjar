@@ -11,6 +11,7 @@ import {
   meQuery,
   updateEntry,
 } from '../api.ts'
+import { useLimitGate } from '../components/demo-limits.tsx'
 import { DateDialog } from '../components/date-dialog.tsx'
 import { DeleteDialog } from '../components/delete-dialog.tsx'
 import { EntryMenu, MoveDialog } from '../components/entry-move.tsx'
@@ -73,6 +74,7 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
   const location = useLocation()
   const cameFromApp = location.key !== 'default'
   const askMood = (location.state as { askMood?: boolean } | null)?.askMood === true
+  const demoStopped = (location.state as { demoStopped?: boolean } | null)?.demoStopped === true
   const queryClient = useQueryClient()
   const timeZone = useQuery(meQuery).data?.timeZone ?? 'UTC'
   const entry = useQuery(entryQuery(id))
@@ -80,6 +82,7 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
   const journals = useJournals()
   const ensureEntry = useCallback(() => Promise.resolve(id), [id])
   const photoQueue = usePhotoQueue({ entryId: id, ensureEntry })
+  const gate = useLimitGate()
   const [dialog, setDialog] = useState<'date' | 'delete' | 'move' | null>(null)
   const [starFailed, setStarFailed] = useState(false)
   const [dateFailed, setDateFailed] = useState(false)
@@ -294,12 +297,21 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
           ))}
         </>
       ) : null}
+      {demoStopped ? (
+        <div className="lim" role="status">
+          <Icon name="info" />
+          <div>
+            <b>{t('demo.recorder.stopped')}</b>
+            <p>{t('demo.recorder.stoppedText')}</p>
+          </div>
+        </div>
+      ) : null}
       <div className="addrow">
-        <Link className="add" to={`/record?entry=${id}`}>
+        <Link className="add" to={`/record?entry=${id}`} onClick={gate.guard('recordings')}>
           <Icon name="mic" />
           {t('entry.recordAnother')}
         </Link>
-        <Link className="add" to={`/upload?entry=${id}`}>
+        <Link className="add" to={`/upload?entry=${id}`} onClick={gate.guard('recordings')}>
           <Icon name="upload" />
           {t('entry.uploadAnother')}
         </Link>
@@ -307,6 +319,7 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
           <AddPhotoButton queue={photoQueue} />
         ) : null}
       </div>
+      {gate.notice}
       {dialog === 'date' ? (
         <DateDialog
           value={entryDate}

@@ -13,10 +13,10 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError, entryPhotosQuery, uploadPhoto } from './api.ts'
+import { ApiError, demoStatusQuery, entryPhotosQuery, uploadPhoto } from './api.ts'
 import { formatModelSize } from './format.ts'
 
-export type PhotoRefusal = 'tooLarge' | 'tooManyPixels' | 'notPhoto' | 'heic'
+export type PhotoRefusal = 'tooLarge' | 'tooManyPixels' | 'notPhoto' | 'heic' | 'demoLimit'
 
 /** Who an upload or a message belongs to: the view that added it, and the entry once that is known. */
 export interface UploadScope {
@@ -50,6 +50,7 @@ const serverRefusal = (error: unknown): PhotoRefusal | null => {
   if (error.code === 'photo_too_many_pixels') return 'tooManyPixels'
   if (error.code === 'heic_not_supported') return 'heic'
   if (error.code === 'unsupported_photo') return 'notPhoto'
+  if (error.code === 'demo_photo_limit') return 'demoLimit'
   return null
 }
 
@@ -120,6 +121,7 @@ export function PhotoUploadsProvider({ children }: { children: ReactNode }) {
           queryClient.invalidateQueries({ queryKey: [key] }),
         ),
       )
+      void queryClient.invalidateQueries({ queryKey: demoStatusQuery.queryKey })
       await queryClient.invalidateQueries({ queryKey: entryPhotosQuery(id).queryKey })
     },
     [queryClient],
