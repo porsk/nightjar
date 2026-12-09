@@ -150,14 +150,19 @@ test.describe('029-whats-new: the screens are accessible and fit the screen', ()
                 .click()
               await expect(page.locator('.upbar')).toBeVisible()
               const entryBarBox = await page.locator('.upbar').boundingBox()
-              await page.evaluate(() => {
-                window.scrollTo(0, document.documentElement.scrollHeight)
-              })
-              const mainEnd = await page.locator('main').evaluate((main) => {
-                const style = getComputedStyle(main)
-                return main.getBoundingClientRect().bottom - Number.parseFloat(style.paddingBottom)
-              })
-              expect(mainEnd).toBeLessThanOrEqual(entryBarBox?.y ?? 0)
+              await expect
+                .poll(
+                  () =>
+                    page.locator('main').evaluate((main) => {
+                      window.scrollTo(0, document.documentElement.scrollHeight)
+                      const style = getComputedStyle(main)
+                      return (
+                        main.getBoundingClientRect().bottom - Number.parseFloat(style.paddingBottom)
+                      )
+                    }),
+                  { timeout: 10_000 },
+                )
+                .toBeLessThanOrEqual(entryBarBox?.y ?? 0)
               await page.locator('main').evaluate((main) => {
                 const pill = document.createElement('button')
                 pill.className = 'follow-pill'
