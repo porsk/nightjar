@@ -12,7 +12,8 @@ of doing it (S-27, D-143, research `docs/research/whats-new.md`).
 ## Scope
 In (mockup `design/alkony/023-whats-new.html`, screens `aSheet`, `aSkip`, `aEn`, `aboutB`, `reload`; owner answers
 D-143):
-- **Sheet after the update** (variant A): bottom sheet on the phone, dialog on desktop, "Rendben" closes it. Once per
+- **Popup after the update** (variant A, look changed by D-152): a small popup in the middle of the screen with the page
+  dimmed, on phone and desktop, one line per note, "Rendben" closes it. Once per
   user, on whichever device opens first (seen state on the server). Skipped versions come together, newest first.
   Admin-only lines show only to admins.
 - **New users skip the history:** accounts start with the running version as seen.
@@ -108,13 +109,15 @@ export function missingNotes(notes: ReleaseNote[], appVersion: string): boolean
   `/write`, `/entries/:id/edit` or `/upload` (capturing), and `unseenNotes(releaseNotes, me.lastSeenVersion, appVersion, me.isAdmin)` is not empty.
   It waits on those pages and shows once the user leaves them. The sheet and the notes are a lazy chunk, loaded only
   when `compareVersions(me.lastSeenVersion, appVersion) < 0`.
-- **Look:** the `Dialog` component (`role="dialog"`, modal, no ×), 500 px wide on desktop. Header: spark icon,
+- **Look:** the `Dialog` component (`role="dialog"`, modal, no ×) as a popup in the middle of the screen, page dimmed
+  behind it, at most 460 px wide and about 70% of the viewport tall (scrolls inside). Header: spark icon,
   "Újdonságok" (`h2`), a version badge per shown version, oldest to newest ("0.8" for `0.8.0`, full text for a patch),
   each with a hidden "Verzió " prefix.
 - **One version:** "A Nightjar frissült. Ezek az újak:" and its item list. **Several:** "Mióta legutóbb itt jártál,
   {{count}} frissítés is volt." and one group per version, newest first, each with an `h3` (version + long date).
-- **Items:** icon in a tile (`aria-hidden`), the text in the UI language with its bold lead; admin lines carry a
-  "Rendszergazdáknak" tag with the shield icon.
+- **Items:** icon in a 32 px tile (`aria-hidden`), the text in the UI language with its bold lead, cut to one line with
+  an ellipsis (the full text stays in the DOM; Névjegy shows it in full); admin lines carry a "Rendszergazdáknak" tag
+  with the shield icon on its own row under the text, aligned with the text's left edge, with a small gap above.
 - "Rendben" (primary, full width, gets focus), then "Később is megtalálod: Beállítások › Névjegy".
 - **Closing:** "Rendben" or Escape. Both set `lastSeenVersion = appVersion` in the cached `me` at once and send
   `POST /me/whats-new/seen { version: appVersion }`. If the call fails the user carries on; the sheet shows again on the
@@ -193,8 +196,9 @@ Notes and release
   and `compareVersions('0.10.0', '0.9.0') > 0`, `compareVersions('1.0.0', '0.99.9') > 0`, equal gives 0.
 
 The sheet
-- **AC-6** Given a user at 0.7.0 and `appVersion` 0.8.0, when Ma opens, then the sheet shows "Újdonságok", the badge
-  "0.8", "A Nightjar frissült. Ezek az újak:", the five 0.8 items with their bold leads, "Rendben" with focus and the
+- **AC-6** Given a user at 0.7.0 and `appVersion` 0.8.0, when Ma opens, then the popup in the middle of the screen shows
+  "Újdonságok", the badge "0.8", "A Nightjar frissült. Ezek az újak:", the five 0.8 items with their bold leads, each on
+  one line, "Rendben" with focus and the
   "Később is megtalálod: Beállítások › Névjegy" line; "Rendben" closes it and sends `{ version: "0.8.0" }`; a reload
   shows no sheet; a second browser signed in as the same user opens Ma without the sheet.
 - **AC-7** Given a basic user at 0.6.0 and `appVersion` 0.8.0, then the sheet says "Mióta legutóbb itt jártál, 2
@@ -235,7 +239,8 @@ Quality
   their `en` text; every new key exists in `hu` and `en`.
 - **AC-17** Given `aSheet`, `aSkip`, `aEn`, `aboutB` (basic and admin, hu and en) and `reload` at 390 and 1280, light and
   dark, then axe reports no violations and the layout checks pass (eight tabs scroll with the fade, the skipped-version
-  sheet scrolls inside the viewport at 390, the bar doesn't cover the tab bar); focus returns to where it was after
+  popup is centered, at most 70% of the viewport tall and scrolls inside at 390, the "Rendszergazdáknak" tag lines up
+  with its note text and has a gap above it, the bar doesn't cover the tab bar); focus returns to where it was after
   the sheet closes.
 - **AC-18** Given the server starts, then its start log line (`listening`) carries `version` equal to `appVersion`, once.
 - **AC-19** Given an app built before a server update, when an answer has fields the app doesn't know, then the app shows the data as usual (unknown fields are ignored); request bodies with unknown fields are still refused with 400.

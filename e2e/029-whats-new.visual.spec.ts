@@ -9,7 +9,12 @@ import {
   uniqueUsername,
 } from './support/server.ts'
 import { checkScreen, combos, viewports } from './support/visual.ts'
-import { arrangeNewVersion, beforeAll, justBelowNewest } from './support/whats-new.ts'
+import {
+  adminTagGeometry,
+  arrangeNewVersion,
+  beforeAll,
+  justBelowNewest,
+} from './support/whats-new.ts'
 
 test.describe('029-whats-new: the screens are accessible and fit the screen', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'one browser is enough')
@@ -57,8 +62,15 @@ test.describe('029-whats-new: the screens are accessible and fit the screen', ()
         await page.reload()
         await expect(dialog).toBeVisible()
         const box = await dialog.boundingBox()
-        expect(box?.y).toBeGreaterThanOrEqual(0)
-        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(viewports[width].height + 1)
+        const viewport = viewports[width]
+        expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - viewport.width / 2)).toBeLessThan(2)
+        expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) / 2 - viewport.height / 2)).toBeLessThan(
+          2,
+        )
+        expect(box?.height ?? 0).toBeLessThanOrEqual(viewport.height * 0.7 + 1)
+        const popupTag = await adminTagGeometry(page)
+        expect(Math.abs(popupTag.tagLeft - popupTag.textLeft)).toBeLessThanOrEqual(1)
+        expect(popupTag.tagTop - popupTag.textBottom).toBeGreaterThanOrEqual(4)
         await checkScreen(page, testInfo, 'sheet skipped', tag)
         await dialog.getByRole('button', { name: hu ? 'Rendben' : 'Got it' }).click()
         await expect(dialog).toBeHidden()
@@ -75,6 +87,9 @@ test.describe('029-whats-new: the screens are accessible and fit the screen', ()
         ).toBeVisible()
         await expect(page.getByText(hu ? 'Új' : 'New', { exact: true }).first()).toBeVisible()
         await expect(tabsOf(page).getByRole('link')).toHaveCount(8)
+        const tagBox = await adminTagGeometry(page)
+        expect(Math.abs(tagBox.tagLeft - tagBox.textLeft)).toBeLessThanOrEqual(1)
+        expect(tagBox.tagTop - tagBox.textBottom).toBeGreaterThanOrEqual(4)
         await checkScreen(page, testInfo, 'about admin', tag)
 
         const username = uniqueUsername('anna')

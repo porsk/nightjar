@@ -84,6 +84,7 @@ describe('029-whats-new: the sheet', () => {
     expect(within(dialog).getByText('A Nightjar frissült. Ezek az újak:')).toBeInTheDocument()
     expect(within(dialog).getAllByRole('listitem')).toHaveLength(entry('0.8.0').items.length)
     expect(within(dialog).getByText('Naptár', { selector: 'b' })).toBeInTheDocument()
+    expect(dialog.querySelectorAll('.wtx')).toHaveLength(entry('0.8.0').items.length)
     const ok = within(dialog).getByRole('button', { name: 'Rendben' })
     expect(ok).toHaveFocus()
     expect(

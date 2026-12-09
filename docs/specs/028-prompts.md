@@ -150,7 +150,7 @@ One pure function, `nextPromptRef(userId, pool, lastRef)` in `apps/server/src/mo
   Basic users: Általános, Naplók, Statisztika, Kérdések, Fiók. The row scrolls with the fade on the phone (existing
   `stabs fade`).
 - Group 1: switch "Napi kérdés a Ma oldalon" with its text (`role="switch"`, saves `dailyPrompt` at once, same save and
-  rollback as General). Group row 2: "Honnan jöjjenek a kérdések?" `Segmented` (`all` / `own`), the hint (`pSetEmpty`
+  rollback as General). Group row 2: "Honnan jöjjenek a kérdések?" as two full-width radio rows in one bordered box with a divider (`role="radiogroup"` with two `radio`s `all` / `own`, 44 px rows, arrow keys switch, never wraps; D-153), the hint (`pSetEmpty`
   text when `own` and no own questions, else the "30 magyar és 30 angol" text), and the "Beépített kérdések
   megnézése" button. Both rows stay usable while the switch is off.
 - "Saját kérdések" header with its line and "Új kérdés". Rows are buttons named "Kérdés szerkesztése: {{text}}"; they
@@ -249,7 +249,7 @@ Settings
   order (the `pSet` fixture).
 - **AC-21** Given the Kérdések tab, when the user turns the switch off, then `dailyPrompt` is saved and Ma shows the
   0.7.2 greeting; when it fails, the switch goes back and `settings.saveFailed` shows; given "Csak a saját" and no own
-  questions, the hint reads "Amíg nincs saját kérdésed, a beépítettekből kapsz." and the empty block shows (`pSetEmpty`).
+  questions, the hint reads "Amíg nincs saját kérdésed, a beépítettekből kapsz." and the empty block shows (`pSetEmpty`); the source is a radiogroup with two radios, the arrow keys switch and save it.
 - **AC-22** Given "Új kérdés", when the user types 42 characters, then the counter reads "42 / 200" and the field
   takes no more than 200; Mentés adds the row; "mire voltam ma büszke a munkában?" next to the existing one shows "Ez a
   kérdés már szerepel a saját kérdéseid között." on the field with `aria-invalid`; only spaces shows
@@ -270,7 +270,8 @@ Quality
 - **AC-27** Given `pB`, `pBmorning`, `pBback`, `pWrite`, `pRec`, `pEntry`, `pSet`, `pSetEmpty`, `pAdd`, `pAddErr`,
   `pEdit`, `pDel`, `pLib`, `pLoading`, `pEn`, `pSetEn` (and `pFull` once 027 is in) at 390 and 1280, light and dark,
   then axe reports no violations and the layout checks pass: the tab row scrolls with the fade at 390, and an 80- and
-  a 200-character question wrap inside Ma's hero, the writer line and the recorder without overflow.
+  a 200-character question wrap inside Ma's hero, the writer line and the recorder without overflow; the two source rows
+  are 44 px or more tall and each label is on one line.
 
 ## Test plan
 

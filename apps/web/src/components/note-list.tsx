@@ -27,7 +27,9 @@ export function NoteList({ items }: { items: ReleaseNoteItem[] }) {
             <Icon name={item.icon} />
           </span>
           <span className="wt">
-            <NoteText text={item[language]} />
+            <span className="wtx">
+              <NoteText text={item[language]} />
+            </span>
             {item.admins ? (
               <span className="adm">
                 <Icon name="shield" />

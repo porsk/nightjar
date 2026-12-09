@@ -63,3 +63,24 @@ export async function arrangeNewVersion(context: BrowserContext) {
     },
   }
 }
+
+/** Where the admin tag sits compared with the note text it belongs to. */
+export const adminTagGeometry = (page: Page) =>
+  page
+    .locator('.wn .adm')
+    .first()
+    .evaluate((tag) => {
+      const text = tag.parentElement?.querySelector('.wtx')
+      if (!text) throw new Error('no note text')
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const first = range.getClientRects()[0]
+      const textBox = text.getBoundingClientRect()
+      const tagBox = tag.getBoundingClientRect()
+      return {
+        textLeft: first?.left ?? textBox.left,
+        textBottom: textBox.bottom,
+        tagLeft: tagBox.left,
+        tagTop: tagBox.top,
+      }
+    })

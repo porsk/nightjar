@@ -1801,6 +1801,59 @@ mark {
   cursor: not-allowed;
 }
 
+/* radio rows */
+.rrows {
+  border: 1.5px solid var(--field);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.rrows label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rrows label + label {
+  border-top: 1px solid var(--line);
+}
+
+.rrows .mark {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--field);
+  display: grid;
+  place-items: center;
+}
+
+.rrows label:has(input:checked) .mark {
+  border-color: var(--accent-text);
+}
+
+.rrows label:has(input:checked) .mark::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-text);
+}
+
+.rrows label:has(input:checked) {
+  font-weight: 700;
+}
+
+.rrows label:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
 /* users */
 .uhead {
   display: flex;
@@ -3637,10 +3690,11 @@ svg.fc.tint .mo {
 }
 
 .wn .adm {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 4px;
-  margin-left: 6px;
+  margin-top: 6px;
   font-size: 12px;
   font-weight: 700;
   padding: 1px 8px;
@@ -3648,7 +3702,6 @@ svg.fc.tint .mo {
   border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line));
   color: var(--accent-text);
   white-space: nowrap;
-  vertical-align: 1px;
 }
 
 .wn .adm svg.icon {
@@ -3680,10 +3733,57 @@ svg.fc.tint .mo {
   font: 700 12px var(--sans);
 }
 
-@media (min-width: 640px) {
-  .dialog.wn-d {
-    width: 500px;
-  }
+/* the what's new popup: centered, page dimmed, one line per note */
+.scrim:has(> .wn-d) {
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.dialog.wn-d {
+  width: 100%;
+  max-width: 460px;
+  max-height: 70dvh;
+  padding: 20px 20px 18px;
+  border-radius: 24px;
+  font-size: 15px;
+}
+
+.wn-d .wn li {
+  gap: 10px;
+  padding: 5px 0;
+}
+
+.wn-d .wn .wi {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.wn-d .wn .wi svg.icon {
+  width: 18px;
+  height: 18px;
+}
+
+.wn-d .wn .wt {
+  padding-top: 5px;
+  flex: 1;
+}
+
+.wn-d .wn .wtx {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+
+.wn-d .dlg-head .wn-ic {
+  width: 32px;
+  height: 32px;
+}
+
+.wn-d .dlg-head h2 {
+  font-size: 20px;
 }
 
 .dlg-head {
