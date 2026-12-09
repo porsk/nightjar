@@ -263,7 +263,7 @@ function addUploadRoutes(
     const { size, language, entryId, entryDate, journalId, promptText } = parsed.data
     if (size > maxBytes) throw new AppError(413, 'file_too_large')
     guestGuard?.assertUploadSize(user, size)
-    await guestGuard?.check(user, 'recording')
+    await guestGuard?.check(user, entryId === undefined ? 'recordingEntry' : 'recording')
     if (journalId !== undefined) await ownedJournal(db, user.id, journalId)
     if (entryDate !== undefined && entryDate > todayIn(user.timeZone, now())) {
       throw new AppError(400, 'invalid_entry_date')
@@ -456,7 +456,7 @@ function addUploadRoutes(
           promptText: row.promptText,
           requestId: request.id,
           beforeInsert: async (tx) => {
-            await guestGuard?.admit(tx, user, 'recording')
+            await guestGuard?.admit(tx, user, row.entryId ? 'recording' : 'recordingEntry')
           },
           inTransaction: async (tx, recordingId) => {
             await tx

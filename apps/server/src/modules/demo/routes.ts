@@ -5,7 +5,7 @@ import {
   type DemoStatus,
   type Language,
 } from '@nightjar/shared'
-import { eq } from 'drizzle-orm'
+import { and, count, eq, isNull } from 'drizzle-orm'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { Database } from '../../database.ts'
 import { users } from '../../db/schema.ts'

@@ -186,6 +186,7 @@ export function registerPhotoRoutes(
       await storage.adopt(image.path, photoKey(user.id, photoId))
       await storage.adopt(thumb.path, photoThumbKey(user.id, photoId))
       const row = await db.transaction(async (tx) => {
+        await guestGuard?.admit(tx, user, 'photo')
         const [entry] = await tx
           .select({ id: entries.id })
           .from(entries)
@@ -197,7 +198,6 @@ export function registerPhotoRoutes(
           .from(photos)
           .where(eq(photos.entryId, entryId))
         if ((existing?.total ?? 0) >= maxPhotosPerEntry) throw new AppError(409, 'photo_limit')
-        await guestGuard?.admit(tx, user, 'photo')
         const [saved] = await tx
           .insert(photos)
           .values({

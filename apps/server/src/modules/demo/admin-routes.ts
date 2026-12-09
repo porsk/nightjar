@@ -5,14 +5,14 @@ import {
   type DemoAdmin,
   type DemoGuestRow,
 } from '@nightjar/shared'
-import { and, count, desc, eq, gt, isNotNull, notExists, sql } from 'drizzle-orm'
+import { and, count, desc, gt, isNotNull } from 'drizzle-orm'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import type { Database } from '../../database.ts'
-import { demoDays, recordings, transcripts, users } from '../../db/schema.ts'
+import { demoDays, users } from '../../db/schema.ts'
 import { AppError } from '../../errors.ts'
 import type { Logger } from '../../logger.ts'
 import { demoDayFor } from './days.ts'
-import { guestUsage } from './guard.ts'
+import { guestUsages } from './guard.ts'
 import type { DemoOptions } from './routes.ts'
 
 type App = FastifyInstance<Server, IncomingMessage, ServerResponse, Logger>
@@ -90,39 +90,28 @@ export function registerDemoAdminRoutes(
       .from(users)
       .where(and(isNotNull(users.guestExpiresAt), gt(users.guestExpiresAt, now())))
       .orderBy(desc(users.createdAt), desc(users.id))
-    const list: DemoGuestRow[] = []
-    for (const guest of guests) {
-      if (!guest.language || !guest.expiresAt) continue
-      const usage = await guestUsage(db, guest.id, guest.language)
-      const [recorded] = await db
-        .select({
-          total: sql<number>`coalesce(sum(${recordings.durationMs}), 0)::bigint`.mapWith(Number),
-        })
-        .from(recordings)
-        .where(
-          and(
-            eq(recordings.userId, guest.id),
-            notExists(
-              db
-                .select({ one: sql`1` })
-                .from(transcripts)
-                .where(
-                  and(eq(transcripts.recordingId, recordings.id), eq(transcripts.model, 'sample')),
-                ),
-            ),
-          ),
-        )
-      list.push({
+    const known = guests.flatMap((guest) =>
+      guest.language && guest.expiresAt
+        ? [{ ...guest, language: guest.language, expiresAt: guest.expiresAt }]
+        : [],
+    )
+    const usages = await guestUsages(
+      db,
+      known.map((guest) => ({ id: guest.id, language: guest.language })),
+    )
+    const list: DemoGuestRow[] = known.map((guest) => {
+      const usage = usages.get(guest.id)
+      return {
         code: `${guest.language === 'hu' ? 'vendég' : 'guest'}-${(guest.username ?? '').slice(6, 10)}`,
         language: guest.language,
         createdAt: guest.createdAt.toISOString(),
         expiresAt: guest.expiresAt.toISOString(),
-        entries: usage.entries,
-        recordings: usage.recordings,
-        recordedMs: recorded?.total ?? 0,
-        photos: usage.photos,
-      })
-    }
+        entries: usage?.entries ?? 0,
+        recordings: usage?.recordings ?? 0,
+        recordedMs: usage?.recordedMs ?? 0,
+        photos: usage?.photos ?? 0,
+      }
+    })
     return demoGuestListSchema.parse(list)
   })
 }

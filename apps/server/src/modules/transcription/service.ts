@@ -8,7 +8,7 @@ import type {
   TranscriptionAvailability,
   TranscriptionStatus,
 } from '@nightjar/shared/recordings'
-import { and, asc, count, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm'
+import { and, asc, count, eq, gt, gte, inArray, isNull, sql } from 'drizzle-orm'
 import type { Database } from '../../database.ts'
 import { instanceSettings, recordings, transcripts, users } from '../../db/schema.ts'
 import { AppError } from '../../errors.ts'
@@ -276,49 +276,45 @@ export function createTranscriptionService({
     return { state: usable ? 'ready' : 'not_ready', engine: described }
   }
 
-  /**
-   * A guest's recording takes its length from the day's budget before it is queued. Returns the day it was
-   * counted on, nothing when no counting applies, or `'full'` when the budget has no room and the recording waits.
-   */
-  const reserveBudget = async (recording: SavedRecording) => {
-    if (!demo) return undefined
-    const [owner] = await db
-      .select({ guestExpiresAt: users.guestExpiresAt })
-      .from(users)
-      .where(eq(users.id, recording.userId))
-    if (!owner?.guestExpiresAt) return undefined
-    if (await demo.hasTranscriptionJob(recording.id)) return undefined
-    const day = await demoDayFor(db, now())
-    const reserved = await reserveTranscribeBudget(
-      db,
-      day,
-      recording.durationMs,
-      demo.transcribeMsPerDay,
-    )
-    if (!reserved) return 'full' as const
-    demo.onCounted(recording.durationMs)
-    return day
-  }
-
   /** Queues a recording. Returns false when it stays pending because the demo's budget is used up. */
   const queue = async (recording: SavedRecording, requestId?: string, replaceEdited?: boolean) => {
-    const reserved = await reserveBudget(recording)
-    if (reserved === 'full') return false
-    try {
-      await jobs.enqueueTranscription(
-        {
-          userId: recording.userId,
-          recordingId: recording.id,
-          requestId,
-          ...(replaceEdited ? { replaceEdited } : {}),
-        },
-        recording.durationMs,
-      )
-    } catch (error) {
-      if (reserved) await refundTranscribeBudget(db, reserved, recording.durationMs)
-      throw error
+    const data = {
+      userId: recording.userId,
+      recordingId: recording.id,
+      requestId,
+      ...(replaceEdited ? { replaceEdited } : {}),
     }
-    return true
+    const [owner] = demo
+      ? await db
+          .select({ guestExpiresAt: users.guestExpiresAt })
+          .from(users)
+          .where(eq(users.id, recording.userId))
+      : []
+    if (!demo || !owner?.guestExpiresAt) {
+      await jobs.enqueueTranscription(data, recording.durationMs)
+      return true
+    }
+    /** One recording at a time: check, reserve and send cannot interleave, so its length is counted once. */
+    const queued = await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${recording.id}, 0))`)
+      if (await demo.hasTranscriptionJob(recording.id)) return true
+      const day = await demoDayFor(tx, now())
+      const reserved = await reserveTranscribeBudget(
+        tx,
+        day,
+        recording.durationMs,
+        demo.transcribeMsPerDay,
+      )
+      if (!reserved) return false
+      const jobId = await jobs.enqueueTranscription(data, recording.durationMs)
+      if (jobId === null) {
+        await refundTranscribeBudget(tx, day, recording.durationMs)
+        return true
+      }
+      return jobId
+    })
+    if (typeof queued === 'string') demo.onCounted(recording.durationMs)
+    return queued !== false
   }
 
   /** Queues every recording that waits for the engine or was left half done by a stopped server. */
@@ -332,7 +328,13 @@ export function createTranscriptionService({
         replaceEdited: recordings.replaceEdited,
       })
       .from(recordings)
-      .where(inArray(recordings.status, ['pending', 'transcribing']))
+      .innerJoin(users, eq(users.id, recordings.userId))
+      .where(
+        and(
+          inArray(recordings.status, ['pending', 'transcribing']),
+          demo ? isNull(users.guestExpiresAt) : undefined,
+        ),
+      )
       .orderBy(asc(recordings.createdAt), asc(recordings.id))
     for (const recording of waiting) await queue(recording, undefined, recording.replaceEdited)
   }
@@ -609,7 +611,7 @@ export function createTranscriptionService({
     },
 
     /**
-     * Queues the guests' recordings that waited for the day's budget, oldest first, until the budget
+     * Queues the live guests' recordings that wait for a job or the day's budget, oldest first, until the budget
      * has no room for the next one.
      */
     releaseHeld: async () => {
@@ -624,7 +626,12 @@ export function createTranscriptionService({
         })
         .from(recordings)
         .innerJoin(users, eq(users.id, recordings.userId))
-        .where(and(eq(recordings.status, 'pending'), isNotNull(users.guestExpiresAt)))
+        .where(
+          and(
+            inArray(recordings.status, ['pending', 'transcribing']),
+            gt(users.guestExpiresAt, now()),
+          ),
+        )
         .orderBy(asc(recordings.createdAt), asc(recordings.id))
       for (const recording of held) {
         if (!(await queue(recording, undefined, recording.replaceEdited))) break

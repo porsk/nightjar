@@ -104,8 +104,21 @@ describe('030-demo: guest limits, transcription cap and admin routes against a r
 
   const dayRow = async () => (await database.db.select().from(demoDays))[0]
 
-  const uploadClip = (app: Launched, user: Caller, data: Buffer = enWav) =>
-    app.upload(user, { language: 'en', entryDate: '2026-11-26' }, { data, name: 'memo.wav' })
+  const uploadClip = (app: Launched, user: Caller, data: Buffer = enWav, entryId?: string) =>
+    app.upload(
+      user,
+      { language: 'en', entryDate: '2026-11-26', ...(entryId ? { entryId } : {}) },
+      { data, name: 'memo.wav' },
+    )
+
+  const firstEntryOf = async (user: Caller) => {
+    const [row] = await database.db
+      .select({ id: entries.id })
+      .from(entries)
+      .where(eq(entries.userId, user.id))
+      .limit(1)
+    return row?.id ?? ''
+  }
 
   const jobsFor = async (recordingId: string) => {
     const { rows } = await database.db.execute<{ total: number }>(
@@ -167,15 +180,24 @@ describe('030-demo: guest limits, transcription cap and admin routes against a r
       const { app } = await launch()
       const guest = await guestOf(app)
       const ids: string[] = []
-      for (let n = 0; n < guestLimits.entries; n++) {
+      for (let n = 0; n < guestLimits.entries - 2; n++) {
         const created = await addEntry(app, guest)
         expect(created.statusCode).toBe(201)
         ids.push(created.json<{ id: string }>().id)
       }
+      for (let n = 0; n < 2; n++) expect((await uploadClip(app, guest)).statusCode).toBe(201)
+      expect((await dayRow())?.textEntries).toBe(3)
+
       const sixth = await addEntry(app, guest)
       expect(sixth.statusCode).toBe(403)
       expect(codeOf(sixth)).toBe('demo_entry_limit')
-      expect((await dayRow())?.textEntries).toBe(5)
+      const voiceSixth = await app.createUpload(guest, {
+        size: enWav.length,
+        language: 'en',
+        entryDate: '2026-11-26',
+      })
+      expect(voiceSixth.statusCode).toBe(403)
+      expect(codeOf(voiceSixth)).toBe('demo_entry_limit')
 
       const status = await app.call(guest, 'GET', '/api/v1/demo/status')
       expect(status.json<{ limits: { entries: unknown } }>().limits.entries).toEqual({
@@ -189,6 +211,31 @@ describe('030-demo: guest limits, transcription cap and admin routes against a r
       expect((await addEntry(app, guest)).statusCode).toBe(201)
     })
 
+    it('AC-16: a recording that makes a new entry is refused at complete when the entries are used up', async () => {
+      const { app } = await launch()
+      const guest = await guestOf(app)
+      const created = await app.createUpload(guest, {
+        size: enWav.length,
+        language: 'en',
+        entryDate: '2026-11-26',
+      })
+      expect(created.statusCode).toBe(201)
+      const { id, partSize, partCount } = created.json<{
+        id: string
+        partSize: number
+        partCount: number
+      }>()
+      for (let part = 0; part < partCount; part++) {
+        await app.putPart(guest, id, part, enWav.subarray(part * partSize, (part + 1) * partSize))
+      }
+      for (let n = 0; n < guestLimits.entries; n++) {
+        expect((await addEntry(app, guest)).statusCode).toBe(201)
+      }
+      const late = await app.call(guest, 'POST', `/api/v1/uploads/${id}/complete`)
+      expect(late.statusCode).toBe(403)
+      expect(codeOf(late)).toBe('demo_entry_limit')
+    })
+
     it('AC-17: the sixth new recording is refused at create, and the day counts recordings', async () => {
       const { app } = await launch()
       const guest = await guestOf(app)
@@ -199,7 +246,7 @@ describe('030-demo: guest limits, transcription cap and admin routes against a r
       const sixth = await app.createUpload(guest, {
         size: enWav.length,
         language: 'en',
-        entryDate: '2026-11-26',
+        entryId: await firstEntryOf(guest),
       })
       expect(sixth.statusCode).toBe(403)
       expect(codeOf(sixth)).toBe('demo_recording_limit')
@@ -211,11 +258,12 @@ describe('030-demo: guest limits, transcription cap and admin routes against a r
       for (let n = 0; n < guestLimits.recordings - 1; n++) {
         expect((await uploadClip(app, guest)).statusCode).toBe(201)
       }
+      const entryId = await firstEntryOf(guest)
       const open = async () => {
         const created = await app.createUpload(guest, {
           size: enWav.length,
           language: 'en',
-          entryDate: '2026-11-26',
+          entryId,
         })
         expect(created.statusCode).toBe(201)
         const { id, partSize, partCount } = created.json<{
@@ -399,6 +447,24 @@ describe('030-demo: guest limits, transcription cap and admin routes against a r
       expect((await dayRow())?.transcribedMs).toBe(clipMs)
     })
 
+    it('AC-21: many releases and restarts at once on one held recording count its length once', async () => {
+      const { app } = await launch({ demo: { transcribeMsPerDay: Math.floor(clipMs * 1.5) } })
+      const guest = await guestOf(app)
+      const first = (await uploadClip(app, guest)).json<{ id: string }>()
+      await harness.doneStatus(app, first.id)
+      const held = (await uploadClip(app, guest)).json<{ id: string }>()
+      expect(await jobsFor(held.id)).toBe(0)
+      await database.db.execute(sql`update demo_days set transcribed_ms = 0`)
+
+      await Promise.all(
+        Array.from({ length: 20 }, (_, n) =>
+          n % 2 === 0 ? app.transcription.releaseHeld() : app.transcription.resume(),
+        ),
+      )
+      expect(await jobsFor(held.id)).toBe(1)
+      expect((await dayRow())?.transcribedMs).toBe(clipMs)
+    })
+
     it('AC-32: the transcribed seconds counter follows what was queued', async () => {
       const { app } = await launch()
       const guest = await guestOf(app)
@@ -516,7 +582,7 @@ describe('030-demo: guest limits, transcription cap and admin routes against a r
       }
       expect(list[0]).toMatchObject({
         language: 'en',
-        entries: 1,
+        entries: 2,
         recordings: 1,
         recordedMs: clipMs,
         photos: 1,
