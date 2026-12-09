@@ -35,7 +35,7 @@ async function expectWholeLines(text: Locator, lines: number) {
 }
 
 for (const width of [390, 1280] as const) {
-  test.describe(`030-ui-nits: text next to a photo (${String(width)})`, () => {
+  test.describe(`ui-regressions: text next to a photo (${String(width)})`, () => {
     test.use({ viewport: { width, height: width === 390 ? 844 : 800 } })
 
     test(`timeline card with a photo cuts its text after whole lines (${String(width)})`, async ({
@@ -95,7 +95,7 @@ for (const width of [360, 390] as const) {
   }
 }
 
-test.describe('030-ui-nits: Back after saving', () => {
+test.describe('ui-regressions: Back after saving', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
   test('a new entry written from the calendar goes back to the calendar', async ({ page }) => {
@@ -111,7 +111,7 @@ test.describe('030-ui-nits: Back after saving', () => {
   })
 })
 
-test.describe('030-ui-nits: Home mic link name', () => {
+test.describe('ui-regressions: Home mic link name', () => {
   test('the mic link has its final name from the first moment', async ({ page }) => {
     await setTodayPrompt(account.username, '2026-11-26', 'en-02')
     await page.addInitScript(() => {
