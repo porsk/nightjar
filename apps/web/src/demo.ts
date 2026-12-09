@@ -3,16 +3,29 @@ import { demoStatusQuery, meQuery } from './api.ts'
 
 const guestFlag = 'demoGuest'
 
+/** Runs a storage call; blocked storage only loses the "demo ended" hint. */
+function withStorage<T>(call: (storage: Storage) => T, fallback: T): T {
+  try {
+    return call(localStorage)
+  } catch {
+    return fallback
+  }
+}
+
 /** Remembers in this browser that a guest was started, so a gone guest shows "the demo ended". */
 export const rememberGuest = () => {
-  localStorage.setItem(guestFlag, '1')
+  withStorage((storage) => {
+    storage.setItem(guestFlag, '1')
+  }, undefined)
 }
 
 export const forgetGuest = () => {
-  localStorage.removeItem(guestFlag)
+  withStorage((storage) => {
+    storage.removeItem(guestFlag)
+  }, undefined)
 }
 
-export const hadGuest = () => localStorage.getItem(guestFlag) === '1'
+export const hadGuest = () => withStorage((storage) => storage.getItem(guestFlag) === '1', false)
 
 const hourMs = 3_600_000
 
