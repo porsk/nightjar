@@ -46,6 +46,8 @@ export default defineConfig({
         'src/modules/demo/guest-session.ts',
         'src/modules/demo/cleanup.ts',
         'src/modules/demo/days.ts',
+        'src/modules/demo/guard.ts',
+        'src/modules/demo/admin-routes.ts',
         'src/modules/search/query.ts',
         'src/modules/transcription/fake-transcriber.ts',
         'src/modules/transcription/engines.ts',

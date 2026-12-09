@@ -1,3 +1,4 @@
+import type { GuestGuard } from '../demo/guard.ts'
 import { randomUUID } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
@@ -62,9 +63,13 @@ interface Dependencies {
   database: Database
   storage: Storage
   metrics: Pick<Metrics, 'photoProcessing'>
+  guestGuard?: GuestGuard | undefined
 }
 
-export function registerPhotoRoutes(app: App, { database, storage, metrics }: Dependencies) {
+export function registerPhotoRoutes(
+  app: App,
+  { database, storage, metrics, guestGuard }: Dependencies,
+) {
   const { db } = database
 
   void app.register(multipart, {
@@ -124,6 +129,7 @@ export function registerPhotoRoutes(app: App, { database, storage, metrics }: De
     if (!limit.isAllowed && limit.isExceeded) throw new AppError(429, 'too_many_attempts')
     const entryId = idParam(request, 'entry_not_found')
     await ownedEntry(user.id, entryId)
+    await guestGuard?.check(user, 'photo')
     if (!request.isMultipart()) throw new AppError(400, 'invalid_request')
 
     const [early] = await db
@@ -180,6 +186,7 @@ export function registerPhotoRoutes(app: App, { database, storage, metrics }: De
       await storage.adopt(image.path, photoKey(user.id, photoId))
       await storage.adopt(thumb.path, photoThumbKey(user.id, photoId))
       const row = await db.transaction(async (tx) => {
+        await guestGuard?.admit(tx, user, 'photo')
         const [entry] = await tx
           .select({ id: entries.id })
           .from(entries)

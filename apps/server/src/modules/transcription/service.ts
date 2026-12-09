@@ -8,14 +8,15 @@ import type {
   TranscriptionAvailability,
   TranscriptionStatus,
 } from '@nightjar/shared/recordings'
-import { and, asc, count, eq, gte, inArray, sql } from 'drizzle-orm'
+import { and, asc, count, eq, gt, gte, inArray, isNull, sql } from 'drizzle-orm'
 import type { Database } from '../../database.ts'
-import { instanceSettings, recordings, transcripts } from '../../db/schema.ts'
+import { instanceSettings, recordings, transcripts, users } from '../../db/schema.ts'
 import { AppError } from '../../errors.ts'
 import type { Events } from '../../events.ts'
 import type { Jobs } from '../../jobs.ts'
 import type { Logger } from '../../logger.ts'
 import { modelKey, type Storage } from '../../storage.ts'
+import { demoDayFor, refundTranscribeBudget, reserveTranscribeBudget } from '../demo/days.ts'
 import type { CloudProvider } from './cloud/provider.ts'
 import { providerById } from './cloud/registry.ts'
 import type { KeyStore } from './cloud/key-store.ts'
@@ -41,6 +42,16 @@ interface Dependencies {
   keys: KeyStore
   fetch?: typeof fetch
   now?: () => Date
+  /** Set on a demo instance: guests' recordings are only queued while the day's budget has room. */
+  demo?: DemoTranscription | undefined
+}
+
+export interface DemoTranscription {
+  transcribeMsPerDay: number
+  /** Whether a job for the recording is already waiting or running, so it was counted before. */
+  hasTranscriptionJob: (recordingId: string) => Promise<boolean>
+  /** Called with the audio length of every recording that was counted against the budget. */
+  onCounted: (lengthMs: number) => void
 }
 
 interface SavedRecording {
@@ -90,6 +101,7 @@ export function createTranscriptionService({
   keys,
   fetch: fetchFn = fetch,
   now = () => new Date(),
+  demo,
 }: Dependencies) {
   const { db } = database
   const readSettings = createSettingsReader(database)
@@ -264,16 +276,46 @@ export function createTranscriptionService({
     return { state: usable ? 'ready' : 'not_ready', engine: described }
   }
 
-  const queue = (recording: SavedRecording, requestId?: string, replaceEdited?: boolean) =>
-    jobs.enqueueTranscription(
-      {
-        userId: recording.userId,
-        recordingId: recording.id,
-        requestId,
-        ...(replaceEdited ? { replaceEdited } : {}),
-      },
-      recording.durationMs,
-    )
+  /** Queues a recording. Returns false when it stays pending because the demo's budget is used up. */
+  const queue = async (recording: SavedRecording, requestId?: string, replaceEdited?: boolean) => {
+    const data = {
+      userId: recording.userId,
+      recordingId: recording.id,
+      requestId,
+      ...(replaceEdited ? { replaceEdited } : {}),
+    }
+    const [owner] = demo
+      ? await db
+          .select({ guestExpiresAt: users.guestExpiresAt })
+          .from(users)
+          .where(eq(users.id, recording.userId))
+      : []
+    if (!demo || !owner?.guestExpiresAt) {
+      await jobs.enqueueTranscription(data, recording.durationMs)
+      return true
+    }
+    /** One recording at a time: check, reserve and send cannot interleave, so its length is counted once. */
+    const queued = await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${recording.id}, 0))`)
+      if (await demo.hasTranscriptionJob(recording.id)) return true
+      const day = await demoDayFor(tx, now())
+      const reserved = await reserveTranscribeBudget(
+        tx,
+        day,
+        recording.durationMs,
+        demo.transcribeMsPerDay,
+      )
+      if (!reserved) return false
+      const jobId = await jobs.enqueueTranscription(data, recording.durationMs)
+      if (jobId === null) {
+        await refundTranscribeBudget(tx, day, recording.durationMs)
+        return true
+      }
+      return jobId
+    })
+    if (typeof queued === 'string') demo.onCounted(recording.durationMs)
+    return queued !== false
+  }
 
   /** Queues every recording that waits for the engine or was left half done by a stopped server. */
   async function queueWaiting() {
@@ -286,7 +328,13 @@ export function createTranscriptionService({
         replaceEdited: recordings.replaceEdited,
       })
       .from(recordings)
-      .where(inArray(recordings.status, ['pending', 'transcribing']))
+      .innerJoin(users, eq(users.id, recordings.userId))
+      .where(
+        and(
+          inArray(recordings.status, ['pending', 'transcribing']),
+          demo ? isNull(users.guestExpiresAt) : undefined,
+        ),
+      )
       .orderBy(asc(recordings.createdAt), asc(recordings.id))
     for (const recording of waiting) await queue(recording, undefined, recording.replaceEdited)
   }
@@ -560,6 +608,34 @@ export function createTranscriptionService({
     /** Queues a saved recording when the engine is ready. Otherwise it waits and is queued once the engine is ready. */
     schedule: async (recording: SavedRecording, requestId?: string, replaceEdited?: boolean) => {
       if ((await availability()).state === 'ready') await queue(recording, requestId, replaceEdited)
+    },
+
+    /**
+     * Queues the live guests' recordings that wait for a job or the day's budget, oldest first, until the budget
+     * has no room for the next one.
+     */
+    releaseHeld: async () => {
+      if (!demo || (await availability()).state !== 'ready') return
+      const held = await db
+        .select({
+          id: recordings.id,
+          userId: recordings.userId,
+          entryId: recordings.entryId,
+          durationMs: recordings.durationMs,
+          replaceEdited: recordings.replaceEdited,
+        })
+        .from(recordings)
+        .innerJoin(users, eq(users.id, recordings.userId))
+        .where(
+          and(
+            inArray(recordings.status, ['pending', 'transcribing']),
+            gt(users.guestExpiresAt, now()),
+          ),
+        )
+        .orderBy(asc(recordings.createdAt), asc(recordings.id))
+      for (const recording of held) {
+        if (!(await queue(recording, undefined, recording.replaceEdited))) break
+      }
     },
 
     /** Moves recordings that were never transcribed into the queue. Returns how many. */

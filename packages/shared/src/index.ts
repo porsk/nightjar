@@ -1,8 +1,8 @@
+import './zod-config.ts'
 import { z } from 'zod'
 import { versionPattern } from './version.ts'
 
-// Zod's code generation calls Function(''), which the page's Content-Security-Policy blocks
-z.config({ jitless: true })
+export * from './demo.ts'
 
 export const healthResponseSchema = z.object({ status: z.literal('ok') })
 

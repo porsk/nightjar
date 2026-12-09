@@ -92,6 +92,17 @@ export async function start({
   const events = createEvents({ databaseUrl: config.DATABASE_URL, database, logger })
   const jobs = createJobs(config.DATABASE_URL, logger, jobsOptions)
   const keys = createKeyStore(database, createSecretBox(instanceSecret))
+  const demo: DemoOptions | undefined =
+    config.NIGHTJAR_DEMO && config.NIGHTJAR_TURNSTILE_SITE_KEY && config.NIGHTJAR_TURNSTILE_SECRET
+      ? {
+          turnstileSiteKey: config.NIGHTJAR_TURNSTILE_SITE_KEY,
+          guestsPerDay: config.NIGHTJAR_DEMO_GUESTS_PER_DAY,
+          transcribeMsPerDay: config.NIGHTJAR_DEMO_TRANSCRIBE_MINUTES_PER_DAY * 60_000,
+          verifyTurnstile:
+            turnstile ?? createTurnstileVerifier({ secret: config.NIGHTJAR_TURNSTILE_SECRET }),
+        }
+      : undefined
+
   const transcription = createTranscriptionService({
     database,
     storage,
@@ -101,6 +112,15 @@ export async function start({
     models,
     providers,
     keys,
+    demo: demo
+      ? {
+          transcribeMsPerDay: demo.transcribeMsPerDay,
+          hasTranscriptionJob: jobs.hasTranscriptionJob,
+          onCounted: (lengthMs) => {
+            metrics.demoTranscribedSeconds.inc(lengthMs / 1000)
+          },
+        }
+      : undefined,
   })
   const cleaner = createCopyCleaner({
     database,
@@ -145,17 +165,6 @@ export async function start({
     if (!auth) throw new Error('auth is not ready')
     return auth
   }
-
-  const demo: DemoOptions | undefined =
-    config.NIGHTJAR_DEMO && config.NIGHTJAR_TURNSTILE_SITE_KEY && config.NIGHTJAR_TURNSTILE_SECRET
-      ? {
-          turnstileSiteKey: config.NIGHTJAR_TURNSTILE_SITE_KEY,
-          guestsPerDay: config.NIGHTJAR_DEMO_GUESTS_PER_DAY,
-          transcribeMsPerDay: config.NIGHTJAR_DEMO_TRANSCRIBE_MINUTES_PER_DAY * 60_000,
-          verifyTurnstile:
-            turnstile ?? createTurnstileVerifier({ secret: config.NIGHTJAR_TURNSTILE_SECRET }),
-        }
-      : undefined
 
   const web = await startWeb(
     {
@@ -212,6 +221,7 @@ export async function start({
               queueCloudCleanup: jobs.enqueueCloudCleanup,
               now: () => new Date(),
               scheduleNext: jobs.enqueueDemoCleanup,
+              releaseHeldTranscriptions: transcription.releaseHeld,
             })
           : undefined,
         audioBackfill: createAudioBackfillHandler({

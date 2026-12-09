@@ -102,13 +102,12 @@ export function createJobs(databaseUrl: string, logger: Logger, options: JobsOpt
 
     stop: () => boss.stop({ graceful: true, timeout: 10_000 }),
 
-    /** A recording that is already queued is not queued twice. */
-    enqueueTranscription: async (data: TranscribeJobData, durationMs: number) => {
-      await boss.send(transcribeQueue, data, {
+    /** A recording that is already queued is not queued twice: then there is no new job and this returns null. */
+    enqueueTranscription: async (data: TranscribeJobData, durationMs: number) =>
+      boss.send(transcribeQueue, data, {
         singletonKey: data.recordingId,
         expireInSeconds: expiryFor(durationMs),
-      })
-    },
+      }),
 
     /** Deletes copies left at cloud providers. The queue holds at most one waiting job. */
     enqueueCloudCleanup: async () => {
@@ -148,6 +147,12 @@ export function createJobs(databaseUrl: string, logger: Logger, options: JobsOpt
     queueDepths: async (): Promise<Record<string, number>> => {
       const waiting = await boss.findJobs(transcribeQueue, { queued: true, limit: 1000 })
       return { [transcribeQueue]: waiting.length }
+    },
+
+    /** Whether a job for this recording is waiting, being retried or running. */
+    hasTranscriptionJob: async (recordingId: string) => {
+      const found = await boss.findJobs(transcribeQueue, { key: recordingId })
+      return found.some((job) => ['created', 'retry', 'active'].includes(job.state))
     },
 
     hasQueuedJobs: async () =>

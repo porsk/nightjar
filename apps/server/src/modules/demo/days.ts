@@ -55,3 +55,47 @@ export async function addToDay(db: Writer, day: string, counts: DayCounts) {
       ),
     })
 }
+
+/** What was queued for transcription on a day, in audio milliseconds. */
+export async function transcribedMsOn(db: Reader, day: string): Promise<number> {
+  const [row] = await db
+    .select({ transcribedMs: demoDays.transcribedMs })
+    .from(demoDays)
+    .where(eq(demoDays.day, day))
+  return row?.transcribedMs ?? 0
+}
+
+/**
+ * Adds a recording's length to the day's transcribed time, but only when the total stays within the cap.
+ * One statement, so concurrent callers can never pass the cap together.
+ */
+export async function reserveTranscribeBudget(
+  db: Writer,
+  day: string,
+  lengthMs: number,
+  capMs: number,
+): Promise<boolean> {
+  if (lengthMs > capMs) return false
+  const reserved = await db
+    .insert(demoDays)
+    .values({ day, transcribedMs: lengthMs })
+    .onConflictDoUpdate({
+      target: demoDays.day,
+      set: { transcribedMs: sql`${demoDays.transcribedMs} + ${lengthMs}` },
+      setWhere: sql`${demoDays.transcribedMs} + ${lengthMs} <= ${capMs}`,
+    })
+    .returning({ day: demoDays.day })
+  return reserved.length > 0
+}
+
+/** Gives a reservation back when the job could not be queued. */
+export async function refundTranscribeBudget(
+  db: Pick<Database['db'], 'update'>,
+  day: string,
+  lengthMs: number,
+) {
+  await db
+    .update(demoDays)
+    .set({ transcribedMs: sql`greatest(${demoDays.transcribedMs} - ${lengthMs}, 0)` })
+    .where(eq(demoDays.day, day))
+}
