@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.1](https://github.com/porsk/nightjar/compare/nightjar-v0.9.0...nightjar-v0.9.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **ui:** iPhone tab bar stays put, scroll strips only scroll sideways ([#133](https://github.com/porsk/nightjar/issues/133)) ([0cfca58](https://github.com/porsk/nightjar/commit/0cfca58f7f390e877faca8b46fe8a9fd474a089f))
+* **web:** recorder fits one screen, what's new notice replaces the popup ([#135](https://github.com/porsk/nightjar/issues/135)) ([a99b78e](https://github.com/porsk/nightjar/commit/a99b78e57cd63c7ee4df12f607cb586fb9a087d8))
+
 ## [0.9.0](https://github.com/porsk/nightjar/compare/nightjar-v0.8.2...nightjar-v0.9.0) (2026-12-09)
 
 
