@@ -17,7 +17,7 @@ In (mockup `design/alkony/021-prompts.html`, screens `pB`, `pBmorning`, `pBback`
 - **Back to the 0.7.2 greeting** for the rest of the day after "Kérdés nélkül" or once an entry answered it; always
   when the daily question is off (D-138).
 - **Which entries carry it** (D-139): only entries started from Ma's record and write buttons while the question
-  shows. The writer's × and "Kérdés nélkül" on the recorder drop it. Uploads never carry it.
+  shows. The writer's × drops it. The recorder has no way to drop it. Uploads never carry it.
 - **Saved with the entry** as text: the entry page shows it as a quiet line above the text. Timeline cards, search,
   word counts and stats ignore it.
 - **Settings › Kérdések** (`/settings/prompts`, D-134, D-140), for every user, after Statisztika: the on/off switch,
@@ -44,7 +44,7 @@ Ma ─► GET /me/prompt?date=D ─┬─ { text } ─► "Jó estét, Dóra! A 
                              │              └─ Hangfájl feltöltése ─► /upload (never a question)
                              └─ { text: null } (off, dismissed, answered, stale day) or error ─► 0.7.2 greeting
 /write: × ─► no question (already saved: PATCH promptText null ─► Ma shows the question again)
-/record: Kérdés nélkül ─► upload without it
+/record: shows the question only when started from it
 ```
 
 ## Data
@@ -138,9 +138,10 @@ One pure function, `nextPromptRef(userId, pool, lastRef)` in `apps/server/src/mo
   `PATCH promptText: null`. Either way the line goes and does not come back in this writer.
 
 ### Recorder (`pRec`)
-- With a question: `.precq` above the timer: "A mai kérdés", the text, and a "Kérdés nélkül" text button (enabled while
-  recording or paused). The upload sends `promptText` with the new entry unless "Kérdés nélkül" was pressed, which hides
-  the block.
+- With a question: `.precq` above the timer: "A mai kérdés" and the text, read only (no button; on the phone at most
+  two lines with an ellipsis, spec 029 fit). It shows only when the recorder was started from Ma's question; the
+  upload sends `promptText` with the new entry. Without it (opened another way, or `?entry=`) no block shows and no
+  question is sent. There is no "Kérdés nélkül" on the recorder.
 
 ### Entry page (`pEntry`)
 - `p.pask` with the bulb icon above the body: a visually hidden "Kérdés: " then the text. No question: nothing.
@@ -234,11 +235,11 @@ Answering
   page has no line and Ma shows the question again; given "Inkább írok" (0.7.2 greeting) or editing an entry without
   a question, the writer shows no line.
 - **AC-17** Given the question shows and the fake mic, when the user presses "Válasz hanggal" and stops after 3 s, then
-  the recorder showed "A mai kérdés" with the question and "Kérdés nélkül", the new entry's page shows the question
+  the recorder showed "A mai kérdés" with the question and no "Kérdés nélkül", the new entry's page shows the question
   line, and Ma shows the 0.7.2 greeting.
-- **AC-18** Given the recorder opened with the question, when the user presses "Kérdés nélkül" and stops, then the
-  block is gone, the upload request has no `promptText`, the entry has no question and Ma still shows it; given
-  `/record?entry=…`, no block shows.
+- **AC-18** Given the recorder opened without the question (for example `/record`), when the user stops, then no
+  block and no "Kérdés nélkül" show, the upload request has no `promptText`, the entry has no question and Ma still
+  shows it; given `/record?entry=…`, no block shows.
 - **AC-19** Given the question shows, when the user uploads a file from "Hangfájl feltöltése", then the upload request
   has no `promptText`, the entry has no question and Ma still shows it.
 
@@ -294,7 +295,7 @@ Quality
 | AC-15 | | writer line from router state | | write, Kész, entry page, timeline, Ma | |
 | AC-16 | | × before and after the first save | | × after save, Ma shows it again | |
 | AC-17 | | recorder block | | fake mic, entry line, Ma | `fake-mic` spec |
-| AC-18 | | "Kérdés nélkül" hides the block, `?entry=` | | request body has no `promptText` | `page.waitForRequest` |
+| AC-18 | | no block without the question, `?entry=` | | request body has no `promptText` | `page.waitForRequest` |
 | AC-19 | | | | upload request body, entry, Ma | spec 021 fixture file |
 | AC-20 | | tab order per role, tab content | | basic user opens Kérdések | |
 | AC-21 | | switch save and rollback, empty hint | | switch off, Ma greeting | |
@@ -340,7 +341,7 @@ New keys, in both `hu` and `en`. Questions and their ids are library data, not k
 ## Accessibility
 - Ma: the question is the page's `h1`; the hello line is a `p` before it; icons `aria-hidden`; the greeting block is
   `aria-live="polite"`. Focus rules as in Web behaviour.
-- The writer's × and the recorder's "Kérdés nélkül" are real buttons with text names. The entry page line reads
+- The writer's × is a real button with text names. The entry page line reads
   "Kérdés: …" to a screen reader.
 - The switch is `role="switch"` with `aria-checked`, named by its title. The counter is tied to the field with
   `aria-describedby`; errors use the existing field error pattern.

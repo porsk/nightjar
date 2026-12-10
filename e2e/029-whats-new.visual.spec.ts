@@ -30,12 +30,11 @@ test.describe('029-whats-new: the screens are accessible and fit the screen', ()
         timezoneId: 'Europe/Budapest',
       })
 
-      const dialogOf = (page: Page) =>
-        page.getByRole('dialog', { name: hu ? 'Újdonságok' : "What's new" })
+      const noticeOf = (page: Page) => page.locator('.upstatus .upbar')
       const tabsOf = (page: Page) =>
         page.getByRole('navigation', { name: hu ? 'Beállítások' : 'Settings', exact: true })
 
-      test(`AC-17: the sheet, the skipped-version sheet and Névjegy for an admin and a basic user (${tag})`, async ({
+      test(`AC-17: the notice and Névjegy for an admin and a basic user (${tag})`, async ({
         page,
         context,
         browser,
@@ -44,36 +43,22 @@ test.describe('029-whats-new: the screens are accessible and fit the screen', ()
         await createAccount(language)
         await setLastSeenVersion(justBelowNewest)
         await signInAs(page)
-        const dialog = dialogOf(page)
-        await expect(dialog).toBeVisible()
-        await expect(dialog.getByRole('button', { name: hu ? 'Rendben' : 'Got it' })).toBeFocused()
-        await checkScreen(page, testInfo, 'sheet', tag)
+        const bar = noticeOf(page)
+        await expect(bar).toBeVisible()
+        await checkScreen(page, testInfo, 'notice', tag)
         const stored = page.waitForResponse((response) =>
           response.url().endsWith('/api/v1/me/whats-new/seen'),
         )
-        await page.keyboard.press('Escape')
+        await bar.getByRole('button', { name: hu ? 'Újdonságok' : "What's new" }).click()
         await stored
-        await expect(dialog).toBeHidden()
-        expect(
-          await page.evaluate(() => document.activeElement?.closest('[role="dialog"]')),
-        ).toBeNull()
+        await expect(bar).toHaveCount(0)
+        await expect(page).toHaveURL(/\/settings\/about$/)
 
         await setLastSeenVersion(beforeAll)
-        await page.reload()
-        await expect(dialog).toBeVisible()
-        const box = await dialog.boundingBox()
-        const viewport = viewports[width]
-        expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - viewport.width / 2)).toBeLessThan(2)
-        expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) / 2 - viewport.height / 2)).toBeLessThan(
-          2,
-        )
-        expect(box?.height ?? 0).toBeLessThanOrEqual(viewport.height * 0.7 + 1)
-        const popupTag = await adminTagGeometry(page)
-        expect(Math.abs(popupTag.tagLeft - popupTag.textLeft)).toBeLessThanOrEqual(1)
-        expect(popupTag.tagTop - popupTag.textBottom).toBeGreaterThanOrEqual(4)
-        await checkScreen(page, testInfo, 'sheet skipped', tag)
-        await dialog.getByRole('button', { name: hu ? 'Rendben' : 'Got it' }).click()
-        await expect(dialog).toBeHidden()
+        await page.goto('/')
+        await expect(bar).toBeVisible()
+        await bar.getByRole('button', { name: hu ? 'Bezárás' : 'Close' }).click()
+        await expect(bar).toHaveCount(0)
 
         await page
           .getByRole('link', { name: hu ? 'Beállítások' : 'Settings', exact: true })

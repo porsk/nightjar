@@ -2,7 +2,8 @@ import { releaseNotes, unseenNotes } from '@nightjar/shared/release-notes'
 import { appVersion } from '@nightjar/shared/version'
 import type { Me } from '@nightjar/shared'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router'
 import { longNoteDate } from '../dates.ts'
 import { shownVersions } from '../whats-new-session.ts'
 import { Icon } from './icon.tsx'
@@ -15,6 +16,10 @@ export function AboutSettings({ me }: { me: Me }) {
   const { t, i18n } = useTranslation()
   const history = unseenNotes(releaseNotes, '0.0.0', appVersion, me.isAdmin)
   const fresh = shownVersions()
+  const target = (useLocation().state as { whatsNewVersion?: string } | null)?.whatsNewVersion
+  useEffect(() => {
+    if (target) document.getElementById(`v-${target}`)?.scrollIntoView({ block: 'start' })
+  }, [target])
   return (
     <>
       <div className="group">
@@ -47,7 +52,11 @@ export function AboutSettings({ me }: { me: Me }) {
       </div>
       <h2 className="sec">{t('whatsNew.title')}</h2>
       {history.map((note) => (
-        <section key={note.version} className={fresh.includes(note.version) ? 'ver fresh' : 'ver'}>
+        <section
+          key={note.version}
+          id={`v-${note.version}`}
+          className={fresh.includes(note.version) ? 'ver fresh' : 'ver'}
+        >
           <div className="ver-h">
             <h3>{note.version}</h3>
             <span className="vdate">{longNoteDate(note.date, i18n.language)}</span>

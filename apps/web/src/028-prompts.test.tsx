@@ -354,9 +354,8 @@ describe('028-prompts: answering', () => {
       renderApp(withQuestion('/record'))
       const block = (await screen.findByText('A mai kérdés')).closest('.precq')
       expect(block).toHaveTextContent(question)
-      expect(
-        within(block as HTMLElement).getByRole('button', { name: 'Kérdés nélkül' }),
-      ).toBeEnabled()
+      expect(block).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Kérdés nélkül' })).not.toBeInTheDocument()
       await stopRecording()
       expect(calls.find((call) => call.key === 'POST /api/v1/uploads')?.body).toMatchObject({
         entryDate: day,
@@ -364,11 +363,12 @@ describe('028-prompts: answering', () => {
       })
     })
 
-    it('AC-18: "Kérdés nélkül" hides the block and the upload has no question', async () => {
+    it('AC-18: a recorder that did not start from the question shows no block and the upload has no question', async () => {
       const calls = stubApi(recorderRoutes)
-      renderApp(withQuestion('/record'))
-      await userEvent.click(await screen.findByRole('button', { name: 'Kérdés nélkül' }))
+      renderApp('/record')
+      await screen.findByText('Felvétel folyamatban')
       expect(screen.queryByText('A mai kérdés')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Kérdés nélkül' })).not.toBeInTheDocument()
       await stopRecording()
       expect(calls.find((call) => call.key === 'POST /api/v1/uploads')?.body).not.toHaveProperty(
         'promptText',

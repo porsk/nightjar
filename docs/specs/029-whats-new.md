@@ -1,30 +1,32 @@
 # 029 What's new after an update
 
 Status: done
-Milestone: 0.8
+Milestone: 0.8 (the notice replaced the popup in 0.9.1)
 
 ## Why
 When the admin pulls a new image, nobody notices what changed, and an open tab keeps running the old app until it
 reloads at a random moment (which can cut off a recording). The owner wants short hu / en notes shown once per user
-after an update, a "Névjegy" Settings tab with the version and the history, and a bar that offers the reload instead
+after an update (since 0.9.1 as a notice in the update bar's look), a "Névjegy" Settings tab with the version and the history, and a bar that offers the reload instead
 of doing it (S-27, D-143, research `docs/research/whats-new.md`).
 
 ## Scope
-In (mockup `design/alkony/023-whats-new.html`, screens `aSheet`, `aSkip`, `aEn`, `aboutB`, `reload`; owner answers
-D-143):
-- **Popup after the update** (variant A, look changed by D-152): a small popup in the middle of the screen with the page
-  dimmed, on phone and desktop, one line per note, "Rendben" closes it. Once per
-  user, on whichever device opens first (seen state on the server). Skipped versions come together, newest first.
-  Admin-only lines show only to admins.
+In (mockup `design/alkony/023-whats-new.html`, screens `aboutB`, `reload`; owner answers D-143):
+- **Notice after the update** (D-160, wording by the owner; mockup `design/alkony/029-recorder-notice.html`, screens
+  `notice`, `noticeAbout`, `noticeBoth`, `noticeEn`; replaces the popup of variant A, D-152): a bar in the update bar's
+  look and place: "Új verzió: 0.9", an "Újdonságok" button like the update bar's "Frissítés" and a ✕. "Újdonságok"
+  opens Settings › Névjegy at that version's card (tagged "Új", highlighted). Both the button and ✕ count as seen.
+  Once per user, on whichever device opens first (seen state on the server). The version is the newest unseen one
+  that has notes for this user. Admin-only lines count only for admins, so a user with nothing to read sees no notice.
 - **New users skip the history:** accounts start with the running version as seen.
 - **Settings › Névjegy** (`/settings/about`), last tab, every user: version, source code, licence, the "Bemutató" row
   (moved from Általános, D-112) and the Újdonságok history.
 - **"Új verzió érhető el" bar** with "Frissítés" when a tab runs an older app than the server. The app never reloads
-  by itself. The bar waits while the recorder is open.
+  by itself. The bar waits while the recorder is open. When it is due too, only the update bar shows; the notice
+  comes after the reload.
 - **Notes as code:** one typed file of hu + en notes, notes for 0.5 to 0.8 (drafted below), a unit test that fails a
   minor or major release without notes, the version bumped by release-please.
 
-Out (not now): variants B (card on Ma) and C (dot), an "Újdonságok" row in Általános or a separate history page, the
+Out (not now): the popup, variants B (card on Ma) and C (dot), an "Újdonságok" row in Általános or a separate history page, the
 admin update check on GitHub (answer 6), notes before 0.5, notes as i18n keys, any push or email about updates.
 
 ## Flows
@@ -36,9 +38,11 @@ admin pulls the image ─► server restarts ─► SSE drops ─► open tab re
                                                                     └─► Frissítés ─► location.reload()
 
 app start (new bundle) ─► GET /me ─► lastSeenVersion < appVersion? ─no─► nothing
-                                       └─yes─► load sheet chunk ─► unseen items for this user? ─no─► nothing
-                                                                    └─yes─► sheet (not on /intro, /record, /write, /upload)
-                                                                             └─ Rendben / Escape ─► POST /me/whats-new/seen
+                                       └─yes─► update bar due? ─yes─► only the update bar (the notice waits for the reload)
+                                                └─no─► load notice chunk ─► unseen items for this user? ─no─► nothing
+                                                                            └─yes─► notice "Új verzió: 0.9" (not on /intro, /record, /write, /upload)
+                                                                                     ├─ Újdonságok ─► POST /me/whats-new/seen ─► /settings/about at that card
+                                                                                     └─ ✕ ─► POST /me/whats-new/seen
 
 Settings ─► Névjegy ─► version, source, licence ─► Súgó › Bemutató ─► Újdonságok (all versions ≤ appVersion)
 ```
@@ -104,24 +108,22 @@ export function missingNotes(notes: ReleaseNote[], appVersion: string): boolean
 
 ## Web behaviour
 
-### The sheet (`aSheet`, `aSkip`, `aEn`)
+### The notice (`notice`, `noticeAbout`, `noticeBoth`, `noticeEn`)
 - **When:** in the signed-in shell, once `me` is loaded, `me.introSeen` is true, the path is not `/intro`, `/record`,
-  `/write`, `/entries/:id/edit` or `/upload` (capturing), and `unseenNotes(releaseNotes, me.lastSeenVersion, appVersion, me.isAdmin)` is not empty.
-  It waits on those pages and shows once the user leaves them. The sheet and the notes are a lazy chunk, loaded only
-  when `compareVersions(me.lastSeenVersion, appVersion) < 0`.
-- **Look:** the `Dialog` component (`role="dialog"`, modal, no ×) as a popup in the middle of the screen, page dimmed
-  behind it, at most 460 px wide and about 70% of the viewport tall (scrolls inside). Header: spark icon,
-  "Újdonságok" (`h2`), a version badge per shown version, oldest to newest ("0.8" for `0.8.0`, full text for a patch),
-  each with a hidden "Verzió " prefix.
-- **One version:** "A Nightjar frissült. Ezek az újak:" and its item list. **Several:** "Mióta legutóbb itt jártál,
-  {{count}} frissítés is volt." and one group per version, newest first, each with an `h3` (version + long date).
-- **Items:** icon in a 32 px tile (`aria-hidden`), the text in the UI language with its bold lead, cut to one line with
-  an ellipsis (the full text stays in the DOM; Névjegy shows it in full); admin lines carry a "Rendszergazdáknak" tag
-  with the shield icon on its own row under the text, aligned with the text's left edge, with a small gap above.
-- "Rendben" (primary, full width, gets focus), then "Később is megtalálod: Beállítások › Névjegy".
-- **Closing:** "Rendben" or Escape. Both set `lastSeenVersion = appVersion` in the cached `me` at once and send
-  `POST /me/whats-new/seen { version: appVersion }`. If the call fails the user carries on; the sheet shows again on the
-  next start. The versions shown are kept in memory for the session (for the "Új" mark in Névjegy).
+  `/write`, `/entries/:id/edit` or `/upload` (capturing), no update bar is due, and
+  `unseenNotes(releaseNotes, me.lastSeenVersion, appVersion, me.isAdmin)` is not empty. It waits on those pages and
+  shows once the user leaves them. The notice and the notes are a lazy chunk, loaded only when
+  `compareVersions(me.lastSeenVersion, appVersion) < 0` and no update bar shows.
+- **Look:** the update bar's `.upbar` in the same live region and place (phone: above the tab bar; desktop: bottom of
+  the main column): spark icon, "Új verzió: {{version}}" (the newest unseen version as the notes show it, "0.9" for
+  `0.9.0`), an "Újdonságok" button (`btn sm`, same style as "Frissítés") and a ✕ icon button named "Bezárás". The page
+  gets the same bottom room as for the update bar.
+- **"Újdonságok":** sets `lastSeenVersion = appVersion` in the cached `me`, sends `POST /me/whats-new/seen { version:
+  appVersion }` and opens `/settings/about` scrolled to that version's card (`#v-<version>`), which carries the "Új"
+  tag and the accent border like every card for a version in the unseen set. The versions are kept in memory for
+  the session.
+- **✕:** the same seen update and call, and the user stays where they are. If the call fails the user carries on;
+  the notice shows again on the next start.
 
 ### Settings › Névjegy (`aboutB`)
 - Tab "Névjegy" / "About" at `/settings/about`, always last. With spec 028's Kérdések (D-140): admins Általános,
@@ -133,7 +135,7 @@ export function missingNotes(notes: ReleaseNote[], appVersion: string): boolean
      `rel="noopener noreferrer"`); "Licenc" with "AGPL-3.0".
   2. "Súgó" (`h2`) and the "Bemutató" row, moved unchanged from Általános (spec 024). Általános loses its Súgó block.
   3. "Újdonságok" (`h2`), then a card per entry with `version <= appVersion`, newest first: version (`h3`), long date in
-     the UI language, an "Új" badge when the sheet showed that version this session, the item list. Admin lines only
+     the UI language, an "Új" badge and highlight when the notice named that version this session, the item list. Admin lines only
      for admins, with the tag.
 - The intro opened from here: × goes back to `/settings/about` (was `/settings/general`).
 
@@ -149,12 +151,13 @@ export function missingNotes(notes: ReleaseNote[], appVersion: string): boolean
   line "Frissíts, és már az újat használod.", and the button "Frissítés" (retry icon) which calls `location.reload()`.
   Phone: floating above the tab bar (above the bottom edge on pages without it); desktop: bottom of the main column.
   No close button; it stays until the reload.
-- Hidden while the path is `/record`; it shows once the recorder is left (after Stop it moves on to the entry).
+- Hidden while the path is `/record`; it shows once the recorder is left (after Stop it moves on to the entry). While it
+  is due, the what's-new notice stays away.
 - A reload during photo uploads still meets the existing leave warning (spec 018). The existing one-time reload for a
   missing chunk (`preload-error.ts`) stays: it only fires when a page's code is gone and can't open otherwise.
 
 ### Tests that sign in, existing tests
-- New accounts get `appVersion`, so other e2e specs never see the sheet. A new e2e helper
+- New accounts get `appVersion`, so other e2e specs never see the notice. A new e2e helper
   `setLastSeenVersion(version, username?)` writes the column (like `markIntroSeen`).
 - The web tests' fake `me` gets `lastSeenVersion: appVersion`.
 - Updated: tab order checks (specs 011, 015, 025), spec 024 AC-12 (the Bemutató row now in Névjegy, × back to Névjegy),
@@ -195,22 +198,21 @@ Notes and release
 
   and `compareVersions('0.10.0', '0.9.0') > 0`, `compareVersions('1.0.0', '0.99.9') > 0`, equal gives 0.
 
-The sheet
-- **AC-6** Given a user at 0.7.0 and `appVersion` 0.8.0, when Ma opens, then the popup in the middle of the screen shows
-  "Újdonságok", the badge "0.8", "A Nightjar frissült. Ezek az újak:", the five 0.8 items with their bold leads, each on
-  one line, "Rendben" with focus and the
-  "Később is megtalálod: Beállítások › Névjegy" line; "Rendben" closes it and sends `{ version: "0.8.0" }`; a reload
-  shows no sheet; a second browser signed in as the same user opens Ma without the sheet.
-- **AC-7** Given a basic user at 0.6.0 and `appVersion` 0.8.0, then the sheet says "Mióta legutóbb itt jártál, 2
-  frissítés is volt.", badges "0.7", "0.8" in that order, groups 0.8 then 0.7 each with an `h3` and the date ("2026.
-  december 4." for 0.7), and no admin line; given an admin at 0.6.0, the 0.7 admin line shows with "Rendszergazdáknak".
-- **AC-8** Given a user with unseen notes, when the app opens on `/record` (or `/write`, `/upload`), then no sheet
+The notice
+- **AC-6** Given a user at 0.7.0 and `appVersion` 0.8.0, when Ma opens, then the bar above the tab bar shows "Új
+  verzió: 0.8", "Újdonságok" and "Bezárás"; "Újdonságok" opens `/settings/about` with the 0.8 card in view, tagged "Új",
+  and sends `{ version: "0.8.0" }`, the notice is gone; a reload shows no notice; a second browser signed in as the
+  same user opens Ma without it; on a phone the notice sits above the tab bar.
+- **AC-7** Given a basic user at 0.6.0 and `appVersion` 0.8.0, then the notice names the newest version ("0.8") and
+  Névjegy marks the 0.8 and 0.7 cards "Új" but not 0.6, with no admin line; given an admin at 0.6.0, the admin lines
+  show with "Rendszergazdáknak".
+- **AC-8** Given a user with unseen notes, when the app opens on `/record` (or `/write`, `/upload`), then no notice
   shows there; once the user is on Ma, it shows. Given a new account (setup wizard, then an admin-made user) going
-  through the intro, then neither sees the sheet on `/intro` nor on Ma afterwards.
-- **AC-9** Given the sheet, then Escape closes it and marks it seen like "Rendben"; with the seen call failing (500),
-  it closes and shows again after a restart; given `lastSeenVersion` equal to `appVersion`, then
-  no sheet, no sheet chunk request and no seen call; given a patch above it with no entry, then no sheet and no
-  seen call (the small sheet chunk may load).
+  through the intro, then neither sees the notice on `/intro` nor on Ma afterwards.
+- **AC-9** Given the notice, then ✕ hides it, marks it seen like "Újdonságok" and keeps the page; with the seen call
+  failing (500), it closes and shows again after a restart; given `lastSeenVersion` equal to `appVersion`, then no
+  notice, no notice chunk request and no seen call; given a patch above it with no entry, then no notice and no seen
+  call (the small notice chunk may load).
 
 Névjegy
 - **AC-10** Given a basic user and an admin, then the tab rows end with "Névjegy" in the D-140 order; `/settings/about`
@@ -218,13 +220,14 @@ Névjegy
   noreferrer`) and "Licenc" "AGPL-3.0".
 - **AC-11** Given `appVersion` 0.7.4 and an entry for 0.8.0 in the file, then the history shows cards 0.7, 0.6, 0.5
   (newest first, no 0.8), each with an `h3`, the long date in the UI language and its items; admin lines and their tag
-  only for an admin; after the sheet showed 0.7 this session, the 0.7 card has "Új" and the others don't; without a
-  sheet, no "Új".
+  only for an admin; after the notice named 0.7 this session, the 0.7 card has "Új" and the others don't; without a
+  notice, no "Új".
 - **AC-12** Given Settings › Általános, then it has no Súgó block; Névjegy has "Súgó" with "Bemutató"; pressing it opens
   intro step 1, × goes back to `/settings/about`, and `intro_seen_at` is unchanged.
 
 Update bar
-- **AC-13** Given `onNeedReload` fired, then the bar shows on Idővonal with "Új verzió érhető el." (desktop also
+- **AC-13** Given a user who also has unseen notes, when `onNeedReload` fires, then only the update bar shows and the
+  notice does not; given `onNeedReload` fired, then the bar shows on Idővonal with "Új verzió érhető el." (desktop also
   "Frissíts, és már az újat használod.") and "Frissítés"; pressing it calls the reload; nothing reloads before the press
   (registerSW gets `onNeedReload`, no `location.reload` call from the update path).
 - **AC-14** Given the recorder open, when `onNeedReload` fires, then no bar shows on `/record`; after Stop the entry page
@@ -234,14 +237,12 @@ Update bar
   own, "Frissítés" reloads, the bar is gone and Ma works.
 
 Quality
-- **AC-16** Given the UI in `en`, then the sheet (`aEn`), Névjegy and the bar are in English ("What's new", "Got it",
-  "You can find this later in Settings › About", "About", "A new version is available.", "Reload") and the items use
+- **AC-16** Given the UI in `en`, then the notice (`noticeEn`), Névjegy and the bar are in English ("New version: 0.8", "What's new",
+  "Close", "About", "A new version is available.", "Reload") and the items use
   their `en` text; every new key exists in `hu` and `en`.
-- **AC-17** Given `aSheet`, `aSkip`, `aEn`, `aboutB` (basic and admin, hu and en) and `reload` at 390 and 1280, light and
-  dark, then axe reports no violations and the layout checks pass (eight tabs scroll with the fade, the skipped-version
-  popup is centered, at most 70% of the viewport tall and scrolls inside at 390, the "Rendszergazdáknak" tag lines up
-  with its note text and has a gap above it, the bar doesn't cover the tab bar); focus returns to where it was after
-  the sheet closes.
+- **AC-17** Given `notice`, `aboutB` (basic and admin, hu and en) and `reload` at 390 and 1280, light and dark, then
+  axe reports no violations and the layout checks pass (eight tabs scroll with the fade, the notice and the update
+  bar don't cover the tab bar or the page end).
 - **AC-18** Given the server starts, then its start log line (`listening`) carries `version` equal to `appVersion`, once.
 - **AC-19** Given an app built before a server update, when an answer has fields the app doesn't know, then the app shows the data as usual (unknown fields are ignored); request bodies with unknown fields are still refused with 400.
 
@@ -254,23 +255,23 @@ Quality
 | AC-3 | notes rules, `missingNotes` fixture | | | | shared package |
 | AC-4 | version vs `package.json`, marker, release config, icons | | | | reads the files from disk |
 | AC-5 | `unseenNotes`, `compareVersions` tables | | | | shared package |
-| AC-6 | | sheet single version, POST body | | sheet once, second context sees none | e2e computes the expected entry from the notes file and the image's `appVersion`, sets the user just below it with `setLastSeenVersion` |
-| AC-7 | | skipped versions, basic vs admin | | | |
-| AC-8 | | focused paths, intro | | new user through the intro sees no sheet | `@serial` for the setup wizard case |
-| AC-9 | | Escape, failing POST, no chunk when up to date | | | `page.route` / MSW-style fetch fake |
+| AC-6 | | notice, POST body, card in view | | notice once, second context sees none, above the tab bar | e2e computes the expected entry from the notes file and the image's `appVersion`, sets the user just below it with `setLastSeenVersion` |
+| AC-7 | | newest version named, "Új" cards, basic vs admin | | | |
+| AC-8 | | focused paths, intro | | new user through the intro sees no notice | `@serial` for the setup wizard case |
+| AC-9 | | ✕, failing POST, no chunk when up to date | | ✕ hides it, no chunk when up to date | `page.route` / MSW-style fetch fake |
 | AC-10 | | tab order per role, details group | | basic user opens Névjegy | |
-| AC-11 | | history cards, "Új" after the sheet | | | injected `appVersion` 0.7.4 |
+| AC-11 | | history cards, "Új" after the notice | | | injected `appVersion` 0.7.4 |
 | AC-12 | | Általános without Súgó | | Bemutató from Névjegy, × back, flag read through the DB | replaces spec 024 AC-12's path |
 | AC-13 | `app-update` store | bar text phone / desktop, reload fake | | | `virtual:pwa-register` stays in `main.tsx`; the store is tested alone |
 | AC-14 | | bar hidden on `/record`, shown after | | | |
 | AC-15 | reconnect calls `checkForUpdate` | | | Chromium only: `context.route` serves `sw.js` + a comment, the events route fails once | skipped on webkit like spec 006 AC-14 |
 | AC-16 | | en screens | | | i18n completeness test |
-| AC-17 | | | | axe + `expectLayout` per screen | side-by-side review page (D-39) against mockup 023 |
+| AC-17 | | | | axe + `expectLayout` per screen | side-by-side review page (D-39) against mockups 023 and 029 |
 | AC-18 | | | server start test: one log line with `version` | | the existing start log (`listening`) gains `version` |
 | AC-19 | every answer schema the web parses: extra top-level and nested fields pass, a missing field fails, none is strict | | request body with an unknown field answers 400 | | the schemas are listed from what `apps/web/src` parses |
 
-Also covered: a user whose only unseen entry has admin lines only (basic: no sheet, no call), the UI language switched
-while the sheet is open (text follows), the main-script budget of spec 023 still holds (sheet is a lazy chunk).
+Also covered: a user whose only unseen entry has admin lines only (basic: no notice, no call), the main-script budget
+of spec 023 still holds (the notice is a lazy chunk).
 
 ## i18n
 New keys, in both `hu` and `en`. Note text is data in `release-notes.ts`, not keys.
@@ -278,11 +279,9 @@ New keys, in both `hu` and `en`. Note text is data in `release-notes.ts`, not ke
 | Key | hu | en |
 |---|---|---|
 | `whatsNew.title` | Újdonságok | What's new |
-| `whatsNew.versionPrefix` | Verzió | Version |
-| `whatsNew.updated` | A Nightjar frissült. Ezek az újak: | Nightjar has been updated. Here's what's new: |
-| `whatsNew.updates_one` / `_other` | Mióta legutóbb itt jártál, {{count}} frissítés is volt. | There was {{count}} update since you were last here. / There were {{count}} updates since you were last here. |
-| `whatsNew.ok` | Rendben | Got it |
-| `whatsNew.later` | Később is megtalálod: Beállítások › Névjegy | You can find this later in Settings › About |
+| `whatsNew.notice` | Új verzió: {{version}} | New version: {{version}} |
+| `whatsNew.open` | Újdonságok | What's new |
+| `whatsNew.close` | Bezárás | Close |
 | `whatsNew.forAdmins` | Rendszergazdáknak | For admins |
 | `whatsNew.new` | Új | New |
 | `settings.tabs.about` | Névjegy | About |
@@ -295,13 +294,13 @@ New keys, in both `hu` and `en`. Note text is data in `release-notes.ts`, not ke
 `settings.help.*` move with the row unchanged. "AGPL-3.0" and the repo address are not translated.
 
 ## Accessibility
-- Sheet: `role="dialog"`, `aria-modal`, named by its `h2`; focus on "Rendben", Tab stays inside, Escape closes, focus
-  goes back. Items are a `ul`; icons `aria-hidden`; the admin tag is text, not colour.
+- Notice: in the polite `role="status"` region like the bar; both buttons are at least 44 px and have text or an
+  `aria-label`; never colour alone.
 - Névjegy: `h1` Settings, `h2` per section, `h3` per version; the "Új" badge is text. External link says where it goes.
 - Bar: `role="status"` (announced politely), the button is at least 44 px; never colour alone.
 
 ## Performance
-- `appVersion` is a few bytes in the main bundle; the sheet and notes load only when the seen version is behind.
+- `appVersion` is a few bytes in the main bundle; the notice and notes load only when the seen version is behind.
   Névjegy is in the existing Settings chunk.
 - One extra `registration.update()` per stream reconnect; no polling, no new endpoint, no job.
 
