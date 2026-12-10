@@ -47,7 +47,7 @@ test.describe('029-whats-new: the notice', () => {
     await bar.getByRole('button', { name: 'Újdonságok' }).click()
     expect((await seen).postDataJSON()).toEqual({ version: appVersion })
     await expect(page).toHaveURL(/\/settings\/about$/)
-    const card = page.locator(`#v-${newest?.version ?? ''}`)
+    const card = page.locator(`[id="v-${newest?.version ?? ''}"]`)
     await expect(card).toBeInViewport()
     await expect(card).toHaveClass(/fresh/)
     await expect(card.getByText('Új', { exact: true })).toBeVisible()
