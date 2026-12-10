@@ -8,6 +8,10 @@ Newest at the bottom. To change a decision, add a new entry that replaces the ol
 |---|---|---|
 | O-6 | Model folders of a model that a later release removes from `models.json` stay on disk with no Delete button | Leave, or list and delete unknown folders in Settings. Decide when a model is first dropped |
 | O-8 | After a timeout the cloud job gives up on a copy it could not delete, and cleanup retries stop after about 7 minutes. The copy stays at the vendor until the next restart (the start-up cleanup deletes it) | Leave (rare), or add a daily cleanup run. Decide if it ever shows up |
+| O-56 | Recorder on a very short screen (under about 520 px, or a phone on its side) where even the compact layout does not fit | A: the level meter and the hint hide first, controls stay on screen (recommended). B: the page scrolls as the fallback |
+| O-57 | The question on the recorder is cut after 2 lines | A: just cut with an ellipsis, not tappable (recommended, smallest). B: tap shows the whole question in a small sheet |
+| O-58 | The "Frissült a Nightjar" notice and the "Új verzió érhető el" update bar are due at the same time | A: only the update bar shows, the notice comes after the reload for the newer version (recommended). B: both, stacked (two bars cover a lot of a phone) |
+| O-59 | A basic user on a release whose notes are all for admins (0.9 is) | A: no notice, same as the popup today (recommended). B: show it anyway, Névjegy then has little to show |
 | O-5 | Speech recognition approach | Round 2 done (150 FLEURS sentences/lang, fairer scoring, `eval/reports/public-round2-2026-11-26.md`): Whisper turbo HU 15.5% / EN 5.2% WER at RTF 0.39; large-v3 13.6% and BuzzASR 12.4% HU but ~6x slower (RTF 2.2, 5 GB RAM); Canary 16.3%; Parakeet 30.9%. Lean: turbo. Owner decides after own clips + Soniox yardstick |
 
 ## Requirements the owner asked for
