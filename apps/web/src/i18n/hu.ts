@@ -621,6 +621,7 @@ export const hu = {
     noText: 'Hangfelvétel, szöveg nélkül',
     photosNoText_one: '{{count}} fotó, szöveg nélkül',
     photosNoText_other: '{{count}} fotó, szöveg nélkül',
+    highlight: { label: 'Kiemelés: {{words}}', clear: 'Kiemelés törlése' },
     recordings: 'Hangfelvételek',
     recordAnother: 'Újabb felvétel',
     uploadAnother: 'Hangfájl feltöltése',

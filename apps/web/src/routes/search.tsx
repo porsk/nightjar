@@ -18,13 +18,21 @@ import { activeKinds, useFilters } from '../filters.ts'
 import { formatTime } from '../format.ts'
 import { useJournals } from '../journals.ts'
 
-function ResultCard({ result, journal }: { result: SearchResult; journal: Journal | undefined }) {
+function ResultCard({
+  result,
+  journal,
+  query,
+}: {
+  result: SearchResult
+  journal: Journal | undefined
+  query: string
+}) {
   const { t, i18n } = useTranslation()
   const timeZone = useQuery(meQuery).data?.timeZone ?? 'UTC'
   const date = shortDate(result.entryDate, i18n.language)
   const time = formatTime(new Date(result.createdAt), i18n.language as Language, timeZone)
   return (
-    <Link to={`/entries/${result.entryId}`} className="card hit">
+    <Link to={`/entries/${result.entryId}`} state={{ highlight: query }} className="card hit">
       <span className="meta">
         <Icon name={result.source === 'transcript' ? 'mic' : 'pen'} />
         <span className="visually-hidden">
@@ -129,6 +137,7 @@ export function SearchPage() {
               <ResultCard
                 key={result.entryId}
                 result={result}
+                query={terms}
                 journal={
                   journals.multiple && journals.scope === undefined
                     ? journals.byId(result.journalId)

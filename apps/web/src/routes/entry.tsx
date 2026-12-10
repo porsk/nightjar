@@ -1,7 +1,8 @@
 import { todayIn, type Mood } from '@nightjar/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { findMatches } from '@nightjar/shared/search-match'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import {
   ApiError,
@@ -26,6 +27,7 @@ import { EntrySkeleton } from '../components/skeletons.tsx'
 import { TimelineList } from '../components/timeline-list.tsx'
 import { longDate } from '../dates.ts'
 import { useJournals } from '../journals.ts'
+import { highlightOf, hitAttribute, markHtml } from '../highlight.tsx'
 import { renderMarkdown } from '../markdown.ts'
 import { useMediaQuery } from '../use-media-query.ts'
 import { usePhotoQueue } from '../use-photo-queue.ts'
@@ -77,7 +79,8 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
   const queryClient = useQueryClient()
   const timeZone = useQuery(meQuery).data?.timeZone ?? 'UTC'
   const entry = useQuery(entryQuery(id))
-  const recordings = useQuery(entryRecordingsQuery(id)).data ?? []
+  const recordingsQuery = useQuery(entryRecordingsQuery(id))
+  const recordings = recordingsQuery.data ?? []
   const journals = useJournals()
   const ensureEntry = useCallback(() => Promise.resolve(id), [id])
   const photoQueue = usePhotoQueue({ entryId: id, ensureEntry })
@@ -92,7 +95,34 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
   )
   const [moodCard, setMoodCard] = useState<'ask' | 'edit' | null>(askMood ? 'ask' : null)
   const [moodFailed, setMoodFailed] = useState(false)
-  const html = useMemo(() => renderMarkdown(entry.data?.bodyMd ?? ''), [entry.data?.bodyMd])
+  const highlight = highlightOf(location.state)
+  const body = useMemo(
+    () => markHtml(renderMarkdown(entry.data?.bodyMd ?? ''), highlight),
+    [entry.data?.bodyMd, highlight],
+  )
+  const hasHits =
+    body.hits > 0 ||
+    recordings.some(
+      (recording) =>
+        highlight && findMatches(recording.transcript?.text ?? '', highlight).length > 0,
+    )
+  const scrolledFor = useRef<string | null>(null)
+  const ready = entry.isSuccess && recordingsQuery.isSuccess
+
+  const clearHighlight = useCallback(() => {
+    if (highlight) {
+      void navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
+    }
+  }, [highlight, location.pathname, location.search, navigate])
+
+  useEffect(() => {
+    if (!highlight || !ready || scrolledFor.current === location.key) return
+    scrolledFor.current = location.key
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document
+      .querySelector(`mark[${hitAttribute}]`)
+      ?.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })
+  }, [highlight, ready, location.key])
 
   useEffect(() => {
     if (askMood) {
@@ -185,7 +215,12 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
           >
             <Icon name={isFavourite ? 'starf' : 'star'} />
           </button>
-          <Link to={`/entries/${id}/edit`} className="icbtn" aria-label={t('entry.edit')}>
+          <Link
+            to={`/entries/${id}/edit`}
+            className="icbtn"
+            aria-label={t('entry.edit')}
+            onClick={clearHighlight}
+          >
             <Icon name="pen" />
           </Link>
           <button
@@ -222,6 +257,24 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
             {journal.name}
           </span>
         </p>
+      ) : null}
+      {highlight && hasHits ? (
+        <div className="active hl-chip">
+          <span className="tg fc2">
+            <span className="fcl">
+              <Icon name="search" />
+              <span className="hlw">{t('entry.highlight.label', { words: highlight.trim() })}</span>
+            </span>
+            <button
+              type="button"
+              className="rm"
+              aria-label={t('entry.highlight.clear')}
+              onClick={clearHighlight}
+            >
+              <Icon name="x" />
+            </button>
+          </span>
+        </div>
       ) : null}
       <h1 className="entry-date">{longDate(entryDate, i18n.language)}</h1>
       <div className="chips">
@@ -289,14 +342,19 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
       <div
         className="body-text md"
         data-testid="entry-body"
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={{ __html: body.html }}
       />
       <PhotoSection queue={photoQueue} variant="entry" />
       {recordings.length > 0 ? (
         <>
           <div className="lab">{t('entry.recordings')}</div>
           {recordings.map((recording) => (
-            <RecordingCard key={recording.id} recording={recording} />
+            <RecordingCard
+              key={recording.id}
+              recording={recording}
+              highlight={highlight}
+              onEditStart={clearHighlight}
+            />
           ))}
         </>
       ) : null}
