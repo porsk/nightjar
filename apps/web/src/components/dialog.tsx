@@ -14,9 +14,6 @@ interface DialogProps {
   className?: string
   /** Puts a close button next to the title. */
   closeLabel?: string
-  /** An icon and badges around the title. */
-  before?: ReactNode
-  after?: ReactNode
   /** Moves focus to the title whenever this value changes, for a sheet whose buttons go away. */
   refocusOn?: string
   onClose: () => void
@@ -30,8 +27,6 @@ export function Dialog({
   wide = false,
   className,
   closeLabel,
-  before,
-  after,
   refocusOn,
   onClose,
   children,
@@ -96,12 +91,6 @@ export function Dialog({
             <button type="button" className="icbtn" aria-label={closeLabel} onClick={onClose}>
               <Icon name="x" />
             </button>
-          </div>
-        ) : before || after ? (
-          <div className="dlg-head">
-            {before}
-            {heading}
-            {after}
           </div>
         ) : (
           heading

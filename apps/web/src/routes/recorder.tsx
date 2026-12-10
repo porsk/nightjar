@@ -114,7 +114,7 @@ export function RecorderPage() {
   const guest = me?.guestExpiresAt != null
   const entryId = params.get('entry') ?? undefined
   const { newEntryJournalId } = useJournals()
-  const [prompt, setPrompt] = useState<string | null>(() =>
+  const [prompt] = useState<string | null>(() =>
     entryId ? null : (promptOf(location.state) ?? null),
   )
 
@@ -310,7 +310,7 @@ export function RecorderPage() {
 
   const active = phase === 'recording' || phase === 'paused'
   return (
-    <div className="rec-screen">
+    <div className="rec-screen rec-fit">
       <h1 className="visually-hidden">{t('nav.newRecording')}</h1>
       <div className="rec-head">
         <span className="state">
@@ -325,92 +325,83 @@ export function RecorderPage() {
             {t('prompt.today')}
           </small>
           <p>{prompt}</p>
-          <button
-            type="button"
-            className="btn text"
-            disabled={!active}
-            onClick={() => {
-              setPrompt(null)
-            }}
-          >
-            <Icon name="x" />
-            {t('home.prompt.skip')}
-          </button>
         </div>
       ) : null}
       {entryId ? null : <JournalDestination />}
-      <div className="timer" role="timer" aria-label={t('recorder.elapsed')}>
-        {formatTimer(elapsed)}
-      </div>
-      {guest ? (
-        <div className="capbox">
-          <span
-            className="capnote"
-            style={elapsed >= limitMs - nearLimitMs ? undefined : { visibility: 'hidden' }}
-          >
-            <Icon name="clock" />
-            {t('demo.recorder.secondsLeft', {
-              count: Math.max(0, Math.ceil((limitMs - elapsed) / 1000)),
+      <div className="rec-mid">
+        <div className="timer" role="timer" aria-label={t('recorder.elapsed')}>
+          {formatTimer(elapsed)}
+        </div>
+        {guest ? (
+          <div className="capbox">
+            <span
+              className="capnote"
+              style={elapsed >= limitMs - nearLimitMs ? undefined : { visibility: 'hidden' }}
+            >
+              <Icon name="clock" />
+              {t('demo.recorder.secondsLeft', {
+                count: Math.max(0, Math.ceil((limitMs - elapsed) / 1000)),
+              })}
+            </span>
+            <div
+              className="progress capbar"
+              role="progressbar"
+              aria-label={t('recorder.elapsed')}
+              aria-valuenow={Math.min(Math.round(elapsed / 1000), limitMs / 1000)}
+              aria-valuemin={0}
+              aria-valuemax={limitMs / 1000}
+            >
+              <i style={{ width: `${String(Math.min(100, (elapsed / limitMs) * 100))}%` }} />
+            </div>
+            <div className="capends" aria-hidden="true">
+              <span>0:00</span>
+              <span>{t('demo.recorder.max')}</span>
+            </div>
+          </div>
+        ) : null}
+        {guest || prompt ? null : <p className="sub">{t('recorder.calm')}</p>}
+        <div className="meter" aria-hidden="true" data-testid="meter">
+          {levels.map((level, index) => (
+            <span key={index} style={{ height: `${String(8 + Math.round(level * 100))}px` }} />
+          ))}
+        </div>
+        {phase === 'failed' ? (
+          <div className="alert" role="alert">
+            <Icon name="alert" />
+            <span>{t('recorder.uploadFailed')}</span>
+            <button
+              type="button"
+              className="btn sm line"
+              onClick={() => {
+                if (saved.current) void upload(saved.current)
+              }}
+            >
+              <Icon name="retry" />
+              {t('common.retry')}
+            </button>
+          </div>
+        ) : null}
+        {limitReached ? (
+          <p className="sub" role="status">
+            {guest ? t('demo.recorder.stopped') : t('recorder.limitReached')}
+          </p>
+        ) : null}
+        {phase === 'saving' ? (
+          <p className="sub" role="status">
+            {t('upload.progress', {
+              done: formatSize(progress.done, i18n.language === 'hu' ? 'hu' : 'en'),
+              total: formatSize(progress.total, i18n.language === 'hu' ? 'hu' : 'en'),
+              pct: Math.round((progress.done / progress.total) * 100),
             })}
-          </span>
-          <div
-            className="progress capbar"
-            role="progressbar"
-            aria-label={t('recorder.elapsed')}
-            aria-valuenow={Math.min(Math.round(elapsed / 1000), limitMs / 1000)}
-            aria-valuemin={0}
-            aria-valuemax={limitMs / 1000}
-          >
-            <i style={{ width: `${String(Math.min(100, (elapsed / limitMs) * 100))}%` }} />
-          </div>
-          <div className="capends" aria-hidden="true">
-            <span>0:00</span>
-            <span>{t('demo.recorder.max')}</span>
-          </div>
-        </div>
-      ) : null}
-      {guest ? null : <p className="sub">{t('recorder.calm')}</p>}
-      <div className="meter" aria-hidden="true" data-testid="meter">
-        {levels.map((level, index) => (
-          <span key={index} style={{ height: `${String(8 + Math.round(level * 100))}px` }} />
-        ))}
-      </div>
-      {phase === 'failed' ? (
-        <div className="alert" role="alert">
-          <Icon name="alert" />
-          <span>{t('recorder.uploadFailed')}</span>
-          <button
-            type="button"
-            className="btn sm line"
-            onClick={() => {
-              if (saved.current) void upload(saved.current)
-            }}
-          >
+          </p>
+        ) : null}
+        {phase === 'saving' && attempt > 0 ? (
+          <p className="upstate turning" role="status">
             <Icon name="retry" />
-            {t('common.retry')}
-          </button>
-        </div>
-      ) : null}
-      {limitReached ? (
-        <p className="sub" role="status">
-          {guest ? t('demo.recorder.stopped') : t('recorder.limitReached')}
-        </p>
-      ) : null}
-      {phase === 'saving' ? (
-        <p className="sub" role="status">
-          {t('upload.progress', {
-            done: formatSize(progress.done, i18n.language === 'hu' ? 'hu' : 'en'),
-            total: formatSize(progress.total, i18n.language === 'hu' ? 'hu' : 'en'),
-            pct: Math.round((progress.done / progress.total) * 100),
-          })}
-        </p>
-      ) : null}
-      {phase === 'saving' && attempt > 0 ? (
-        <p className="upstate turning" role="status">
-          <Icon name="retry" />
-          {t('upload.retrying', { attempt })}
-        </p>
-      ) : null}
+            {t('upload.retrying', { attempt })}
+          </p>
+        ) : null}
+      </div>
       <div className="ctrls">
         <button
           type="button"

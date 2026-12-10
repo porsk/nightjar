@@ -46,7 +46,7 @@ test.describe('028-prompts: answering by voice', () => {
     const block = page.locator('.precq')
     await expect(block).toContainText('A mai kérdés')
     await expect(block).toContainText(question)
-    await expect(block.getByRole('button', { name: 'Kérdés nélkül' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Kérdés nélkül' })).toHaveCount(0)
     const created = page.waitForRequest(
       (request) => request.method() === 'POST' && request.url().endsWith('/api/v1/uploads'),
     )
@@ -60,13 +60,14 @@ test.describe('028-prompts: answering by voice', () => {
     await expect(page.getByText(plainGreeting)).toBeVisible()
   })
 
-  test('AC-18: "Kérdés nélkül" hides the block and the recording carries no question', async ({
+  test('AC-18: a recording that did not start from the question shows no block and carries no question', async ({
     page,
   }) => {
     test.setTimeout(90_000)
-    await page.getByRole('link', { name: 'Válasz hanggal' }).click()
-    await page.locator('.precq').getByRole('button', { name: 'Kérdés nélkül' }).click()
+    await page.goto('/record')
+    await expect(page.getByRole('timer', { name: 'Eltelt idő' })).toBeVisible()
     await expect(page.locator('.precq')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Kérdés nélkül' })).toHaveCount(0)
     const created = page.waitForRequest(
       (request) => request.method() === 'POST' && request.url().endsWith('/api/v1/uploads'),
     )

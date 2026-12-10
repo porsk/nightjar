@@ -1,4 +1,4 @@
-import { releaseNotes, type NoteIcon } from '@nightjar/shared/release-notes'
+import { type NoteIcon } from '@nightjar/shared/release-notes'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './i18n/index.ts'
 import { markUpdateReady, rememberRegistration, resetAppUpdate } from './app-update.ts'
 import { Icon, type IconName } from './components/icon.tsx'
-import { longNoteDate } from './dates.ts'
 import {
   FakeMediaRecorder,
   entryBody,
@@ -50,16 +49,18 @@ const hu = { ...me, uiLanguage: 'hu', isAdmin: false, lastSeenVersion: '0.7.0' }
 const seenCalls = (calls: { key: string; body?: unknown }[]) =>
   calls.filter((call) => call.key === 'POST /api/v1/me/whats-new/seen')
 
-const entry = (version: string) => {
-  const found = releaseNotes.find((note) => note.version === version)
-  if (!found) throw new Error(`no notes for ${version}`)
-  return found
-}
+const scrollIntoView = vi.fn()
 
-describe('029-whats-new: the sheet', () => {
+const noticeOf = async (text: string) =>
+  (await screen.findByText(text)).closest<HTMLElement>('.upbar') as HTMLElement
+
+describe('029-whats-new: the notice', () => {
   beforeEach(async () => {
     running.version = '0.8.0'
     forgetShownVersions()
+    resetAppUpdate()
+    scrollIntoView.mockClear()
+    Element.prototype.scrollIntoView = scrollIntoView
     await i18n.changeLanguage('hu')
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-26T20:00:00Z'))
@@ -68,32 +69,28 @@ describe('029-whats-new: the sheet', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
+    resetAppUpdate()
   })
 
-  it('AC-6: shows the 0.8 notes once, with focus on Rendben, and sends the version when closed', async () => {
+  it('AC-6: shows the newest version once, and Újdonságok opens that card in Névjegy and sends the version', async () => {
     const calls = stubApi(routes(hu))
     const user = userEvent.setup()
     const { client, unmount } = renderApp('/')
-    const dialog = await screen.findByRole('dialog', { name: 'Újdonságok' })
-    expect(
-      within(dialog).getByText('Verzió', { exact: false, selector: '.vbadge span' }),
-    ).toBeInTheDocument()
-    expect(
-      within(dialog).getByText('0.8', { exact: false, selector: '.vbadge' }),
-    ).toBeInTheDocument()
-    expect(within(dialog).getByText('A Nightjar frissült. Ezek az újak:')).toBeInTheDocument()
-    expect(within(dialog).getAllByRole('listitem')).toHaveLength(entry('0.8.0').items.length)
-    expect(within(dialog).getByText('Naptár', { selector: 'b' })).toBeInTheDocument()
-    expect(dialog.querySelectorAll('.wtx')).toHaveLength(entry('0.8.0').items.length)
-    const ok = within(dialog).getByRole('button', { name: 'Rendben' })
-    expect(ok).toHaveFocus()
-    expect(
-      within(dialog).getByText('Később is megtalálod: Beállítások › Névjegy'),
-    ).toBeInTheDocument()
-    await user.click(ok)
+    const bar = await noticeOf('Új verzió: 0.8')
+    expect(bar.closest('.upstatus')).toHaveAttribute('role', 'status')
+    expect(within(bar).getByRole('button', { name: 'Bezárás' })).toBeInTheDocument()
+    await user.click(within(bar).getByRole('button', { name: 'Újdonságok' }))
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByTestId('location')).toHaveTextContent('/settings/about')
     })
+    await screen.findByRole('heading', { name: 'Újdonságok' })
+    const card = document.getElementById('v-0.8.0') as HTMLElement
+    expect(card).toHaveClass('fresh')
+    expect(within(card).getByText('Új')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(scrollIntoView).toHaveBeenCalled()
+    })
+    expect(screen.queryByText('Új verzió: 0.8')).not.toBeInTheDocument()
     expect(seenCalls(calls)).toEqual([
       { key: 'POST /api/v1/me/whats-new/seen', body: { version: '0.8.0' } },
     ])
@@ -102,38 +99,33 @@ describe('029-whats-new: the sheet', () => {
     stubApi(routes({ ...hu, lastSeenVersion: '0.8.0' }))
     renderApp('/')
     await screen.findByRole('heading', { name: /^Jó (reggelt|napot|estét)/ })
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByText('Új verzió: 0.8')).not.toBeInTheDocument()
     client.clear()
   })
 
-  it('AC-7: groups skipped versions newest first, with dates, and shows admin lines to admins only', async () => {
+  it('AC-7: with skipped versions the notice names the newest, and Névjegy marks every unseen card, admin lines for admins only', async () => {
     stubApi(routes({ ...hu, lastSeenVersion: '0.6.0' }))
+    const user = userEvent.setup()
     const first = renderApp('/')
-    const dialog = await screen.findByRole('dialog', { name: 'Újdonságok' })
-    expect(
-      within(dialog).getByText('Mióta legutóbb itt jártál, 2 frissítés is volt.'),
-    ).toBeInTheDocument()
-    expect(
-      [...dialog.querySelectorAll('.vbadge')].map((badge) => badge.textContent.trim()),
-    ).toEqual(['Verzió 0.7', 'Verzió 0.8'])
-    expect(
-      within(dialog)
-        .getAllByRole('heading', { level: 3 })
-        .map((h) => h.textContent),
-    ).toEqual([
-      `0.8${longNoteDate(entry('0.8.0').date, 'hu')}`,
-      `0.7${longNoteDate(entry('0.7.0').date, 'hu')}`,
-    ])
-    expect(within(dialog).queryByText('Rendszergazdáknak')).not.toBeInTheDocument()
+    const bar = await noticeOf('Új verzió: 0.8')
+    await user.click(within(bar).getByRole('button', { name: 'Újdonságok' }))
+    await screen.findByRole('heading', { name: 'Újdonságok' })
+    expect(document.getElementById('v-0.8.0')).toHaveClass('fresh')
+    expect(document.getElementById('v-0.7.0')).toHaveClass('fresh')
+    expect(document.getElementById('v-0.6.0')).not.toHaveClass('fresh')
+    expect(screen.queryByText('Rendszergazdáknak')).not.toBeInTheDocument()
     first.unmount()
+    forgetShownVersions()
     stubApi(routes({ ...hu, lastSeenVersion: '0.6.0', isAdmin: true }))
     renderApp('/')
-    const adminDialog = await screen.findByRole('dialog', { name: 'Újdonságok' })
-    expect(within(adminDialog).getAllByText('Rendszergazdáknak')).toHaveLength(1)
+    const adminBar = await noticeOf('Új verzió: 0.8')
+    await user.click(within(adminBar).getByRole('button', { name: 'Újdonságok' }))
+    await screen.findByRole('heading', { name: 'Újdonságok' })
+    expect(screen.getAllByText('Rendszergazdáknak').length).toBeGreaterThan(0)
   })
 
   it.each(['/write', '/upload', '/record'])(
-    'AC-8: no sheet on %s, it shows once the user is on Ma',
+    'AC-8: no notice on %s, it shows once the user is on Ma',
     async (path) => {
       stubApi(routes(hu))
       const user = userEvent.setup()
@@ -144,77 +136,61 @@ describe('029-whats-new: the sheet', () => {
       await act(async () => {
         await Promise.resolve()
       })
-      expect(screen.queryByRole('dialog', { name: 'Újdonságok' })).not.toBeInTheDocument()
+      expect(screen.queryByText('Új verzió: 0.8')).not.toBeInTheDocument()
       await user.click((await screen.findAllByRole('link', { name: 'Ma' }))[0] as HTMLElement)
-      expect(await screen.findByRole('dialog', { name: 'Újdonságok' })).toBeInTheDocument()
+      expect(await screen.findByText('Új verzió: 0.8')).toBeInTheDocument()
     },
   )
 
-  it('AC-17: closing the sheet gives focus back to the element that had it before', async () => {
-    stubApi(routes(hu))
-    const user = userEvent.setup()
-    renderApp('/write')
-    await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent('/write')
-    })
-    const link = (await screen.findAllByRole('link', { name: 'Ma' }))[0] as HTMLElement
-    await user.click(link)
-    const dialog = await screen.findByRole('dialog', { name: 'Újdonságok' })
-    expect(within(dialog).getByRole('button', { name: 'Rendben' })).toHaveFocus()
-    await user.keyboard('{Escape}')
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    })
-    expect(link).toHaveFocus()
-  })
-
-  it('AC-8: a new account starts at the running version, so the intro and Ma show no sheet', async () => {
+  it('AC-8: a new account starts at the running version, so the intro and Ma show no notice', async () => {
     stubApi(routes({ ...hu, introSeen: false, lastSeenVersion: '0.8.0' }))
     const user = userEvent.setup()
     renderApp('/')
     await user.click(await screen.findByRole('button', { name: 'Kihagyom most' }))
     await screen.findByRole('heading', { name: /^Jó (reggelt|napot|estét)/ })
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Új verzió:/)).not.toBeInTheDocument()
   })
 
   it('AC-8: a user who is behind sees nothing on the intro', async () => {
     stubApi(routes({ ...hu, introSeen: false }))
     renderApp('/')
     await screen.findByRole('button', { name: 'Kihagyom most' })
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Új verzió:/)).not.toBeInTheDocument()
   })
 
-  it('AC-9: Escape closes the sheet and marks it seen', async () => {
+  it('AC-9: the cross hides the notice, marks it seen and stays on the page', async () => {
     const calls = stubApi(routes(hu))
     const user = userEvent.setup()
     renderApp('/')
-    await screen.findByRole('dialog', { name: 'Újdonságok' })
-    await user.keyboard('{Escape}')
+    const bar = await noticeOf('Új verzió: 0.8')
+    await user.click(within(bar).getByRole('button', { name: 'Bezárás' }))
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.queryByText('Új verzió: 0.8')).not.toBeInTheDocument()
     })
+    expect(screen.getByTestId('location')).toHaveTextContent('/')
+    expect(screen.getByTestId('location')).not.toHaveTextContent('/settings')
     expect(seenCalls(calls)[0]?.body).toEqual({ version: '0.8.0' })
   })
 
-  it('AC-9: with the seen call failing the sheet closes and shows again after a restart', async () => {
+  it('AC-9: with the seen call failing the notice closes and shows again after a restart', async () => {
     stubApi(routes(hu, { 'POST /api/v1/me/whats-new/seen': () => apiError(500, 'internal_error') }))
     const user = userEvent.setup()
     const first = renderApp('/')
-    await screen.findByRole('dialog', { name: 'Újdonságok' })
-    await user.click(screen.getByRole('button', { name: 'Rendben' }))
+    const bar = await noticeOf('Új verzió: 0.8')
+    await user.click(within(bar).getByRole('button', { name: 'Bezárás' }))
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.queryByText('Új verzió: 0.8')).not.toBeInTheDocument()
     })
     first.unmount()
     stubApi(routes(hu))
     renderApp('/')
-    expect(await screen.findByRole('dialog', { name: 'Újdonságok' })).toBeInTheDocument()
+    expect(await screen.findByText('Új verzió: 0.8')).toBeInTheDocument()
   })
 
   it.each([
     ['equal to the running version', '0.8.0', '0.8.0'],
     ['a patch above with no entry', '0.8.0', '0.8.1'],
-  ])('AC-9: no sheet and no seen call when the user is %s', async (_name, seen, app) => {
+  ])('AC-9: no notice and no seen call when the user is %s', async (_name, seen, app) => {
     running.version = app
     const calls = stubApi(routes({ ...hu, lastSeenVersion: seen }))
     renderApp('/')
@@ -222,23 +198,28 @@ describe('029-whats-new: the sheet', () => {
     await act(async () => {
       await Promise.resolve()
     })
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Új verzió:/)).not.toBeInTheDocument()
     expect(seenCalls(calls)).toHaveLength(0)
   })
 
-  it('AC-16: the sheet is in English with the en texts', async () => {
+  it('AC-13: when the update bar is due too, only the update bar shows', async () => {
+    stubApi(routes(hu))
+    renderApp('/')
+    await screen.findByText('Új verzió: 0.8')
+    act(() => {
+      markUpdateReady()
+    })
+    expect(await screen.findByText('Új verzió érhető el.')).toBeInTheDocument()
+    expect(screen.queryByText('Új verzió: 0.8')).not.toBeInTheDocument()
+  })
+
+  it('AC-16: the notice is in English', async () => {
     await i18n.changeLanguage('en')
     stubApi(routes({ ...hu, uiLanguage: 'en' }))
     renderApp('/')
-    const dialog = await screen.findByRole('dialog', { name: "What's new" })
-    expect(
-      within(dialog).getByText("Nightjar has been updated. Here's what's new:"),
-    ).toBeInTheDocument()
-    expect(within(dialog).getByText('Calendar', { selector: 'b' })).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: 'Got it' })).toBeInTheDocument()
-    expect(
-      within(dialog).getByText('You can find this later in Settings › About'),
-    ).toBeInTheDocument()
+    const bar = await noticeOf('New version: 0.8')
+    expect(within(bar).getByRole('button', { name: "What's new" })).toBeInTheDocument()
+    expect(within(bar).getByRole('button', { name: 'Close' })).toBeInTheDocument()
   })
 })
 
@@ -319,12 +300,12 @@ describe('029-whats-new: Settings › About', () => {
     )
   })
 
-  it('AC-11: the version the sheet showed this session carries the Új mark', async () => {
+  it('AC-11: the version the notice named this session carries the Új mark', async () => {
     stubApi(routes({ ...hu, lastSeenVersion: '0.6.0' }))
     const user = userEvent.setup()
     renderApp('/')
-    await screen.findByRole('dialog', { name: 'Újdonságok' })
-    await user.click(screen.getByRole('button', { name: 'Rendben' }))
+    const bar = await noticeOf('Új verzió: 0.7')
+    await user.click(within(bar).getByRole('button', { name: 'Bezárás' }))
     await user.click(screen.getAllByRole('link', { name: 'Beállítások' })[0] as HTMLElement)
     await user.click(await screen.findByRole('link', { name: 'Névjegy' }))
     await screen.findByRole('heading', { name: 'Újdonságok' })

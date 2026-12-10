@@ -29,12 +29,12 @@ const items: {
 
 const focusedPaths = ['/write', '/record', '/upload']
 
-const WhatsNewSheet = lazy(() => import('./whats-new-sheet.tsx'))
+const WhatsNewNotice = lazy(() => import('./whats-new-notice.tsx'))
 
 const isCapturing = (pathname: string) =>
   focusedPaths.includes(pathname) || /^\/entries\/[^/]+\/edit$/.test(pathname)
 
-/** The sheet waits while the user records or writes, and its code loads only for a user who is behind. */
+/** The notice waits while the user records or writes, and its code loads only for a user who is behind. */
 function WhatsNewGate() {
   const me = useQuery(meQuery).data
   const { pathname } = useLocation()
@@ -42,7 +42,7 @@ function WhatsNewGate() {
   if (compareVersions(me.lastSeenVersion, appVersion) >= 0) return null
   return (
     <Suspense fallback={null}>
-      <WhatsNewSheet me={me} />
+      <WhatsNewNotice me={me} />
     </Suspense>
   )
 }
@@ -125,12 +125,7 @@ export function Shell() {
     ))
   return (
     <div
-      className={[
-        'app shell',
-        focused ? 'focused' : '',
-        showUpdateBar ? 'has-upbar' : '',
-        showBanner ? 'has-demobar' : '',
-      ]
+      className={['app shell', focused ? 'focused' : '', showBanner ? 'has-demobar' : '']
         .filter(Boolean)
         .join(' ')}
     >
@@ -162,9 +157,8 @@ export function Shell() {
         </div>
       </main>
       <div className="upstatus" role="status">
-        {showUpdateBar ? <UpdateBar wide={wide} /> : null}
+        {showUpdateBar ? <UpdateBar wide={wide} /> : updateReady ? null : <WhatsNewGate />}
       </div>
-      <WhatsNewGate />
       {focused ? null : (
         <nav className="tabs" aria-label={t('nav.main')}>
           {links()}

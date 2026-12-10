@@ -11,6 +11,7 @@ turns it into text in the background, if the admin turned transcription on.
 In (screen names from `design/alkony/m1.html`):
 - **Recorder** (`recorder`): from the Home record button, the desktop sidebar button, or "Újabb felvétel" on an entry.
   Timer, level meter, pause / resume, stop, discard (with a confirm dialog), screen wake lock, privacy note. Uses the user's default entry language.
+  On the phone it fills exactly the visible screen with no page scroll (D-160, mockup `design/alkony/029-recorder-notice.html`): the controls sit at the bottom above the system bar, the timer scales with the height, the status pill is small, and on screens under about 520 px tall the level meter and the calm hint hide first.
 - **Upload API:** since 0.7.1 the single-request `POST /api/v1/recordings` is replaced by the chunked upload of [spec 021](021-chunked-upload.md); AC-8 and AC-9 stay and are tested on the new path.
 - **Upload** (`upload`, `uploadready`, `uploadprog`): from Home "Hangfájl feltöltése" (new entry) or from an entry (adds to it).
   Pick or drop a file, language (Magyar / English / Automatikus), date (new entry only), progress, cancel.
@@ -71,6 +72,8 @@ Transcription off / on
 Isolation, accessibility, real model
 - **AC-27** Given user A's recording and entry, when user B fetches the audio, edits the transcript, retries, or uploads into A's entry, then B gets 404 and nothing changes; B's SSE stream never receives A's events.
 - **AC-28** Given the recorder (and its discard dialog), upload (3 states), entry cards (done, transcribing, editing, failed, off) and the Settings admin states (off, downloading, ready + question), then axe reports no violations on mobile and desktop, light and dark.
+- **AC-32** Given a phone screen of 360×640 or 390×760 and a recording in progress (and after pause), when the recorder was not started from a question, then "Elvetés", "Leállítás" and the pause or resume button lie fully inside the screen, the page does not scroll (`scrollHeight` is at most the window height) and there is no "Kérdés nélkül".
+- **AC-33** Given the same phone screens, when the recorder was started from Ma's question, then the question shows read only (no button or link) in at most two lines, the calm hint is gone, and the controls and the page fit as in AC-32.
 - **AC-30** Given a few API requests and one finished fake transcription job, then `/metrics` on the metrics port returns `nightjar_job_duration_seconds` (labels `queue`, `outcome`), `nightjar_transcription_rtf` (label `model`) and `nightjar_queue_depth` (label `queue`), their counts went up, and no label holds a user id, file name or text.
 - **AC-31** Given the flows of this spec (upload with a marker file name, fake transcript with a marker, transcript edit, failing job) run in a test with marker text (like `ZQX-PRIVATE-7781`) in every field and file name, then the marker appears nowhere in the captured log output (helper `apps/server/test/support/log-capture.ts`, spec 007).
 
@@ -110,6 +113,8 @@ small fixture HTTP server started by the test (no internet). API tests need `ffm
 | AC-26 | | admin section hidden | 403 for non-admin | | |
 | AC-27 | | | 404 on audio, transcript, retry, upload into A's entry; SSE isolation | | two users, two SSE clients |
 | AC-28 | | | | axe on each state | `emulateMedia({ colorScheme })` |
+| AC-32 | | | | recorder at 360×640 and 390×760, Chromium and WebKit: control boxes inside the screen, no page scroll | stand-in microphone and recorder (`003-voice-entries.recorder-fit.spec.ts`) |
+| AC-33 | | | | same screens, started from the question: two lines at most, no button, no hint | same file |
 | AC-30 | | | parse `/metrics` after a finished job; labels checked against a pattern | | fake transcriber reports a duration so the RTF is known |
 | AC-31 | | | marker through this spec's flows, assert absent from captured logs | | helper from spec 007 |
 
