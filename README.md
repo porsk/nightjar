@@ -20,6 +20,11 @@
 A self-hosted voice and text journal that turns speech into searchable text on your own machine, in Hungarian and English.
 Your entries live in your own database. Nothing leaves your server unless you switch on a cloud transcription engine yourself.
 
+<p align="center">
+  <a href="https://nightjar-demo.pkrisztian.com"><b>Try the live demo</b></a><br>
+  No sign-up: you get a private sample journal in Hungarian or English for 24 hours.
+</p>
+
 <table>
   <tr>
     <td><img src="https://raw.githubusercontent.com/porsk/nightjar/main/docs/media/home-phone.webp" alt="Today, with the daily question and the record button, on a phone" width="220"></td>
@@ -50,6 +55,7 @@ Your entries live in your own database. Nothing leaves your server unless you sw
 | **Family accounts** | Several users with roles. Nobody sees anyone else's entries. |
 | **Phone and desktop** | An installable web app (PWA) with a light and a dark look, in Hungarian or English. |
 | **Easy to run** | One Docker image and one Postgres. Logs, health checks, Prometheus metrics and a backup guide are included. |
+| **Demo mode** | Run your own public try-out instance with temporary guest accounts, bot check and daily limits. See the [self-hosting guide](https://github.com/porsk/nightjar/blob/main/docs/self-hosting.md#10-public-demo). |
 
 More is on the [roadmap](https://github.com/porsk/nightjar/blob/main/docs/roadmap.md).
 
