@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/porsk/nightjar/compare/nightjar-v0.9.1...nightjar-v0.10.0) (2026-12-10)
+
+
+### Features
+
+* **search:** highlight the search words in the opened entry ([#136](https://github.com/porsk/nightjar/issues/136)) ([72b472a](https://github.com/porsk/nightjar/commit/72b472ab96cb0571c1ce942cb3f775f54141fb9c))
+
 ## [0.9.1](https://github.com/porsk/nightjar/compare/nightjar-v0.9.0...nightjar-v0.9.1) (2026-12-10)
 
 
