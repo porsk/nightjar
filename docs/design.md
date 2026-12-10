@@ -154,6 +154,20 @@ look (Android phone frame, fixed tab bar, horizon glow, centered popups like Wha
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/028/`. Review page with the open questions (git-ignored): `design/review/0.9-demo-mockups.html`.
 
+## 0.9.1 mockups (approved 2026-12-10)
+
+Two small fixes, no spec yet. Issue 127: on an Android phone the recorder pushes the stop, pause and discard buttons half off the screen. Issue 128: the What's new popup cuts every note after a few words and puts a big "Rendszergazdáknak" pill under each. Both drawn in the 0.9 look.
+
+Recorder: the page fills exactly one screen and does not scroll. The controls sit at the bottom above the system bar. The question shows only when the recording was started from it ("Válasz hanggal"): small, 2 lines at most with an ellipsis, and no "Kérdés nélkül" button on the recorder. The timer scales with the free height, the hint line "Beszélj nyugodtan, nem sietünk." is dropped when a question shows, and the status pill is smaller. Desktop stays as it is, minus "Kérdés nélkül".
+
+Notice: "✨ Frissült a Nightjar (0.9) · Mi az új? › ✕" in the same look and place as the update bar. "Mi az új?" opens Settings › Névjegy scrolled to the notes (full text, admin lines keep their small tag), the cross hides it. Both mark the version seen. It stays out of the recorder and the writer like the popup did, and it only shows when the user has notes to read (a basic user on a release with admin-only notes gets nothing).
+
+| Mockup | What | Status |
+|---|---|---|
+| `design/alkony/029-recorder-notice.html` | Recorder on a 390 x 760 and a 360 x 640 phone (frames are the whole screen with the status and system bars, dashed red line = screen edge): `recQ` (from the question), `recPlain` (hint shown), `recPaused`, each also as `...s` for the small phone; `recBefore` and `recBeforeS` show today's layout with the buttons cut off; `recDesk` for 1280. Notice: `notice` on Ma, `noticeAbout` (Névjegy at the 0.9 notes), `noticeBoth` (update bar only, recommended) and `noticeBothB` (stacked), `noticeEn` | approved, recommended option on O-56 to O-59 (D-160) |
+
+Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/029/`. Review page with the open questions (git-ignored): `design/review/0.9.1-mockups.html`.
+
 ## Direction feedback
 
 | Round | Feedback |
