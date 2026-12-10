@@ -103,3 +103,58 @@ test.describe('ui-regressions: Back after saving', () => {
     await expect(page).toHaveURL(/\/timeline\?view=calendar/)
   })
 })
+
+test.describe('ui-regressions: phone scrolling', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('the tab bar stays on the bottom edge and the page does not bounce', async ({
+    page,
+    browserName,
+  }) => {
+    for (let n = 0; n < 12; n++) {
+      await seedEntry({ bodyMd: longText, entryDate: `2026-11-${String(10 + n)}` })
+    }
+    for (const path of ['/', '/timeline']) {
+      await page.goto(path)
+      const bar = page.locator('nav.tabs')
+      await expect(bar).toBeVisible()
+      const gap = () =>
+        bar.evaluate((element) => window.innerHeight - element.getBoundingClientRect().bottom)
+      expect(await gap()).toBeCloseTo(0, 0)
+      await page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight)
+      })
+      expect(await gap()).toBeCloseTo(0, 0)
+      await page.evaluate(() => {
+        window.scrollBy(0, 500)
+      })
+      expect(await gap()).toBeCloseTo(0, 0)
+      expect(await bar.evaluate((element) => getComputedStyle(element).position)).toBe('fixed')
+      if (browserName === 'chromium') {
+        expect(
+          await page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY),
+        ).toBe('none')
+      }
+    }
+  })
+
+  test('the settings tab strip only scrolls sideways', async ({ page, browserName }) => {
+    await page.goto('/settings')
+    const strip = page.locator('.stabs')
+    await expect(strip).toBeVisible()
+    const facts = await strip.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        scrollHeight: element.scrollHeight,
+        clientHeight: element.clientHeight,
+        overflowY: style.overflowY,
+        overscroll: `${style.overscrollBehaviorX} ${style.overscrollBehaviorY}`,
+        touchAction: style.touchAction,
+      }
+    })
+    expect(facts.scrollHeight).toBe(facts.clientHeight)
+    expect(facts.overflowY).toBe('hidden')
+    if (browserName === 'chromium') expect(facts.overscroll).toBe('contain contain')
+    expect(facts.touchAction).toBe('pan-x pan-y')
+  })
+})
