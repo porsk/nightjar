@@ -7,6 +7,7 @@ const steps = [
   ['unit', 'pnpm test'],
   ['api', 'pnpm test:api'],
   ['acs', 'pnpm check:acs'],
+  ['css', 'pnpm check:css'],
   ['e2e', 'pnpm test:e2e'],
   ['e2e demo', 'pnpm test:e2e:demo'],
 ] as const

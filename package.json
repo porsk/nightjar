@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "test:e2e:demo": "playwright test -c playwright.demo.config.ts",
     "check:acs": "node scripts/check-acs.ts",
+    "check:css": "node scripts/check-css.ts",
     "verify": "node scripts/verify.ts",
     "design:shots": "node scripts/design-shots.ts",
     "readme:media": "node scripts/readme-media.ts",
