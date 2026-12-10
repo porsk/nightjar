@@ -270,6 +270,17 @@ marker (`extra-files` in `release-please-config.json`).
 - Dependabot for npm, Docker and Actions, weekly, grouped. CodeQL runs from `codeql.yml` (do not also enable default setup).
 - Versioning: SemVer, `0.x` until 1.0. Database migrations only move forward and run on startup.
 
+## iOS and phone layout rules
+
+- The document is the only vertical scroller on a phone page. Dialogs and popups may scroll inside, with `overscroll-behavior: contain`.
+- Bars that must stay on screen (tab bar, update bar, follow pill) are `position: fixed`, never `sticky`, and the page gets bottom padding so nothing hides behind them.
+- No `100vh`. Use `dvh` or `svh`, or no height at all. `pnpm check:css` fails on it.
+- A sideways strip sets `overflow-x: auto` and `overflow-y: hidden` in the same rule, `overscroll-behavior-x: contain`, and nothing inside is taller than the strip (watch negative margins, outlines, underlines). `pnpm check:css` checks the `overflow-y` part.
+- Fixed bottom things add `env(safe-area-inset-bottom)` to their padding or offset.
+- Do not turn off `overscroll-behavior` on `html`: it kills pull to refresh.
+- The e2e test "phone layout on every page" runs at 390 px on `chromium` and `webkit-mobile`. Run changed layout against `webkit-mobile`, since that is the closest to iOS Safari.
+- Scrolling physics (bounce, momentum, address bar) only shows on a real iPhone, so check there before a release.
+
 ## Git workflow
 
 - `main` is always releasable and protected. Short-lived branches, PRs, squash merge.

@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { signInAs } from './support/accounts.ts'
 import { createAccount, seedEntry, seedPhotos, uniqueIp } from './support/server.ts'
 
@@ -107,10 +107,7 @@ test.describe('ui-regressions: Back after saving', () => {
 test.describe('ui-regressions: phone scrolling', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test('the tab bar stays on the bottom edge and the page does not bounce', async ({
-    page,
-    browserName,
-  }) => {
+  test('the tab bar stays on the bottom edge when the page scrolls', async ({ page }) => {
     for (let n = 0; n < 12; n++) {
       await seedEntry({ bodyMd: longText, entryDate: `2026-11-${String(10 + n)}` })
     }
@@ -130,11 +127,6 @@ test.describe('ui-regressions: phone scrolling', () => {
       })
       expect(await gap()).toBeCloseTo(0, 0)
       expect(await bar.evaluate((element) => getComputedStyle(element).position)).toBe('fixed')
-      if (browserName === 'chromium') {
-        expect(
-          await page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY),
-        ).toBe('none')
-      }
     }
   })
 
@@ -156,5 +148,84 @@ test.describe('ui-regressions: phone scrolling', () => {
     expect(facts.overflowY).toBe('hidden')
     if (browserName === 'chromium') expect(facts.overscroll).toBe('contain contain')
     expect(facts.touchAction).toBe('pan-x pan-y')
+  })
+})
+
+test.describe('ui-regressions: phone layout on every page', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  async function expectPhoneLayout(page: Page, label: string) {
+    await page.waitForLoadState('networkidle')
+    const problems = await page.evaluate(() => {
+      const found: string[] = []
+      const name = (element: Element) => `${element.tagName.toLowerCase()}.${element.className}`
+      for (const element of document.querySelectorAll('*')) {
+        const style = getComputedStyle(element)
+        if (style.display === 'none' || element.closest('[role="dialog"]')) continue
+        const scrollsSideways = style.overflowX === 'auto' || style.overflowX === 'scroll'
+        if (scrollsSideways && element.scrollHeight > element.clientHeight)
+          found.push(`sideways scroller taller inside: ${name(element)}`)
+        const scrollsUp = style.overflowY === 'auto' || style.overflowY === 'scroll'
+        if (
+          scrollsUp &&
+          element !== document.documentElement &&
+          element !== document.body &&
+          element.scrollHeight > element.clientHeight
+        )
+          found.push(`nested vertical scroller: ${name(element)}`)
+      }
+      return found
+    })
+    expect(problems, label).toEqual([])
+    for (const offset of ['end', 'past'] as const) {
+      await page.evaluate((where) => {
+        if (where === 'end') window.scrollTo(0, document.body.scrollHeight)
+        else window.scrollBy(0, 500)
+      }, offset)
+      const gaps = await page.evaluate(() =>
+        [...document.querySelectorAll('nav.tabs, .upbar')]
+          .filter((element) => element.getClientRects().length > 0)
+          .filter((element) => getComputedStyle(element).position === 'fixed')
+          .map((element) => window.innerHeight - element.getBoundingClientRect().bottom),
+      )
+      for (const gap of gaps) expect(gap, `${label} ${offset}`).toBeGreaterThanOrEqual(0)
+      const bar = await page.evaluate(() => {
+        const element = document.querySelector('nav.tabs')
+        return element ? window.innerHeight - element.getBoundingClientRect().bottom : null
+      })
+      if (bar !== null) expect(bar, `${label} ${offset}`).toBeCloseTo(0, 0)
+    }
+  }
+
+  test('no page has a tall sideways strip or a second vertical scroller', async ({ page }) => {
+    const { entryId } = await seedEntry({ bodyMd: longText, entryDate: '2026-11-25' })
+    await seedPhotos(entryId, 2)
+    for (let n = 0; n < 12; n++) {
+      await seedEntry({ bodyMd: longText, entryDate: `2026-11-${String(10 + n)}` })
+    }
+    for (const path of ['/', '/timeline', '/timeline?view=calendar']) {
+      await page.goto(path)
+      await expectPhoneLayout(page, path)
+    }
+    await page.goto('/search')
+    await page.getByRole('searchbox', { name: 'Search' }).fill('river')
+    await expect(page.locator('a.hit').first()).toBeVisible()
+    await expectPhoneLayout(page, '/search')
+    await page.goto('/settings/general')
+    await expect(page.locator('.stabs a').first()).toBeVisible()
+    const tabLinks = await page
+      .locator('.stabs a')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''))
+    expect(tabLinks.length).toBeGreaterThan(0)
+    for (const href of tabLinks) {
+      await page.goto(href)
+      await expect(page.locator('.stabs')).toBeVisible()
+      await expectPhoneLayout(page, href)
+    }
+    await page.goto(`/entries/${entryId}`)
+    await expect(page.getByTestId('entry-body')).toBeVisible()
+    await expectPhoneLayout(page, 'entry')
+    await page.goto('/record')
+    await expectPhoneLayout(page, '/record')
   })
 })
