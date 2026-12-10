@@ -134,20 +134,22 @@ test.describe('029-whats-new: the screens are accessible and fit the screen', ()
                 .first()
                 .click()
               await expect(page.locator('.upbar')).toBeVisible()
-              const entryBarBox = await page.locator('.upbar').boundingBox()
+              await expect(page.locator('.shell.focused')).toBeVisible()
               await expect
                 .poll(
                   () =>
                     page.locator('main').evaluate((main) => {
                       window.scrollTo(0, document.documentElement.scrollHeight)
                       const style = getComputedStyle(main)
-                      return (
+                      const bar = document.querySelector('.upbar')?.getBoundingClientRect()
+                      const contentEnd =
                         main.getBoundingClientRect().bottom - Number.parseFloat(style.paddingBottom)
-                      )
+                      return contentEnd - (bar?.top ?? 0)
                     }),
                   { timeout: 10_000 },
                 )
-                .toBeLessThanOrEqual(entryBarBox?.y ?? 0)
+                .toBeLessThanOrEqual(0)
+              const entryBarBox = await page.locator('.upbar').boundingBox()
               await page.locator('main').evaluate((main) => {
                 const pill = document.createElement('button')
                 pill.className = 'follow-pill'
