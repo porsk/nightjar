@@ -7,6 +7,7 @@ import { e2eServerFiles } from './support/server-files.ts'
 import {
   createAccount,
   seedEntry,
+  seedPhotos,
   seedRecording,
   serialTag,
   turnTranscriptionOn,
@@ -92,6 +93,36 @@ test.describe('031-search-highlight: the opened entry', () => {
     await searchAndOpen(page, 'squeeze')
     await expect(page.getByTestId('transcript').locator('.w mark[data-hit]')).toHaveText('squeeze')
     await expect(marks(page).first()).toBeInViewport({ ratio: 1 })
+  })
+
+  test('AC-2: the first mark is in view even when the photos arrive late', async ({ page }) => {
+    const { entryId } = await seedEntry({ bodyMd: filler, entryDate: today() })
+    await seedPhotos(entryId, 2)
+    await seedRecording({
+      entryId,
+      status: 'done',
+      transcript: { text: transcript, language: 'en', wordTimes },
+    })
+    await seedRecording({
+      entryId,
+      status: 'done',
+      transcript: { text: 'lorem ipsum dolor '.repeat(400), language: 'en' },
+    })
+    await page.route(
+      (url) => /\/entries\/[^/]+\/photos$/.test(url.pathname),
+      async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+        await route.continue()
+      },
+    )
+    await searchAndOpen(page, 'squeeze')
+    await expect(page.getByTestId('transcript').locator('.w mark[data-hit]')).toHaveText('squeeze')
+    await expect(page.getByRole('button', { name: 'Open photo 2' })).toBeVisible()
+    await expect(marks(page).first()).toBeInViewport({ ratio: 1 })
+    await page.waitForTimeout(1000)
+    const box = await marks(page).first().boundingBox()
+    const height = page.viewportSize()?.height ?? 0
+    expect(Math.abs((box?.y ?? 0) - height / 2)).toBeLessThan(40)
   })
 
   test(

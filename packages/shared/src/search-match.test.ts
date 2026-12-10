@@ -55,4 +55,18 @@ describe('031-search-highlight: findMatches', () => {
   it('AC-11: handles characters outside the basic plane', () => {
     expect(marked('😀 költöz 😀', 'koltoz')).toEqual(['költöz'])
   })
+
+  it('AC-11: folds the letters the server folds but NFD keeps whole', () => {
+    expect(marked('Hauptstraße 5', 'strasse')).toEqual(['straße'])
+    expect(marked('Łódź, Dvořák, Đorđe, Ærø, Œuvre', 'lodz')).toEqual(['Łódź'])
+    expect(marked('Ærø Œuvre', 'aero oeuvre')).toEqual(['Ærø', 'Œuvre'])
+    expect(marked('Đorđe', 'dord')).toEqual(['Đorđ'])
+  })
+
+  it('AC-11: stays right on a long text with a frequent query', () => {
+    const text = 'ab '.repeat(20000)
+    const ranges = findMatches(text, 'ab')
+    expect(ranges).toHaveLength(20000)
+    expect(ranges[19999]).toEqual({ start: 59997, end: 59999 })
+  })
 })

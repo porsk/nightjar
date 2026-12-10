@@ -89,7 +89,7 @@ export const TimedWords = memo(function TimedWords({
       marker.set(-1, 'off')
       markerRef.current = null
     }
-  }, [markerRef, nodes])
+  }, [markerRef, text])
 
   return (
     <>

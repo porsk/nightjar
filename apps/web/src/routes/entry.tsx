@@ -8,6 +8,7 @@ import {
   ApiError,
   deleteEntry,
   entryQuery,
+  entryPhotosQuery,
   entryRecordingsQuery,
   meQuery,
   updateEntry,
@@ -100,14 +101,16 @@ function EntryView({ id, split }: { id: string; split: boolean }) {
     () => markHtml(renderMarkdown(entry.data?.bodyMd ?? ''), highlight),
     [entry.data?.bodyMd, highlight],
   )
-  const hasHits =
-    body.hits > 0 ||
-    recordings.some(
-      (recording) =>
-        highlight && findMatches(recording.transcript?.text ?? '', highlight).length > 0,
-    )
+  const transcriptTexts = recordings.map((recording) => recording.transcript?.text ?? '').join('\n')
+  const hasHits = useMemo(
+    () =>
+      body.hits > 0 ||
+      (highlight !== undefined && findMatches(transcriptTexts, highlight).length > 0),
+    [body.hits, transcriptTexts, highlight],
+  )
   const scrolledFor = useRef<string | null>(null)
-  const ready = entry.isSuccess && recordingsQuery.isSuccess
+  const photosLoaded = !useQuery(entryPhotosQuery(id)).isPending
+  const ready = entry.isSuccess && recordingsQuery.isSuccess && photosLoaded
 
   const clearHighlight = useCallback(() => {
     if (highlight) {

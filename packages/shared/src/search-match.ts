@@ -7,8 +7,23 @@ export interface MatchRange {
   end: number
 }
 
+/** Letters that NFD leaves whole but the server's accent folding turns into plain ones. */
+const plainLetters: Record<string, string> = {
+  ß: 'ss',
+  æ: 'ae',
+  ø: 'o',
+  ł: 'l',
+  đ: 'd',
+  œ: 'oe',
+}
+
 const fold = (char: string) =>
-  char.normalize('NFD').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+  char
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/[ßæøłđœ]/g, (letter) => plainLetters[letter] ?? letter)
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
 
 /** The words of a query as the server reads them: no double quotes, split on white space. */
 const queryWords = (query: string) =>

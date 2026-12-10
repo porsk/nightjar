@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './i18n/index.ts'
-import { markHtml } from './highlight.tsx'
+import { findMatches } from '@nightjar/shared/search-match'
+import { markedSlice, markHtml } from './highlight.tsx'
 import { entryBody, recording } from './test-browser.ts'
 import { json, me, renderApp, stubApi } from './test-utils.tsx'
 
@@ -144,6 +145,21 @@ describe('031-search-highlight: entry page', () => {
     expect(screen.getByTestId('entry-body')).toHaveTextContent('A költözés napja')
   })
 
+  it('AC-6: clearing the marks keeps the mark on the word the playback stopped at', async () => {
+    const user = userEvent.setup()
+    await open('', [spoken('one two three four five six')], { highlight: 'thr' })
+    const audio = document.querySelector('audio') as HTMLAudioElement
+    Object.defineProperty(audio, 'currentTime', { value: 0.45, writable: true })
+    fireEvent(audio, new Event('seeked'))
+    const word = () => document.querySelector('[data-w="2"]')
+    await waitFor(() => {
+      expect(word()).toHaveClass('w-line')
+    })
+    await user.click(screen.getByRole('button', { name: 'Clear highlight' }))
+    expect(marks()).toEqual([])
+    expect(word()).toHaveClass('w-line')
+  })
+
   it('AC-7: no marks and no chip without search words in the state', async () => {
     await open('A költözés napja', [spoken('költözés', null)], null)
     expect(marks()).toEqual([])
@@ -274,5 +290,18 @@ describe('031-search-highlight: marking rendered HTML', () => {
     const plain = '<p>nothing</p>'
     expect(markHtml(plain, 'zz')).toEqual({ html: plain, hits: 0 })
     expect(markHtml(plain, undefined)).toEqual({ html: plain, hits: 0 })
+  })
+
+  it('AC-2: marks a transcript with 20000 words and many matches', () => {
+    const text = 'ab '.repeat(20000)
+    const ranges = findMatches(text, 'ab')
+    let at = 0
+    const words = Array.from({ length: 20000 }, () => {
+      const word = markedSlice(text, at, at + 2, ranges)
+      at += 3
+      return word
+    })
+    const { container } = render(<>{words}</>)
+    expect(container.querySelectorAll('mark[data-hit]')).toHaveLength(20000)
   })
 })

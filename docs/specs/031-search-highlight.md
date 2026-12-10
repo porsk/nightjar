@@ -36,8 +36,7 @@ Search ─ type "koltoz" ─► results ─ tap a card ─► entry route with n
 ## Matching (web, shared helper)
 - `findMatches(text, query)` in `packages/shared/src/search-match.ts`: splits the query into words like the server does
   (spec 005, at least `searchMinLength` characters per query, double quotes ignored), folds text and words to lower
-  case without diacritics (`NFD`, combining marks removed, plus `ő ű` → `o u` which NFD already covers, `ß` → `ss`
-  left as is), and returns `[start, end)` ranges in the original text, merged when they overlap.
+  case without diacritics (`NFD`, combining marks removed, plus `ő ű` → `o u` which NFD already covers, letters NFD keeps whole but the server's `unaccent` folds, like `ß` → `ss`, `ł` → `l`, `ø` → `o`, `đ` → `d`, `æ` → `ae`, `œ` → `oe`), and returns `[start, end)` ranges in the original text, merged when they overlap.
 - Ranges map back to the original characters, so "első" stays "első" inside the mark.
 - Unit tests share the AC-1, AC-2, AC-14, AC-15, AC-16 examples of spec 005 so web and server agree.
 
@@ -46,7 +45,8 @@ Search ─ type "koltoz" ─► results ─ tap a card ─► entry route with n
 - **Entry text** (rendered Markdown): marks are applied to text nodes after rendering, never by changing the Markdown
   source, so links, lists and code stay intact. A match never crosses an element boundary.
 - **Transcripts**: words are spans for playback; a match inside a word marks that part of the word span (a `<mark>`
-  inside the span), so the word stays tappable and the playback highlight still works on top.
+  inside the span), so the word stays tappable and the playback highlight still works on top. Transcript marks are an
+  accent underline and bold (no background), so they stay apart from the spoken-word mark, which wins when both apply.
 - **Scroll**: once the text and the transcripts are loaded, the first mark scrolls to the middle of the screen
   (`behavior: 'smooth'`, or `'auto'` with reduced motion). Only once per opening.
 - **Chip**: above the date line, the filter chip style, "Kiemelés: {{words}}" / "Highlight: {{words}}" with an ✕
@@ -100,7 +100,9 @@ Search ─ type "koltoz" ─► results ─ tap a card ─► entry route with n
 "Clear highlight").
 
 ## Privacy & data
-The search words stay in memory (router state) only. Nothing new is stored or sent.
+The search words stay out of the URL, localStorage, sessionStorage, logs and requests. The browser keeps them in this
+tab's history state, like other navigation state, so they can come back after a reload until the user clears the chip
+or leaves. Nothing new is stored by the app or sent.
 
 ## Release notes (0.10.0)
 - hu: "**Kiemelt találatok.** A keresésből megnyitott bejegyzés a találathoz görget, és kiemeli a keresett szavakat."

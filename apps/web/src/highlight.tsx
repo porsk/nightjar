@@ -1,5 +1,5 @@
 import { findMatches, type MatchRange } from '@nightjar/shared/search-match'
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 
 /** The `mark` elements that show search matches carry this attribute. */
 export const hitAttribute = 'data-hit'
@@ -43,6 +43,18 @@ export function markHtml(html: string, query: string | undefined): { html: strin
   return hits === 0 ? { html, hits } : { html: template.innerHTML, hits }
 }
 
+/** Index of the first range that ends after `position`, in sorted, non-overlapping ranges. */
+function firstEndingAfter(ranges: readonly MatchRange[], position: number): number {
+  let low = 0
+  let high = ranges.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if ((ranges[middle]?.end ?? 0) > position) high = middle
+    else low = middle + 1
+  }
+  return low
+}
+
 /** The part of `text` between `from` and `to`, with the matching ranges inside it wrapped in `<mark>`. */
 export function markedSlice(
   text: string,
@@ -52,7 +64,9 @@ export function markedSlice(
 ): ReactNode {
   const parts: ReactNode[] = []
   let cursor = from
-  for (const range of ranges) {
+  for (let at = firstEndingAfter(ranges, from); at < ranges.length; at += 1) {
+    const range = ranges[at]
+    if (!range || range.start >= to) break
     const start = Math.max(range.start, from)
     const end = Math.min(range.end, to)
     if (start >= end) continue
@@ -71,5 +85,6 @@ export function markedSlice(
 
 /** Plain text with the matches of `query` marked. */
 export function HighlightedText({ text, query }: { text: string; query: string | undefined }) {
-  return <>{markedSlice(text, 0, text.length, query ? findMatches(text, query) : [])}</>
+  const ranges = useMemo(() => (query ? findMatches(text, query) : []), [text, query])
+  return <>{markedSlice(text, 0, text.length, ranges)}</>
 }
