@@ -1,6 +1,6 @@
 # 031 Highlight the search words in the opened entry
 
-Status: building
+Status: done
 Milestone: 0.10
 
 ## Why
