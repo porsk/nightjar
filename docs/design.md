@@ -154,7 +154,7 @@ look (Android phone frame, fixed tab bar, horizon glow, centered popups like Wha
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/028/`. Review page with the open questions (git-ignored): `design/review/0.9-demo-mockups.html`.
 
-## 0.9.1 mockups (waiting for the owner)
+## 0.9.1 mockups (approved 2026-12-10)
 
 Two small fixes, no spec yet. Issue 127: on an Android phone the recorder pushes the stop, pause and discard buttons half off the screen. Issue 128: the What's new popup cuts every note after a few words and puts a big "Rendszergazdáknak" pill under each. Both drawn in the 0.9 look.
 
@@ -164,7 +164,7 @@ Notice: "✨ Frissült a Nightjar (0.9) · Mi az új? › ✕" in the same look 
 
 | Mockup | What | Status |
 |---|---|---|
-| `design/alkony/029-recorder-notice.html` | Recorder on a 390 x 760 and a 360 x 640 phone (frames are the whole screen with the status and system bars, dashed red line = screen edge): `recQ` (from the question), `recPlain` (hint shown), `recPaused`, each also as `...s` for the small phone; `recBefore` and `recBeforeS` show today's layout with the buttons cut off; `recDesk` for 1280. Notice: `notice` on Ma, `noticeAbout` (Névjegy at the 0.9 notes), `noticeBoth` (update bar only, recommended) and `noticeBothB` (stacked), `noticeEn` | waiting for the owner, open questions O-56 to O-59 |
+| `design/alkony/029-recorder-notice.html` | Recorder on a 390 x 760 and a 360 x 640 phone (frames are the whole screen with the status and system bars, dashed red line = screen edge): `recQ` (from the question), `recPlain` (hint shown), `recPaused`, each also as `...s` for the small phone; `recBefore` and `recBeforeS` show today's layout with the buttons cut off; `recDesk` for 1280. Notice: `notice` on Ma, `noticeAbout` (Névjegy at the 0.9 notes), `noticeBoth` (update bar only, recommended) and `noticeBothB` (stacked), `noticeEn` | approved, recommended option on O-56 to O-59 (D-160) |
 
 Screenshots at 390 / 1280, dark + light in `design/alkony/screenshots/029/`. Review page with the open questions (git-ignored): `design/review/0.9.1-mockups.html`.
 
