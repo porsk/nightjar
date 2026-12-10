@@ -29,6 +29,9 @@ import {
 } from './playback.tsx'
 import { useErrorText } from './use-error-text.ts'
 import { useDemoStatus } from '../demo.ts'
+import { HighlightedText } from '../highlight.tsx'
+
+const noop = () => undefined
 
 const isBusy = (recording: Recording) =>
   recording.status === 'pending' || recording.status === 'transcribing'
@@ -285,9 +288,11 @@ function TranscriptText({
   busy,
   markerRef,
   seek,
+  highlight,
 }: {
   recording: Recording
   busy: boolean
+  highlight: string | undefined
   markerRef: RefObject<WordMarker | null>
   /** Jumps to a time in the recording, plays, and starts following the spoken word again. */
   seek: (ms: number) => void
@@ -300,7 +305,7 @@ function TranscriptText({
   if (!timed) {
     return (
       <p className={className} data-testid="transcript">
-        {text}
+        <HighlightedText text={text} query={highlight} />
       </p>
     )
   }
@@ -340,7 +345,7 @@ function TranscriptText({
         hover(null)
       }}
     >
-      <TimedWords text={text} markerRef={markerRef} />
+      <TimedWords text={text} markerRef={markerRef} highlight={highlight} />
       {bubble ? (
         <span className="wbub" aria-hidden="true" style={{ left: bubble.left, top: bubble.top }}>
           {bubbleLabel(bubble.ms)}
@@ -355,11 +360,15 @@ function Transcript({
   again,
   markerRef,
   seek,
+  highlight,
+  onEditStart,
 }: {
   recording: Recording
   again: TranscribeAgain
   markerRef: RefObject<WordMarker | null>
   seek: (ms: number) => void
+  highlight: string | undefined
+  onEditStart: () => void
 }) {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
@@ -423,6 +432,7 @@ function Transcript({
           type="button"
           className="btn text"
           onClick={() => {
+            onEditStart()
             setDraft(transcript.text)
             setEditing(true)
           }}
@@ -590,13 +600,27 @@ function Transcript({
           </div>
         </div>
       ) : null}
-      <TranscriptText recording={recording} busy={busy} markerRef={markerRef} seek={seek} />
+      <TranscriptText
+        recording={recording}
+        busy={busy}
+        markerRef={markerRef}
+        seek={seek}
+        highlight={highlight}
+      />
       {tags}
     </>
   )
 }
 
-export function RecordingCard({ recording }: { recording: Recording }) {
+export function RecordingCard({
+  recording,
+  highlight,
+  onEditStart,
+}: {
+  recording: Recording
+  highlight?: string | undefined
+  onEditStart?: () => void
+}) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   const again = useTranscribeAgain(recording)
@@ -641,7 +665,14 @@ export function RecordingCard({ recording }: { recording: Recording }) {
           <span>{errorText(again.mutation.error)}</span>
         </div>
       ) : null}
-      <Transcript recording={recording} again={again} markerRef={markerRef} seek={seek} />
+      <Transcript
+        recording={recording}
+        again={again}
+        markerRef={markerRef}
+        seek={seek}
+        highlight={highlight}
+        onEditStart={onEditStart ?? noop}
+      />
       {view.showPill ? (
         <FollowPill label={t('playback.backToPlayback')} onClick={view.back} />
       ) : null}

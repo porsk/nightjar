@@ -1,6 +1,8 @@
 import { currentWordIndex, splitWords } from '@nightjar/shared/words'
+import { findMatches } from '@nightjar/shared/search-match'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { formatDuration } from '../format.ts'
+import { markedSlice } from '../highlight.tsx'
 import { Icon } from './icon.tsx'
 
 /** "Back to playback", centred in the reading pane (the whole screen on a phone). */
@@ -42,25 +44,28 @@ const markClass = { play: 'w-now', pause: 'w-line' } as const
 export const TimedWords = memo(function TimedWords({
   text,
   markerRef,
+  highlight,
 }: {
   text: string
   markerRef: RefObject<WordMarker | null>
+  highlight?: string | undefined
 }) {
   const nodes = useMemo(() => {
     const out: (string | React.ReactElement)[] = []
+    const ranges = highlight ? findMatches(text, highlight) : []
     let at = 0
     splitWords(text).forEach((word, index) => {
       if (word.start > at) out.push(text.slice(at, word.start))
       out.push(
         <span key={index} className="w" data-w={index}>
-          {word.text}
+          {markedSlice(text, word.start, word.start + word.text.length, ranges)}
         </span>,
       )
       at = word.start + word.text.length
     })
     if (at < text.length) out.push(text.slice(at))
     return out
-  }, [text])
+  }, [text, highlight])
 
   const holder = useRef<HTMLSpanElement>(null)
   useEffect(() => {
@@ -84,7 +89,7 @@ export const TimedWords = memo(function TimedWords({
       marker.set(-1, 'off')
       markerRef.current = null
     }
-  }, [markerRef, nodes])
+  }, [markerRef, text])
 
   return (
     <>

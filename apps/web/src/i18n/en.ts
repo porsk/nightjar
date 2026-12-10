@@ -627,6 +627,7 @@ export const en: typeof hu = {
     noText: 'Recording, no text',
     photosNoText_one: '{{count}} photo, no text',
     photosNoText_other: '{{count}} photos, no text',
+    highlight: { label: 'Highlight: {{words}}', clear: 'Clear highlight' },
     recordings: 'Recordings',
     recordAnother: 'Record another',
     uploadAnother: 'Upload an audio file',

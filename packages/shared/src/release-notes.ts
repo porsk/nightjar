@@ -62,6 +62,30 @@ export function missingNotes(notes: ReleaseNote[], appVersion: string): boolean 
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: '0.10.0',
+    date: '2026-12-10',
+    items: [
+      {
+        id: 'search-highlight',
+        icon: 'hl',
+        hu: '**Kiemelt találatok.** A keresésből megnyitott bejegyzés a találathoz görget, és kiemeli a keresett szavakat.',
+        en: '**Highlighted matches.** An entry opened from search scrolls to the match and highlights the words you searched for.',
+      },
+      {
+        id: 'recorder-one-screen',
+        icon: 'sun',
+        hu: '**Felvevő egy képernyőn:** a gombok mindig látszanak, nem kell görgetni.',
+        en: '**One-screen recorder:** the controls are always in view, no scrolling.',
+      },
+      {
+        id: 'whats-new-notice',
+        icon: 'spark',
+        hu: '**Rövidebb értesítő** frissítés után, egy Újdonságok gombbal, ami a Névjegyre visz.',
+        en: "**A shorter notice** after an update, with a What's new button that opens About.",
+      },
+    ],
+  },
+  {
     version: '0.9.0',
     date: '2026-12-09',
     items: [

@@ -1114,6 +1114,21 @@ textarea.edit:focus-visible {
   border-radius: 0;
 }
 
+.tr .w mark {
+  background: none;
+  border-radius: 0;
+  padding: 0;
+  font-weight: 700;
+  text-decoration: underline 2px var(--accent-text);
+  text-underline-offset: 3px;
+}
+
+.tr .w.w-now mark,
+.tr .w.w-line mark {
+  font-weight: inherit;
+  text-decoration: none;
+}
+
 .wbub {
   position: absolute;
   transform: translate(-50%, calc(-100% - 6px));

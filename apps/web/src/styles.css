@@ -4989,3 +4989,17 @@ svg.fc.tint .mo {
     padding: 0 18px;
   }
 }
+
+.hl-chip {
+  margin: 0 0 8px;
+}
+
+.hl-chip .fcl {
+  min-width: 0;
+}
+
+.hl-chip .hlw {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
