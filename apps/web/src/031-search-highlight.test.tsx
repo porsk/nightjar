@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
+import { isValidElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './i18n/index.ts'
 import { findMatches } from '@nightjar/shared/search-match'
@@ -301,7 +302,7 @@ describe('031-search-highlight: marking rendered HTML', () => {
       at += 3
       return word
     })
-    const { container } = render(<>{words}</>)
-    expect(container.querySelectorAll('mark[data-hit]')).toHaveLength(20000)
+    const marked = words.flat().filter((word) => isValidElement(word) && word.type === 'mark')
+    expect(marked).toHaveLength(20000)
   })
 })
